@@ -1,33 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# GitFerrum
 
-## About Laravel
+Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) application:
+Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same server, with
+[gitoxide](https://github.com/GitoxideLabs/gitoxide) (`gix`) as the Git engine.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## What works today (Phases 0–3)
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+- **Accounts**: register, log in/out, profile settings, password change, suspended accounts
+  refused. Usernames are lowercase ASCII and reserved names are blocked.
+- **Personal access tokens**: create, list, revoke; shown once, stored as SHA-256. Used as the
+  password for Git over HTTP and as Bearer tokens for the API.
+- **SSH keys**: register, validate (ed25519, RSA ≥ 2048, ECDSA, security-key types), SHA-256
+  fingerprint, duplicate rejection, revoke. (SSH transport is not wired up yet.)
+- **Repositories**: create (initializes a bare repository), list on the dashboard, public
+  profile pages, settings (description, visibility, default branch, archive), collaborators
+  (`read` / `write` / `admin`), delete. Private repositories are invisible (`404`) to
+  non-collaborators.
+- **Git Smart HTTP** (see [`docs/git-engine.md`](docs/git-engine.md)):
+  - `GET /{owner}/{repo}.git/info/refs?service=git-upload-pack|git-receive-pack`
+  - `POST /{owner}/{repo}.git/git-upload-pack` (protocol v2: `ls-refs`, `fetch` with haves,
+    `done`, `include-tag`, side-band pack)
+  - `POST /{owner}/{repo}.git/git-receive-pack` (pack indexing, ref create/update/delete,
+    fast-forward and stale-value checks, status report, per-repository lock)
+  - HTTP Basic auth with a personal access token or password; `401` challenge, `403` for
+    authenticated non-writers, `404` for hidden repositories; archived repositories refuse
+    pushes.
+- **Code browser**: repository overview with rendered README, tree and file browsing at any
+  branch/tag/commit, raw file download, commit history with pagination, commit detail with
+  unified diff, file history, blame, branches, tags.
+- **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
+  `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
+  (see [`docs/api.md`](docs/api.md)).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Verified against a running server with the standard `git` client (push, clone, push update,
+fetch, branch push, annotated tag push) and in the browser (login, dashboard, repository,
+tree/file view, commit list and diff).
 
-## Learning Laravel
+## Not implemented yet
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-## Code of Conduct
+- **SSH transport** (keys are managed, the server isn't).
+- Organizations/teams, issues, pull requests, code review, labels, milestones, notifications.
+- Git LFS, mirroring, forks/transfers/rename, backup/restore, garbage collection, integrity
+  checks, repository size reporting.
+- Webhooks, releases, package registries, CI/CD, admin console, audit logs.
+- Account features: email verification, password reset, two-factor auth, OAuth, avatars,
+  account deletion.
+- Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.
+- Production hardening: API/Git rate limits, observability, deployment docs, backup
+  verification.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Quick start
 
-## Security Vulnerabilities
+Requirements: Rust 1.100.1, Node 22+, PostgreSQL, the `laravel` CLI (optional).
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+```bash
+cp .env.example .env        # set DATABASE_URL and APP_KEY
+laravel migrate
+npm install && npm run build
+cargo run -- serve --port 8000
+```
+
+Then open `http://127.0.0.1:8000`, register, create a repository, create a token under
+Settings → Access tokens, and:
+
+```bash
+git init -b main . && git add . && git commit -m "Initial commit"
+git remote add origin http://127.0.0.1:8000/<user>/<repo>.git
+git -c credential.helper='!f() { echo username=<user>; echo password=<token>; }; f' push -u origin main
+```
+
+Git 2.26+ negotiates protocol v2 automatically (use `git -c protocol.version=2` for older
+clients).
+
+Tests: `cargo test` (transport, HTTP, browser, auth, repository, token/API suites). See
+[`docs/development.md`](docs/development.md) for setup, checks, and the manual acceptance
+workflow.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — modules, request flow, authorization
+- [`docs/git-engine.md`](docs/git-engine.md) — storage layout, verified gix APIs, protocol
+  details, limits, test coverage
+- [`docs/api.md`](docs/api.md) — HTTP API
+- [`docs/security.md`](docs/security.md) — authentication, authorization, CSRF, Git hardening
+- [`docs/development.md`](docs/development.md) — configuration, database, acceptance check
+- [`PLAN.md`](PLAN.md) — the development plan and roadmap
 
 ## License
 

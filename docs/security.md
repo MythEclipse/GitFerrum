@@ -1,0 +1,68 @@
+# Security
+
+## Authentication
+
+- Passwords are hashed by the framework (`hash::make` / `hash::check`, bcrypt with
+  `BCRYPT_ROUNDS`).
+- Sessions use the framework's session guard; logging in and out rotates the session.
+- Personal access tokens: 256 bits of randomness, `gfr_` prefix. Only the SHA-256 hash is
+  stored; the plaintext is flashed once at creation. Using a token records `last_used_at`.
+- Git HTTP Basic auth accepts a personal access token or the account password.
+- Suspended accounts (`suspended_at`) cannot log in, authenticate with tokens, or keep any
+  repository role.
+- Login is throttled: 5 attempts per minute per email + IP; successful logins clear the limit.
+- Registration rejects reserved usernames (`settings`, `login`, `register`, `dashboard`,
+  `admin`, `api`, ...) that could shadow top-level routes.
+
+## Authorization
+
+- Repository access is role-based (`Read < Write < Admin < Owner`), with public repositories
+  granting `Read` to everyone.
+- Private repositories and their pages/API answer `404` when the caller has no access, so they
+  aren't disclosed.
+- Repository settings, collaborators, archive, and delete require `Admin` or `Owner`.
+- `Admin`-level pages check the role on the server for every request.
+- Git push requires `Write` on an unarchived repository; `403` otherwise, `401` for guests.
+- A personal access token can only revoke/be used for its own user; deleting another user's
+  token or SSH key answers `404`.
+- API responses never include password hashes (`#[serde(skip)]` on the model).
+
+## CSRF / web
+
+- The `web` middleware group keeps the framework's CSRF protection; Inertia sends the
+  `XSRF-TOKEN` cookie back as `X-XSRF-TOKEN`.
+Git routes are outside that group on purpose (git clients have no session or token) and use
+  Basic auth instead.
+
+## Git-specific
+
+- Ref names pushed must be under `refs/heads/` or `refs/tags/` and pass Git's reference naming
+  validation; `HEAD` and arbitrary refs can't be pushed.
+- Branch updates must be fast-forwards (checked with `is_ancestor`), and branch targets must be
+  commits.
+- Pushes take a per-repository lock; ref updates use compare-and-swap (`PreviousValue`), so
+  stale commands are rejected.
+- Paths coming from the browser are normalized; `..`, backslashes, NUL, leading `/`, and
+  overlong paths are rejected before any tree lookup.
+- Paths on disk derive from database ids only.
+- `raw` never renders HTML/SVG with an executable content type: text is `text/plain`, binary is
+  `application/octet-stream` with `Content-Disposition: attachment`.
+- README Markdown is rendered server-side with `pulldown-cmark`; raw HTML events are dropped,
+  and link/image targets with a scheme other than `http(s)`, `mailto`, or relative paths are
+  replaced with `#`.
+
+## Transport and limits
+
+- Git request bodies are capped at 256 MB and timed out after 300 s; gzip bodies are decoded
+  with `flate2`.
+- Response headers include `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff`
+  (framework defaults).
+- Set `APP_DEBUG=false` in production.
+
+## Known gaps
+
+- No audit log table yet.
+- No rate limiting on Git HTTP or API endpoints.
+- No email verification, password reset, 2FA, or OAuth.
+- Repository storage is local disk only; choose a filesystem with appropriate permissions and
+  backups.

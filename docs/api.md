@@ -1,0 +1,25 @@
+# HTTP API
+
+Base path: `/api`. Responses are JSON. Authentication for endpoints that need it is
+`Authorization: Bearer <personal access token>` (a token created under Settings → Access tokens
+starts with `gfr_`). Guests can read public data.
+
+The current document is also served at `GET /api/openapi.json`.
+
+| Method | Path | Auth | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/version` | — | `{ "laravel": "<framework version>" }` |
+| GET | `/api/user` | Bearer | The authenticated user: `user { id, username, name, bio, created_at }`, `email`, `is_admin` |
+| GET | `/api/users/{username}` | — | Public profile of a user |
+| GET | `/api/users/{username}/repositories` | — | The user's **public** repositories |
+| GET | `/api/repositories/{owner}/{repository}` | optional | Repository metadata (`visibility`, `default_branch`, `archived`, `clone_url`, `web_url`, timestamps) |
+| GET | `/api/repositories/{owner}/{repository}/branches` | optional | `{ default_branch, branches: [{ name, target }] }` |
+| GET | `/api/repositories/{owner}/{repository}/tags` | optional | `{ tags: [{ name, target, peeled }] }` |
+| GET | `/api/repositories/{owner}/{repository}/commits?reference=&page=` | optional | `{ commits, page, has_more }` (25 per page; `reference` defaults to the default branch) |
+| GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
+
+Private repositories answer `404` to callers without access (authenticated as a collaborator or
+owner with a Bearer token). A missing or invalid token on `/api/user` is `401` with
+`{ "message": "Unauthenticated." }`.
+
+Git Smart HTTP endpoints are documented in [`git-engine.md`](git-engine.md).

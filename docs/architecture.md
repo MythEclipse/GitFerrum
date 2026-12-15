@@ -1,0 +1,103 @@
+# Architecture
+
+GitFerrum is one Laravel for Rust application. The web UI, the HTTP API, and the Git Smart
+HTTP endpoints live in the same process and share the same models, policies, and storage.
+
+## Stack
+
+| Component | Version |
+| --- | --- |
+| Laravel for Rust (`laravel-rust`) | 0.3.0 |
+| Rust toolchain | 1.100.1 (edition 2024) |
+| Git library (`gix`) | 0.91.0, feature `sha1` |
+| Pack writer (`gix-pack`) | 0.78.0 |
+| Markdown (`pulldown-cmark`) | 0.13.6 |
+| Database | PostgreSQL (framework `database-postgres` driver) |
+| Frontend | Vite + React 19 + Inertia (`@inertiajs/react`), Tailwind CSS 4 |
+| Router | axum 0.8 (through the framework) |
+
+## Module map
+
+```
+src/
+├── app.rs                    Application wiring (auth, routes, middleware)
+├── routes/
+│   ├── web.rs                Browser pages and forms (web middleware group)
+│   ├── api.rs                Read-only JSON API under /api
+│   └── git.rs                Git Smart HTTP, no session/CSRF middleware
+├── http/
+│   ├── handlers/
+│   │   ├── auth.rs           Register, login, logout
+│   │   ├── dashboard.rs      The signed-in user's repositories
+│   │   ├── profiles.rs       Public user profile
+│   │   ├── settings.rs       Profile settings page and update
+│   │   ├── settings_password.rs
+│   │   ├── personal_access_tokens.rs
+│   │   ├── ssh_keys.rs
+│   │   ├── repositories.rs   Create/show/edit/update/destroy
+│   │   ├── repository_collaborators.rs
+│   │   ├── browser.rs        Tree, blob, raw, commits, diff, blame, branches, tags
+│   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
+│   │   └── api.rs            API endpoints
+│   └── middleware/
+│       └── handle_inertia_requests.rs   Shared props: name, status flash, auth user
+├── models/                   User, Repository, RepositoryCollaborator,
+│                             PersonalAccessToken, SshKey (+ factories, policies)
+├── git/
+│   ├── storage.rs            Storage paths, repository lock
+│   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD
+│   ├── browse.rs             Commits, trees, blobs, diffs (Myers), blame, history
+│   ├── summary.rs            Repository overview payload
+│   ├── transport/
+│   │   ├── pktline.rs        pkt-line framing
+│   │   ├── pack.rs           Reachability, object selection, pack building
+│   │   ├── upload_pack.rs    Protocol v2: advertisement, ls-refs, fetch
+│   │   └── receive_pack.rs   Advertisement, pack indexing, ref updates, report
+│   └── error.rs              GitError -> HTTP error conversion
+├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
+└── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)
+```
+
+## Request flow
+
+- **Web pages** live in the `web` middleware group (session, cookies, CSRF, Inertia). Handlers
+  return `inertia::render("Page", props! { .. })`. Mutations redirect back with a `status`
+  flash message that `HandleInertiaRequests` shares on the next page.
+- **API** routes live under `/api` and authenticate with `Authorization: Bearer <token>` (a
+  personal access token). Guests can read public resources.
+- **Git routes** are registered without a middleware group: no session and no CSRF, because a
+  Git client sends neither. Authentication is HTTP Basic in the handler, the password being a
+  personal access token or the account password.
+
+## Authorization
+
+- `RepositoryPolicy` (in `src/models/repository.rs`) decides access through the user's role.
+- Roles are ordered `Read < Write < Admin < Owner`; owners get `Owner` implicitly, collaborators
+  get their stored role, and public repositories grant `Read` to everyone.
+- Private resources answer `404` to users without access, so their existence isn't disclosed.
+- Suspended accounts have no role at all and cannot authenticate.
+- Routes that need a signed-in user use the framework's `Authenticate` middleware; tests fill
+  the `Authenticated<User>` extractor. Handlers that also serve guests take `Auth<User>` and call
+  `.user()`.
+- Git push requires `Write` and an unarchived repository; any other authenticated user gets
+  `403`, a guest gets `401` to trigger the credential prompt.
+
+## Error handling
+
+`GitError` carries the categories `NotFound`, `Protocol`, `Invalid`, `Locked`, and `Io`/`Gix`
+failures. Handlers convert them into Laravel errors: protocol failures are `400`, a killed Git
+task is `500`. Missing repositories in storage surface as errors instead of an empty page.
+
+## Code-safety decisions
+
+- Repository paths come from database ids only (`users/{owner_id}/{repository_id}.git`);
+  repository names, usernames, and file paths never reach the filesystem layout.
+- Tree paths from the browser are normalized (`..`, backslashes, NUL, leading `/` are rejected)
+  before any traversal.
+- `raw` serves text as `text/plain` and everything else as an attachment, so committed HTML or
+  SVG can't execute script on the application origin.
+- README HTML is produced server-side; raw HTML in the Markdown is dropped and links/images
+  with schemes other than `http`, `https`, `mailto`, or relative paths are neutralized.
+- Personal access tokens are stored as SHA-256 hashes (`gfr_` + 32 random bytes, shown once).
+- Usernames are lowercase ASCII and reserved names (`settings`, `login`, ...) are refused so
+  they can't shadow routes.

@@ -163,6 +163,81 @@ export interface SshKey {
     created_at: string;
 }
 
+export interface UserChip {
+    id: number;
+    username: string;
+    name: string;
+}
+
+export interface LabelChip {
+    id: number;
+    name: string;
+    color: string;
+}
+
+export interface LabelRow extends LabelChip {
+    description: string | null;
+}
+
+export interface MilestoneChip {
+    id: number;
+    title: string;
+    closed: boolean;
+}
+
+export interface MilestoneRow extends MilestoneChip {
+    description: string | null;
+    due_on: string | null;
+    issue_count: number;
+}
+
+export interface IssueRow {
+    number: number;
+    title: string;
+    state: 'open' | 'closed';
+    author: Profile;
+    labels: LabelChip[];
+    comment_count: number;
+    updated_at: string;
+}
+
+export interface IssueView {
+    number: number;
+    title: string;
+    state: 'open' | 'closed';
+    body_html: string | null;
+    author: Profile;
+    labels: LabelChip[];
+    assignees: Profile[];
+    milestone: MilestoneChip | null;
+    created_at: string;
+    closed_at: string | null;
+}
+
+export interface CommentView {
+    id: number;
+    author: Profile;
+    body_html: string;
+    created_at: string;
+    can_delete: boolean;
+}
+
+export interface IssueFilters {
+    state: 'open' | 'closed' | null;
+    label: number | null;
+    assignee: number | null;
+    page: number;
+}
+
+export interface IssueFields {
+    number: number;
+    title: string;
+    body: string | null;
+    label_ids: number[];
+    assignee_ids: number[];
+    milestone_id: number | null;
+}
+
 export interface SharedProps {
     name: string;
     status?: string | null;

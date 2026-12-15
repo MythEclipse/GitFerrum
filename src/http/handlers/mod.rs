@@ -1,8 +1,13 @@
+pub mod access;
 pub mod api;
 pub mod auth;
 pub mod browser;
 pub mod dashboard;
 pub mod git;
+pub mod issue_comments;
+pub mod issues;
+pub mod labels;
+pub mod milestones;
 pub mod personal_access_tokens;
 pub mod profiles;
 pub mod repositories;

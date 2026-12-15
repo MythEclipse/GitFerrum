@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, browser, dashboard, personal_access_tokens, profiles, repositories, repository_collaborators, settings,
-    settings_password, ssh_keys, welcome,
+    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens, profiles,
+    repositories, repository_collaborators, settings, settings_password, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -52,6 +52,11 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/branches", browser::branches);
     route.get("/{username}/{repository}/tags", browser::tags);
 
+    route.get("/{username}/{repository}/issues", issues::index);
+    route.get("/{username}/{repository}/issues/{number}", issues::show);
+    route.get("/{username}/{repository}/labels", labels::index);
+    route.get("/{username}/{repository}/milestones", milestones::index);
+
     route.middleware(Authenticate).group(|route| {
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
@@ -64,6 +69,28 @@ pub fn routes(route: &mut Router) {
             "/{username}/{repository}/settings/collaborators/{collaborator}",
             repository_collaborators::destroy,
         );
+
+        route.get("/{username}/{repository}/issues/new", issues::create);
+        route.post("/{username}/{repository}/issues", issues::store);
+        route.get("/{username}/{repository}/issues/{number}/edit", issues::edit);
+        route.patch("/{username}/{repository}/issues/{number}", issues::update);
+        route.patch("/{username}/{repository}/issues/{number}/state", issues::update_state);
+        route.delete("/{username}/{repository}/issues/{number}", issues::destroy);
+        route.post(
+            "/{username}/{repository}/issues/{number}/comments",
+            issue_comments::store,
+        );
+        route.delete(
+            "/{username}/{repository}/issues/{number}/comments/{comment}",
+            issue_comments::destroy,
+        );
+
+        route.post("/{username}/{repository}/labels", labels::store);
+        route.patch("/{username}/{repository}/labels/{label}", labels::update);
+        route.delete("/{username}/{repository}/labels/{label}", labels::destroy);
+        route.post("/{username}/{repository}/milestones", milestones::store);
+        route.patch("/{username}/{repository}/milestones/{milestone}", milestones::update);
+        route.delete("/{username}/{repository}/milestones/{milestone}", milestones::destroy);
     });
 
     route.fallback(async || laravel::abort(404));

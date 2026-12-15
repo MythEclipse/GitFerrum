@@ -6,8 +6,9 @@ use serde::Serialize;
 
 use crate::git::browse::{self, CommitInfo, Lookup};
 use crate::git::{engine, storage};
+use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{Repository, RepositoryRole, User};
+use crate::models::User;
 
 const PER_PAGE: usize = 25;
 
@@ -16,30 +17,6 @@ pub struct PageQuery {
     #[default = 1]
     #[validate(min_value(1))]
     pub page: u32,
-}
-
-struct Access {
-    repository: Repository,
-    owner: User,
-    role: Option<RepositoryRole>,
-}
-
-async fn access(auth: &Auth<User>, username: &str, name: &str) -> laravel::Result<Access> {
-    let user = auth.user().await?;
-    let (repository, owner) = Repository::find_visible(username, name, user.as_ref()).await?;
-    let role = repository.role_for(user.as_ref()).await?;
-
-    Ok(Access {
-        repository,
-        owner,
-        role,
-    })
-}
-
-impl Access {
-    fn can_write(&self) -> bool {
-        self.role.is_some_and(|role| role >= RepositoryRole::Write)
-    }
 }
 
 #[derive(Serialize)]
@@ -70,7 +47,7 @@ async fn tree_page(
     reference: String,
     path: String,
 ) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
     let (reference_for_git, path_for_git) = (reference.clone(), path.clone());
@@ -100,7 +77,7 @@ async fn tree_page(
     };
     let branches: Vec<String> = branches.into_iter().map(|branch| branch.short_name).collect();
     let can_write = view.can_write();
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Tree",
@@ -124,7 +101,7 @@ pub async fn raw(
     auth: Auth<User>,
     Params((username, name, reference, path)): Params<(String, String, String, String)>,
 ) -> laravel::Result<Response> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
 
@@ -168,7 +145,7 @@ pub async fn commit(
     auth: Auth<User>,
     Params((username, name, commit_id)): Params<(String, String, String)>,
 ) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
 
@@ -193,7 +170,7 @@ pub async fn commit(
     let Some((commit, changes)) = data else {
         laravel::abort!(404);
     };
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Commit",
@@ -231,7 +208,7 @@ async fn commits_page(
     path: Option<String>,
     page: u32,
 ) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
     let offset = (page as usize - 1) * PER_PAGE;
@@ -259,7 +236,7 @@ async fn commits_page(
     let Some((commits, has_more)) = data else {
         laravel::abort!(404);
     };
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Commits",
@@ -286,7 +263,7 @@ pub async fn blame(
     auth: Auth<User>,
     Params((username, name, reference, path)): Params<(String, String, String, String)>,
 ) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
     let (reference_for_git, path_for_git) = (reference.clone(), path.clone());
@@ -304,7 +281,7 @@ pub async fn blame(
     let Some(lines) = lines else {
         laravel::abort!(404);
     };
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Blame",
@@ -329,7 +306,7 @@ pub struct BranchRow {
 }
 
 pub async fn branches(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
     let default_branch = view.repository.default_branch.clone();
@@ -352,7 +329,7 @@ pub async fn branches(auth: Auth<User>, Params((username, name)): Params<(String
     })
     .await?;
 
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Branches",
@@ -373,7 +350,7 @@ pub struct TagRow {
 }
 
 pub async fn tags(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
-    let view = access(&auth, &username, &name).await?;
+    let view = Access::load(&auth, &username, &name).await?;
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
 
@@ -396,7 +373,7 @@ pub async fn tags(auth: Auth<User>, Params((username, name)): Params<(String, St
     })
     .await?;
 
-    let can_admin = view.role.is_some_and(|role| role >= RepositoryRole::Admin);
+    let can_admin = view.can_administer();
 
     Ok(inertia::render(
         "Repositories/Tags",

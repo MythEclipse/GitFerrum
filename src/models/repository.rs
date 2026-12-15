@@ -1,10 +1,10 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{RepositoryCollaborator, User};
+use crate::models::{Issue, Label, Milestone, RepositoryCollaborator, User};
 
 /// Who may see a repository. `Internal` is reserved for organization membership, which arrives
 /// with organizations; registrations and settings only accept `public` and `private` today.
@@ -48,6 +48,12 @@ pub struct Repository {
 
     #[belongs_to]
     pub owner: BelongsTo<User>,
+    #[has_many]
+    pub issues: HasMany<Issue>,
+    #[has_many]
+    pub labels: HasMany<Label>,
+    #[has_many]
+    pub milestones: HasMany<Milestone>,
 }
 
 impl Repository {

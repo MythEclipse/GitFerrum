@@ -1,0 +1,23 @@
+pub mod browse;
+pub mod engine;
+pub mod error;
+pub mod storage;
+pub mod summary;
+pub mod transport;
+
+pub use error::GitError;
+
+/// Runs blocking Git work off the async runtime's worker threads. Handlers call this for
+/// repository and pack operations so they don't stall other requests. A blocking worker
+/// otherwise wouldn't see the request's Laravel context, so config lookups like
+/// [`storage::root`] have to go through `laravel::task::spawn_blocking`.
+pub async fn blocking<T, F>(work: F) -> Result<T, GitError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, GitError> + Send + 'static,
+{
+    match laravel::task::spawn_blocking(work).await {
+        Ok(result) => result,
+        Err(error) => Err(GitError::invalid(format!("the git task failed: {error}"))),
+    }
+}

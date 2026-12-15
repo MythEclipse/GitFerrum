@@ -1,6 +1,17 @@
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::http::handlers::api;
+
 pub fn routes(route: &mut Router) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+
+    route.get("/user", api::user);
+    route.get("/users/{username}", api::show_user);
+    route.get("/users/{username}/repositories", api::user_repositories);
+    route.get("/repositories/{owner}/{repository}", api::show_repository);
+    route.get("/repositories/{owner}/{repository}/branches", api::branches);
+    route.get("/repositories/{owner}/{repository}/tags", api::tags);
+    route.get("/repositories/{owner}/{repository}/commits", api::commits);
+    route.get("/openapi.json", api::openapi);
 }

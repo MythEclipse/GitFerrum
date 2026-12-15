@@ -1,1 +1,13 @@
+pub mod api;
+pub mod auth;
+pub mod browser;
+pub mod dashboard;
+pub mod git;
+pub mod personal_access_tokens;
+pub mod profiles;
+pub mod repositories;
+pub mod repository_collaborators;
+pub mod settings;
+pub mod settings_password;
+pub mod ssh_keys;
 pub mod welcome;

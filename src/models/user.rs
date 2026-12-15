@@ -8,14 +8,36 @@ use laravel::time::Timestamp;
 pub struct User {
     pub id: u64,
     pub name: String,
+    pub username: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    pub is_admin: bool,
+    pub bio: Option<String>,
+    pub suspended_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    /// Usernames appear directly in repository URLs and storage keys, so only lowercase ASCII
+    /// names are accepted.
+    pub fn is_valid_username(username: &str) -> bool {
+        let mut chars = username.chars();
+        let Some(first) = chars.next() else {
+            return false;
+        };
+
+        first.is_ascii_lowercase()
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+    }
+
+    pub fn is_suspended(&self) -> bool {
+        self.suspended_at.is_some()
+    }
 }
 
 #[factory(User)]
@@ -25,13 +47,25 @@ impl UserFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
         create!(User {
             name: fake.name(),
+            username: fake.unique().user_name(),
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            is_admin: false,
+            bio: None,
+            suspended_at: None,
         })
     }
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn admin(self) -> Self {
+        self.state(|user, _| user.is_admin(true))
+    }
+
+    pub fn suspended(self) -> Self {
+        self.state(|user, _| user.suspended_at(laravel::now()))
     }
 }

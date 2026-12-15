@@ -10,14 +10,29 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.23"
 flate2 = "1.1.11"
-gix = { version = "0.91.0", default-features = false, features = ["basic", "blob-diff", "blame", "revision", "index", "command", "comfort", "max-control"] }
+gix = { version = "0.91.0", default-features = false, features = [
+    "basic",
+    "blob-diff",
+    "blame",
+    "revision",
+    "index",
+    "command",
+    "comfort",
+    "max-control",
+    "sha1",
+] }
+gix-pack = "0.78"
 hex = "0.4.3"
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+pulldown-cmark = "0.13.6"
+rand = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11.0"
+sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"

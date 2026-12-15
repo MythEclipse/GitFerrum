@@ -1,0 +1,203 @@
+import { usePage } from '@inertiajs/react';
+
+export interface AuthUser {
+    id: number;
+    username: string;
+    name: string;
+}
+
+export interface User {
+    id: number;
+    name: string;
+    username: string;
+    email: string;
+    bio: string | null;
+    is_admin: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Profile {
+    username: string;
+    name: string;
+    bio: string | null;
+    created_at: string;
+}
+
+export interface Repository {
+    id: number;
+    owner_id: number;
+    name: string;
+    description: string | null;
+    visibility: 'public' | 'private';
+    default_branch: string;
+    archived_at: string | null;
+    pushed_at: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Signature {
+    name: string;
+    email: string;
+    time: number;
+}
+
+export interface Commit {
+    id: string;
+    short_id: string;
+    title: string;
+    message: string;
+    author: Signature;
+    committer: Signature;
+    parents: string[];
+    tree: string;
+}
+
+export interface BranchRef {
+    name: string;
+    target: string;
+}
+
+export interface BranchRow extends BranchRef {
+    title: string;
+    time: number;
+    is_default: boolean;
+}
+
+export interface TagRow {
+    name: string;
+    target: string;
+    commit: Commit | null;
+}
+
+export interface Snapshot {
+    default_branch: string;
+    branches: BranchRef[];
+    tags: TagRow[];
+    head: Commit | null;
+    commits: Commit[];
+    readme: string | null;
+}
+
+export interface Node {
+    name: string;
+    path: string;
+    kind: 'directory' | 'file' | 'symlink' | 'submodule';
+    oid: string;
+    mode: string;
+}
+
+export interface Directory {
+    path: string;
+    entries: Node[];
+}
+
+export interface FileContent {
+    path: string;
+    name: string;
+    oid: string;
+    size: number;
+    binary: boolean;
+    truncated: boolean;
+    content: string;
+    mode: string;
+}
+
+export type TreeContent = { type: 'directory'; directory: Directory } | { type: 'file'; file: FileContent };
+
+export interface DiffLine {
+    kind: 'context' | 'add' | 'delete';
+    old_line: number | null;
+    new_line: number | null;
+    content: string;
+}
+
+export interface Hunk {
+    header: string;
+    lines: DiffLine[];
+}
+
+export interface FileChange {
+    path: string;
+    change: string;
+    binary: boolean;
+    old_oid: string | null;
+    new_oid: string | null;
+    additions: number;
+    deletions: number;
+    hunks: Hunk[];
+}
+
+export interface BlameLine {
+    line: number;
+    commit: string;
+    short_id: string;
+    author: string;
+    time: number;
+    content: string;
+}
+
+export interface CollaboratorRow {
+    id: number;
+    username: string;
+    name: string;
+    role: 'read' | 'write' | 'admin';
+}
+
+export interface Token {
+    id: number;
+    name: string;
+    token_prefix: string;
+    last_used_at: string | null;
+    expires_at: string | null;
+    created_at: string;
+}
+
+export interface SshKey {
+    id: number;
+    title: string;
+    public_key: string;
+    fingerprint: string;
+    last_used_at: string | null;
+    created_at: string;
+}
+
+export interface SharedProps {
+    name: string;
+    status?: string | null;
+    auth: { user: AuthUser | null };
+    [key: string]: unknown;
+}
+
+export function useShared<T = Record<string, unknown>>(): SharedProps & T {
+    return usePage<SharedProps & T>().props as SharedProps & T;
+}
+
+export function formatDate(value: string | number | null | undefined): string {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    const date = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
+
+    return Number.isNaN(date.getTime())
+        ? ''
+        : date.toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+          });
+}
+
+export function formatDateTime(value: string | number | null | undefined): string {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    const date = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
+
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+}
+
+export function repoUrl(owner: string, repository: string, rest = ''): string {
+    return `/${owner}/${repository}${rest}`;
+}

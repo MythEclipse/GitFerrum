@@ -1,0 +1,101 @@
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import SettingsLayout from '../../layouts/SettingsLayout';
+import { SharedProps, User, useShared } from '../../types';
+
+interface Props extends SharedProps {
+    user: User;
+}
+
+export default function SettingsProfile({ user }: Props) {
+    useShared<Props>();
+    const profile = useForm({ name: user.name, bio: user.bio ?? '' });
+    const password = useForm({ current_password: '', password: '', password_confirmation: '' });
+
+    function saveProfile(event: FormEvent) {
+        event.preventDefault();
+        profile.patch('/settings/profile');
+    }
+
+    function savePassword(event: FormEvent) {
+        event.preventDefault();
+        password.put('/settings/password', {
+            preserveScroll: true,
+            onSuccess: () => password.reset(),
+        });
+    }
+
+    return (
+        <SettingsLayout title="Settings">
+            <Head title="Settings" />
+            <div className="space-y-10">
+                <section>
+                    <h2 className="mb-3 text-lg font-medium">Profile</h2>
+                    <form onSubmit={saveProfile} className="max-w-lg space-y-4">
+                        <Field label="Username">
+                            <Input value={user.username} disabled />
+                        </Field>
+                        <Field label="Email">
+                            <Input value={user.email} disabled />
+                        </Field>
+                        <Field label="Name" error={profile.errors.name}>
+                            <Input
+                                value={profile.data.name}
+                                onChange={(event) => profile.setData('name', event.target.value)}
+                                required
+                            />
+                        </Field>
+                        <Field label="Bio" error={profile.errors.bio}>
+                            <Textarea
+                                rows={3}
+                                value={profile.data.bio}
+                                onChange={(event) => profile.setData('bio', event.target.value)}
+                            />
+                        </Field>
+                        <SubmitButton type="submit" disabled={profile.processing}>
+                            Save profile
+                        </SubmitButton>
+                    </form>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-lg font-medium">Change password</h2>
+                    <form onSubmit={savePassword} className="max-w-lg space-y-4">
+                        <Field label="Current password" error={password.errors.current_password}>
+                            <Input
+                                type="password"
+                                value={password.data.current_password}
+                                onChange={(event) => password.setData('current_password', event.target.value)}
+                                autoComplete="current-password"
+                                required
+                            />
+                        </Field>
+                        <Field label="New password" error={password.errors.password}>
+                            <Input
+                                type="password"
+                                value={password.data.password}
+                                onChange={(event) => password.setData('password', event.target.value)}
+                                autoComplete="new-password"
+                                required
+                            />
+                        </Field>
+                        <Field label="Confirm new password" error={password.errors.password_confirmation}>
+                            <Input
+                                type="password"
+                                value={password.data.password_confirmation}
+                                onChange={(event) => password.setData('password_confirmation', event.target.value)}
+                                autoComplete="new-password"
+                                required
+                            />
+                        </Field>
+                        <SubmitButton type="submit" disabled={password.processing}>
+                            Update password
+                        </SubmitButton>
+                    </form>
+                </section>
+            </div>
+        </SettingsLayout>
+    );
+}

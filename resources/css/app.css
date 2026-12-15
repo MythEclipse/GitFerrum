@@ -12,3 +12,93 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
+
+/* Rendered repository READMEs: the HTML comes from the server-side Markdown renderer. */
+.md {
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+.md > * + * {
+    margin-top: 0.75rem;
+}
+.md h1,
+.md h2,
+.md h3 {
+    font-weight: 600;
+    line-height: 1.25;
+    margin-top: 1.25rem;
+}
+.md h1 {
+    font-size: 1.5rem;
+}
+.md h2 {
+    font-size: 1.25rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #e3e3e0;
+}
+.md h3 {
+    font-size: 1.05rem;
+}
+.md a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.md ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+}
+.md ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+}
+.md code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85em;
+    background: #f1f1ef;
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.3rem;
+}
+.md pre {
+    background: #f1f1ef;
+    border-radius: 0.375rem;
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+}
+.md pre code {
+    background: transparent;
+    padding: 0;
+}
+.md blockquote {
+    border-left: 3px solid #e3e3e0;
+    padding-left: 0.75rem;
+    color: #706f6c;
+}
+.md table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+}
+.md th,
+.md td {
+    border: 1px solid #e3e3e0;
+    padding: 0.25rem 0.6rem;
+}
+.md img {
+    max-width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+    .md h2,
+    .md th,
+    .md td {
+        border-color: #3e3e3a;
+    }
+    .md code,
+    .md pre {
+        background: #1f1f1e;
+    }
+    .md blockquote {
+        border-color: #3e3e3a;
+        color: #a1a09a;
+    }
+}

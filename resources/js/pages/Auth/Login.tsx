@@ -1,0 +1,59 @@
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+import { Alert, Field, Input, SubmitButton } from '../../components/Form';
+import AppLayout from '../../layouts/AppLayout';
+
+export default function Login() {
+    const { data, setData, post, processing, errors } = useForm({
+        email: '',
+        password: '',
+        remember: false,
+    });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        post('/login');
+    }
+
+    return (
+        <AppLayout>
+            <Head title="Log in" />
+            <div className="mx-auto max-w-sm">
+                <h1 className="mb-6 text-2xl font-semibold">Log in</h1>
+                {errors.email && !errors.password && <Alert>{errors.email}</Alert>}
+                <form onSubmit={submit} className="mt-4 space-y-4">
+                    <Field label="Email" error={errors.email}>
+                        <Input
+                            type="email"
+                            value={data.email}
+                            onChange={(event) => setData('email', event.target.value)}
+                            autoComplete="email"
+                            required
+                        />
+                    </Field>
+                    <Field label="Password" error={errors.password}>
+                        <Input
+                            type="password"
+                            value={data.password}
+                            onChange={(event) => setData('password', event.target.value)}
+                            autoComplete="current-password"
+                            required
+                        />
+                    </Field>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={data.remember}
+                            onChange={(event) => setData('remember', event.target.checked)}
+                        />
+                        Remember me
+                    </label>
+                    <SubmitButton type="submit" disabled={processing}>
+                        Log in
+                    </SubmitButton>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

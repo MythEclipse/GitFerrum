@@ -90,7 +90,7 @@ async fn a_user_can_create_and_revoke_a_personal_access_token(app: Application) 
         .component("Settings/Tokens")
         .has_count("tokens", 1);
 
-    app.delete(&format!("/settings/tokens/{}", token.id))
+    app.delete(format!("/settings/tokens/{}", token.id))
         .acting_as(&user)
         .await
         .assert_redirect();
@@ -119,7 +119,7 @@ async fn a_user_can_not_revoke_someone_elses_token(app: Application) -> laravel:
     })
     .await?;
 
-    app.delete(&format!("/settings/tokens/{}", token.id))
+    app.delete(format!("/settings/tokens/{}", token.id))
         .acting_as(&other)
         .await
         .assert_not_found();
@@ -212,16 +212,16 @@ async fn the_api_lists_public_repositories_only(app: Application) -> laravel::Re
     create!(Repository::factory() { owner: &user, name: "open", visibility: Visibility::Public }).await?;
     create!(Repository::factory() { owner: &user, name: "secret", visibility: Visibility::Private }).await?;
 
-    app.get(&format!("/api/users/{}/repositories", user.username))
+    app.get(format!("/api/users/{}/repositories", user.username))
         .await
         .assert_ok()
         .assert_json(json!([{ "name": "open" }]))
         .assert_json_count(1);
 
-    app.get(&format!("/api/repositories/{}/secret", user.username))
+    app.get(format!("/api/repositories/{}/secret", user.username))
         .await
         .assert_not_found();
-    app.get(&format!("/api/repositories/{}/open", user.username))
+    app.get(format!("/api/repositories/{}/open", user.username))
         .await
         .assert_ok()
         .assert_json(json!({ "name": "open", "visibility": "public" }));

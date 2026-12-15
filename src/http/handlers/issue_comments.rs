@@ -42,10 +42,8 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     let view = Access::load_for(Some(user), &username, &name).await?;
     let issue = find_issue(&view.repository.id, number).await?;
-    let Some(row) = IssueComment::first_where(
-        IssueComment::id.eq(comment) & IssueComment::issue_id.eq(issue.id),
-    )
-    .await?
+    let Some(row) =
+        IssueComment::first_where(IssueComment::id.eq(comment) & IssueComment::issue_id.eq(issue.id)).await?
     else {
         laravel::abort!(404);
     };
@@ -63,10 +61,7 @@ pub async fn destroy(
 }
 
 async fn find_issue(repository_id: &u64, number: i64) -> laravel::Result<Issue> {
-    let Some(issue) = Issue::first_where(
-            Issue::repository_id.eq(repository_id) & Issue::number.eq(number),
-        )
-        .await?
+    let Some(issue) = Issue::first_where(Issue::repository_id.eq(repository_id) & Issue::number.eq(number)).await?
     else {
         laravel::abort!(404);
     };

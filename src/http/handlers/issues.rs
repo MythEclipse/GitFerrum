@@ -120,10 +120,10 @@ pub async fn index(
 
     let mut condition = Issue::repository_id.eq(repository.id) & Issue::state.eq(state);
     if let Some(label) = filters.label {
-        condition = condition & Issue::labels.exists_where(Label::id.eq(label));
+        condition &= Issue::labels.exists_where(Label::id.eq(label));
     }
     if let Some(assignee) = filters.assignee {
-        condition = condition & Issue::assignees.exists_where(User::id.eq(assignee));
+        condition &= Issue::assignees.exists_where(User::id.eq(assignee));
     }
 
     let offset = (filters.page as u64 - 1) * PER_PAGE as u64;
@@ -182,10 +182,7 @@ pub async fn index(
     ))
 }
 
-pub async fn create(
-    auth: Auth<User>,
-    Params((username, name)): Params<(String, String)>,
-) -> laravel::Result<Page> {
+pub async fn create(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
     let view = Access::load(&auth, &username, &name).await?;
     if view.repository.is_archived() {
         laravel::abort!(403);
@@ -262,17 +259,15 @@ pub async fn store(
     })
     .await?;
     if form.milestone_id.is_some() {
-        update!(issue { milestone_id: form.milestone_id }).await?;
+        update!(issue {
+            milestone_id: form.milestone_id
+        })
+        .await?;
     }
     replace_labels(&issue, &labels).await?;
     replace_assignees(&issue, &assignees).await?;
 
-    Ok(redirect!(
-        show,
-        &view.owner.username,
-        &repository.name,
-        issue.number
-    ))
+    Ok(redirect!(show, &view.owner.username, &repository.name, issue.number))
 }
 
 pub async fn show(
@@ -315,11 +310,7 @@ pub async fn show(
         body_html: issue.body.as_deref().map(markdown::render),
         author: Profile::from(issue.author.try_loaded().expect("issues load their author")),
         labels: issue.labels.iter().map(LabelChip::from).collect(),
-        assignees: issue
-            .assignees
-            .iter()
-            .map(|user| Profile::from(user))
-            .collect(),
+        assignees: issue.assignees.iter().map(Profile::from).collect(),
         milestone: issue
             .milestone
             .try_loaded()
@@ -470,11 +461,7 @@ pub async fn destroy(
     let issue = find_issue(&view.repository, number).await?;
     issue.delete().await?;
 
-    Ok(redirect!(
-        index,
-        &view.owner.username,
-        &view.repository.name
-    ))
+    Ok(redirect!(index, &view.owner.username, &view.repository.name))
 }
 
 /// Archived repositories are read-only.
@@ -495,10 +482,7 @@ fn ensure_can_edit(view: &Access, issue: &Issue) -> laravel::Result<()> {
 }
 
 async fn find_issue(repository: &Repository, number: i64) -> laravel::Result<Issue> {
-    let Some(issue) = Issue::first_where(
-            Issue::repository_id.eq(repository.id) & Issue::number.eq(number),
-        )
-        .await?
+    let Some(issue) = Issue::first_where(Issue::repository_id.eq(repository.id) & Issue::number.eq(number)).await?
     else {
         laravel::abort!(404);
     };
@@ -568,11 +552,9 @@ async fn check_milestone(repository_id: u64, id: Option<u64>) -> laravel::Result
     let Some(id) = id else {
         return Ok(());
     };
-    if Milestone::first_where(
-        Milestone::id.eq(id) & Milestone::repository_id.eq(repository_id),
-    )
-    .await?
-    .is_none()
+    if Milestone::first_where(Milestone::id.eq(id) & Milestone::repository_id.eq(repository_id))
+        .await?
+        .is_none()
     {
         invalid!(milestone_id => "That milestone doesn't belong to this repository.");
     }

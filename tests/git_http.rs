@@ -212,7 +212,7 @@ async fn the_browser_pages_render_a_pushed_commit(app: Application) -> laravel::
         })
         .has_count("snapshot.commits", 1);
 
-    app.get(&format!("{base}/tree/main"))
+    app.get(format!("{base}/tree/main"))
         .await
         .assert_inertia()
         .component("Repositories/Tree")
@@ -221,7 +221,7 @@ async fn the_browser_pages_render_a_pushed_commit(app: Application) -> laravel::
             entries.iter().any(|entry| entry["name"] == "README.md")
         });
 
-    app.get(&format!("{base}/tree/main/README.md"))
+    app.get(format!("{base}/tree/main/README.md"))
         .await
         .assert_inertia()
         .component("Repositories/Tree")
@@ -230,24 +230,24 @@ async fn the_browser_pages_render_a_pushed_commit(app: Application) -> laravel::
             content.contains("Hello from GitFerrum")
         });
 
-    app.get(&format!("{base}/raw/main/README.md"))
+    app.get(format!("{base}/raw/main/README.md"))
         .await
         .assert_ok()
         .assert_header_contains("content-type", "text/plain")
         .assert_see("Hello from GitFerrum");
 
-    app.get(&format!("{base}/raw/main/../../etc/passwd"))
+    app.get(format!("{base}/raw/main/../../etc/passwd"))
         .await
         .assert_not_found();
 
-    app.get(&format!("{base}/commits/main"))
+    app.get(format!("{base}/commits/main"))
         .await
         .assert_inertia()
         .component("Repositories/Commits")
         .has_count("commits", 1)
         .equals("commits.0.title", "Initial commit");
 
-    app.get(&format!("{base}/commit/{head}"))
+    app.get(format!("{base}/commit/{head}"))
         .await
         .assert_inertia()
         .component("Repositories/Commit")
@@ -256,20 +256,20 @@ async fn the_browser_pages_render_a_pushed_commit(app: Application) -> laravel::
         .equals("changes.0.change", "added")
         .satisfies("changes.0.additions", |additions: usize| additions == 1);
 
-    app.get(&format!("{base}/blame/main/README.md"))
+    app.get(format!("{base}/blame/main/README.md"))
         .await
         .assert_inertia()
         .component("Repositories/Blame")
         .has_count("lines", 1);
 
-    app.get(&format!("{base}/branches"))
+    app.get(format!("{base}/branches"))
         .await
         .assert_inertia()
         .component("Repositories/Branches")
         .has_count("branches", 1)
         .equals("branches.0.name", "main");
 
-    app.get(&format!("{base}/tree/main/missing.txt"))
+    app.get(format!("{base}/tree/main/missing.txt"))
         .await
         .assert_not_found();
 
@@ -283,8 +283,8 @@ async fn a_private_repository_page_is_not_found_for_guests(app: Application) -> 
     let base = format!("/{}/{}", user.username, repository.name);
 
     app.get(&base).await.assert_not_found();
-    app.get(&format!("{base}/tree/main")).await.assert_not_found();
-    app.get(&format!("{base}/raw/main/README.md")).await.assert_not_found();
+    app.get(format!("{base}/tree/main")).await.assert_not_found();
+    app.get(format!("{base}/raw/main/README.md")).await.assert_not_found();
 
     app.get(&base).acting_as(&user).await.assert_ok();
 

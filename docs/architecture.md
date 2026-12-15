@@ -37,12 +37,18 @@ src/
 │   │   ├── repositories.rs   Create/show/edit/update/destroy
 │   │   ├── repository_collaborators.rs
 │   │   ├── browser.rs        Tree, blob, raw, commits, diff, blame, branches, tags
+│   │   ├── access.rs         Repository access lookup shared by handlers
+│   │   ├── issues.rs         Issue list/show/create/edit/state/delete
+│   │   ├── issue_comments.rs
+│   │   ├── labels.rs         Label CRUD
+│   │   ├── milestones.rs     Milestone CRUD
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
 │   └── middleware/
 │       └── handle_inertia_requests.rs   Shared props: name, status flash, auth user
 ├── models/                   User, Repository, RepositoryCollaborator,
-│                             PersonalAccessToken, SshKey (+ factories, policies)
+│                             PersonalAccessToken, SshKey, Issue, IssueComment,
+│                             Label, Milestone (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
 │   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD

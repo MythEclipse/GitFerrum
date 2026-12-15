@@ -4,7 +4,7 @@ Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) 
 Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same server, with
 [gitoxide](https://github.com/GitoxideLabs/gitoxide) (`gix`) as the Git engine.
 
-## What works today (Phases 0–3)
+## What works today (Phases 0–3, plus the issues slice of Phase 4)
 
 - **Accounts**: register, log in/out, profile settings, password change, suspended accounts
   refused. Usernames are lowercase ASCII and reserved names are blocked.
@@ -28,6 +28,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 - **Code browser**: repository overview with rendered README, tree and file browsing at any
   branch/tag/commit, raw file download, commit history with pagination, commit detail with
   unified diff, file history, blame, branches, tags.
+- **Issues** (first slice of Phase 4): per-repository issues numbered from `#1`, open/closed
+  state with comments, labels (six-digit hex colours, unique names), milestones (due date,
+  closed state, issue counts), assignees limited to the owner and collaborators, list filters
+  by state / label / assignee with pagination. Anyone signed in can open an issue; the author
+  or a writer edits and closes it; admins delete it; archived repositories are read-only.
+  Issue and comment bodies render Markdown with raw HTML dropped.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).
@@ -41,7 +47,8 @@ tree/file view, commit list and diff).
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't).
-- Organizations/teams, issues, pull requests, code review, labels, milestones, notifications.
+- Organizations/teams, pull requests, code review, notifications, issue templates, mentions
+  and cross-references, reactions.
 - Git LFS, mirroring, forks/transfers/rename, backup/restore, garbage collection, integrity
   checks, repository size reporting.
 - Webhooks, releases, package registries, CI/CD, admin console, audit logs.

@@ -79,7 +79,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   LFS objects into an empty directory with a JSON manifest holding each file's size and sha256;
   `backup:verify <target>` re-hashes everything and lists missing/changed files; `backup:restore
   <target>` verifies first, copies missing files back into storage, skips identical files and
-  refuses to overwrite different ones. Backups cover storage only — the database is not included.
+  refuses to overwrite different ones. `backup:exercise <target>` proves a backup restores
+  cleanly without touching live storage: it verifies the backup, restores it into a fresh
+  temporary directory, runs the integrity check on every repository in the manifest, reports
+  each one and removes the temporary directory. Backups cover storage only — the database is
+  not included.
   `lfs:prune` removes unreferenced LFS objects (see Git LFS) and `repo:prune [--repository ID]
   [--dry-run]` deletes loose Git objects that no reference reaches (packs are left alone; with
   a dry run nothing is removed and the would-be deletions are listed). Repacking objects into

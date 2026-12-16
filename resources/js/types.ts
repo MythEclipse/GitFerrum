@@ -296,6 +296,15 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface TimelineEntry {
+    kind: string;
+    at: string;
+    actor: Profile | null;
+    summary: string;
+    body_html: string | null;
+    reference: string | null;
+}
+
 export interface AuditRow {
     id: number;
     actor: Profile | null;

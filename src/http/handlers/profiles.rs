@@ -45,7 +45,7 @@ pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel
 }
 
 /// The public shape of a user. Emails and other private settings never reach another user's page.
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, Clone)]
 pub struct Profile {
     pub username: String,
     pub name: String,

@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import Timeline from '../../components/Timeline';
 import { useRef } from 'react';
 import type { FormEvent } from 'react';
 
@@ -17,6 +19,7 @@ import {
     Repository,
     ReviewView,
     SharedProps,
+    TimelineEntry,
     formatDateTime,
     useShared,
 } from '../../types';
@@ -27,6 +30,7 @@ interface Props extends SharedProps {
     pull_request: PullRequestView;
     comments: CommentView[];
     reviews: ReviewView[];
+    timeline: TimelineEntry[];
     can_review: boolean;
     changes_requested: boolean;
     commits: Commit[];
@@ -53,6 +57,7 @@ export default function PullRequestShow({
     pull_request: pull,
     comments,
     reviews,
+    timeline,
     can_review,
     changes_requested,
     commits,
@@ -314,6 +319,8 @@ export default function PullRequestShow({
                         </h2>
                         <DiffView changes={changes} />
                     </section>
+
+                    <Timeline entries={timeline} />
                 </div>
 
                 <aside className="space-y-4 text-sm">

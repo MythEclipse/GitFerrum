@@ -16,6 +16,7 @@ use crate::git::{GitError, blocking, browse, engine, merge, storage};
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
+use crate::http::handlers::timeline::{TimelineEntry, sorted};
 use crate::models::{
     BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestReview, PullRequestState,
     Repository, ReviewState, User,
@@ -405,6 +406,67 @@ pub async fn show(
         && !view.repository.is_archived()
         && view.user.as_ref().is_some_and(|user| user.id != pull.author_id);
 
+    let mut timeline: Vec<TimelineEntry> = vec![TimelineEntry::new(
+        "opened",
+        pull.created_at,
+        Some(pull.author.try_loaded().expect("pull requests load their author")),
+        "opened this pull request",
+    )];
+    let timeline_commits = if summary.commits.is_empty() {
+        merged_commits(&view, &pull).await?
+    } else {
+        summary.commits.clone()
+    };
+    for commit in &timeline_commits {
+        let at = laravel::time::Timestamp::from_second(commit.author.time).unwrap_or(pull.created_at);
+        timeline
+            .push(TimelineEntry::new("commit", at, None, commit.title.clone()).with_reference(commit.short_id.clone()));
+    }
+    for comment in &comment_rows {
+        timeline.push(
+            TimelineEntry::new(
+                "comment",
+                comment.created_at,
+                Some(comment.user.try_loaded().expect("comments load their user")),
+                "commented",
+            )
+            .with_body(references.render(&comment.body)),
+        );
+    }
+    for review in &review_rows {
+        let reviewer = review.user.try_loaded().expect("reviews load their user");
+        let summary = match review.state {
+            ReviewState::Approved => "approved this pull request",
+            ReviewState::ChangesRequested => "requested changes",
+        };
+        let mut entry = TimelineEntry::new("review", review.updated_at, Some(reviewer), summary);
+        if let Some(body) = review.body.as_deref() {
+            entry = entry.with_body(references.render(body));
+        }
+        timeline.push(entry);
+        if let Some(dismissed_at) = review.dismissed_at
+            && let Some(dismissed_by) = review.dismissed_by.try_loaded().and_then(|user| user.as_ref())
+        {
+            timeline.push(TimelineEntry::new(
+                "review_dismissed",
+                dismissed_at,
+                Some(dismissed_by),
+                "dismissed a review",
+            ));
+        }
+    }
+    if let Some(merged_at) = pull.merged_at
+        && let Some(merged_by) = pull.merged_by.try_loaded().and_then(|user| user.as_ref())
+    {
+        timeline.push(TimelineEntry::new(
+            "merged",
+            merged_at,
+            Some(merged_by),
+            format!("merged this pull request into {}", pull.target_branch),
+        ));
+    }
+    let timeline = sorted(timeline);
+
     let pull_view = PullRequestView {
         number: pull.number,
         title: pull.title.clone(),
@@ -431,6 +493,7 @@ pub async fn show(
             pull_request => pull_view,
             comments,
             reviews,
+            timeline,
             can_review,
             changes_requested,
             required_approvals,
@@ -804,6 +867,32 @@ struct GitSummary {
     commits: Vec<CommitInfo>,
     mergeability: Option<Mergeability>,
     branch_missing: bool,
+}
+
+/// The commits a merged pull request added, read back from its merge commit: everything reachable
+/// from the second parent that the first parent doesn't already have. Squash and rebase merges
+/// have no second parent and yield nothing here.
+async fn merged_commits(view: &Access, pull: &PullRequest) -> laravel::Result<Vec<CommitInfo>> {
+    let Some(merge_commit) = pull.merge_commit.clone() else {
+        return Ok(Vec::new());
+    };
+    let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
+
+    blocking(move || {
+        let root = storage::root();
+        let repo = engine::open(&root, owner_id, repository_id)?;
+        let merge_id: gix::hash::ObjectId = merge_commit
+            .parse()
+            .map_err(|_| GitError::invalid("the recorded merge commit is not an object id"))?;
+        let commit = repo.find_commit(merge_id)?;
+        let parents: Vec<gix::hash::ObjectId> = commit.parent_ids().map(|parent| parent.detach()).collect();
+        match parents.as_slice() {
+            [first, second, ..] => merge::commits_between(&repo, *second, *first),
+            _ => Ok(Vec::new()),
+        }
+    })
+    .await
+    .map_err(Into::into)
 }
 
 async fn git_summary(view: &Access, source: &str, target: &str) -> laravel::Result<GitSummary> {

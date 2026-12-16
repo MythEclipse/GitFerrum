@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
+use crate::http::handlers::timeline::{TimelineEntry, sorted};
 use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, NotificationKind, Repository, User};
 use crate::notifications;
 use crate::support::references::References;
@@ -324,6 +325,28 @@ pub async fn show(
     }
     let references = References::build(&view.owner, &view.repository, &sources).await?;
 
+    let mut timeline = vec![TimelineEntry::new(
+        "opened",
+        issue.created_at,
+        Some(issue.author.try_loaded().expect("issues load their author")),
+        "opened this issue",
+    )];
+    for comment in issue.comments.iter() {
+        timeline.push(
+            TimelineEntry::new(
+                "comment",
+                comment.created_at,
+                Some(comment.user.try_loaded().expect("comments load their user")),
+                "commented",
+            )
+            .with_body(references.render(&comment.body)),
+        );
+    }
+    if let Some(closed_at) = issue.closed_at {
+        timeline.push(TimelineEntry::new("closed", closed_at, None, "closed this issue"));
+    }
+    let timeline = sorted(timeline);
+
     let comments: Vec<CommentView> = issue
         .comments
         .iter()
@@ -364,6 +387,7 @@ pub async fn show(
             owner => Profile::from(&view.owner),
             issue => issue_view,
             comments,
+            timeline,
             can_edit => signed_in.is_some_and(|user| issue.can_edit(user, can_write)),
             can_admin => view.can_administer(),
         },

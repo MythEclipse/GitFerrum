@@ -1,22 +1,34 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import Timeline from '../../components/Timeline';
 import type { FormEvent } from 'react';
 
 import { Alert, SecondaryButton, Textarea } from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
-import { CommentView, IssueView, Profile, Repository, SharedProps, formatDateTime, useShared } from '../../types';
+import {
+    CommentView,
+    IssueView,
+    Profile,
+    Repository,
+    SharedProps,
+    formatDateTime,
+    useShared,
+    TimelineEntry,
+} from '../../types';
 
 interface Props extends SharedProps {
     repository: Repository;
     owner: Profile;
     issue: IssueView;
     comments: CommentView[];
+    timeline: TimelineEntry[];
     can_edit: boolean;
     can_admin: boolean;
 }
 
-export default function IssueShow({ repository, owner, issue, comments, can_edit, can_admin }: Props) {
+export default function IssueShow({ repository, owner, issue, comments, timeline, can_edit, can_admin }: Props) {
     const { auth } = useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
     const url = `${base}/issues/${issue.number}`;
@@ -114,6 +126,8 @@ export default function IssueShow({ repository, owner, issue, comments, can_edit
                             />
                         </article>
                     ))}
+
+                    <Timeline entries={timeline} />
 
                     {auth.user ? (
                         <form onSubmit={addComment} className="space-y-2">

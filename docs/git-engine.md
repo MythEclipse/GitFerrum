@@ -89,6 +89,16 @@ looks the repository up by `owner` username and repository name.
 - **Request limits**: 256 MB body limit, 300 s timeout, `Content-Encoding: gzip` supported.
 - **Pushed timestamp**: `repositories.pushed_at` is updated when at least one ref changed.
 
+## Repository lifecycle on disk
+
+- Storage lives at `storage/repositories/users/{owner_id}/{repository_id}.git`; paths use ids
+  only, so renames never move anything.
+- Forking (`engine::copy_repository`) copies that directory into the forking user's namespace;
+  the new database row gets its own id first and the copy fills its directory. A failed copy
+  deletes the row so nothing half-made stays behind.
+- Transferring (`engine::move_repository`) renames the directory into the new owner's namespace
+  while the repository lock is held, then updates `owner_id`.
+
 ## Merging pull requests
 
 `src/git/merge.rs` merges a pull request's source branch into its target branch with gix:

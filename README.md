@@ -51,6 +51,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   non-admins on admin-only branches; pushes to matching branches refuse deletions (unless
   allowed) and non-admin pushes, in both cases reported as a rejected ref in the Git status.
   Force-pushes are always refused on branches.
+- **Repository lifecycle**: rename (admins; storage is keyed by ids so nothing moves), fork into
+  your account (copies the bare repository on disk and records the source; shown as "forked
+  from" on the overview), transfer ownership (owner only; the bare directory moves to the new
+  owner's namespace under the repository lock; collaborators stay), and comma-separated topics
+  (lowercase letters, digits and `-`, up to 20, shown as chips on the overview). Deleting the
+  source of a fork leaves the fork in place, detached.
 - **Social**: star a repository (count on the overview page), watch it to get notified about
   its issues and pull requests, and follow other users (follower/following counts on profiles).
 - **Releases**: release notes (Markdown) attached to an existing tag, with title, pre-release

@@ -60,7 +60,7 @@ src/
 │                             Label, Milestone, PullRequest, PullRequestComment,
 │                             PullRequestReview, BranchProtection, Notification,
 │                             RepositoryStar, RepositoryWatch, Follow, Release,
-│                             Webhook, WebhookDelivery
+│                             Webhook, WebhookDelivery, RepositoryFork, RepositoryTopic
 │                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock

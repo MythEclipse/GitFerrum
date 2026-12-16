@@ -1,7 +1,10 @@
+use base64::Engine as _;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
+use app::git::engine;
+use app::git::storage::{self, repository_path};
 use app::models::{
     AuditLog, Organization, OrganizationMember, OrganizationRole, PersonalAccessToken, Repository, User, Visibility,
     WorkflowJob, WorkflowRun, WorkflowStatus,
@@ -314,6 +317,119 @@ async fn admins_see_system_health_and_storage_usage(app: Application) -> laravel
         .expect("repositories row");
     assert!(repositories["files"].as_u64().unwrap_or(0) > 0);
     assert!(repositories["bytes"].as_u64().unwrap_or(0) > 0);
+
+    Ok(())
+}
+
+async fn bare_repository(owner: &User, name: &str) -> laravel::Result<Repository> {
+    let repository = create!(Repository::factory() {
+        owner: owner,
+        name: name,
+        visibility: Visibility::Public,
+    })
+    .await?;
+    engine::init_bare(&storage::root(), repository.owner_id, repository.id)?;
+
+    Ok(repository)
+}
+
+async fn basic_credentials(user: &User) -> laravel::Result<String> {
+    let generated = PersonalAccessToken::generate();
+    create!(PersonalAccessToken {
+        user: user,
+        name: "git",
+        token_hash: generated.hash,
+        token_prefix: generated.prefix,
+        last_used_at: None,
+        expires_at: None,
+    })
+    .await?;
+    let encoded =
+        base64::engine::general_purpose::STANDARD.encode(format!("{}:{}", user.username, generated.plaintext));
+
+    Ok(format!("Basic {encoded}"))
+}
+
+#[laravel::test]
+async fn admins_set_a_repository_storage_quota_and_pushes_are_refused_past_it(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let alice = User::factory().create().await?;
+    let repository = bare_repository(&alice, "forge").await?;
+    let credentials = basic_credentials(&alice).await?;
+    let push_url = format!("/{}/forge.git/git-receive-pack", alice.username);
+
+    // Out-of-range quotas are refused with a validation error.
+    app.patch("/admin/settings")
+        .acting_as(&admin)
+        .json(json!({
+            "registration_enabled": true,
+            "maintenance_mode": false,
+            "max_repository_storage_mb": 2_000_000
+        }))
+        .await
+        .assert_status(422);
+
+    // A 1 MiB quota is stored, shown on the settings page and audited.
+    app.patch("/admin/settings")
+        .acting_as(&admin)
+        .json(json!({
+            "registration_enabled": true,
+            "maintenance_mode": false,
+            "max_repository_storage_mb": 1
+        }))
+        .await
+        .assert_redirect();
+    assert_eq!(
+        app::settings::get_int(app::settings::MAX_REPOSITORY_STORAGE_MB, 0).await?,
+        1
+    );
+    app.get("/admin/settings")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("max_repository_storage_mb", 1);
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::action.eq("settings.updated"))
+            .exists()
+            .await?
+    );
+
+    // Below the quota the push handler runs; once the repository directory reaches the quota
+    // the push is refused with 413.
+    let small = app
+        .post(&push_url)
+        .header("authorization", credentials.clone())
+        .body(Vec::<u8>::new())
+        .await;
+    assert_ne!(small.status().as_u16(), 413);
+    let root = storage::root();
+    let path = repository_path(&root, repository.owner_id, repository.id);
+    std::fs::write(path.join("big.bin"), vec![0u8; 1_100_000]).expect("writes the fixture");
+    let refused = app
+        .post(&push_url)
+        .header("authorization", credentials.clone())
+        .body(Vec::<u8>::new())
+        .await;
+    refused.assert_status(413);
+    assert!(refused.text().contains("quota"));
+
+    // Zero turns the quota off again.
+    app.patch("/admin/settings")
+        .acting_as(&admin)
+        .json(json!({
+            "registration_enabled": true,
+            "maintenance_mode": false,
+            "max_repository_storage_mb": 0
+        }))
+        .await
+        .assert_redirect();
+    let allowed = app
+        .post(&push_url)
+        .header("authorization", credentials)
+        .body(Vec::<u8>::new())
+        .await;
+    assert_ne!(allowed.status().as_u16(), 413);
 
     Ok(())
 }

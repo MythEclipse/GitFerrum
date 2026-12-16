@@ -68,6 +68,8 @@ pub struct UpdateSiteSettings {
     pub registration_enabled: bool,
     #[serde(default)]
     pub maintenance_mode: bool,
+    #[serde(default)]
+    pub max_repository_storage_mb: u64,
 }
 
 #[derive(Serialize)]
@@ -324,6 +326,7 @@ pub async fn settings(Authenticated(user): Authenticated<User>) -> laravel::Resu
         props! {
             registration_enabled => snapshot.registration_enabled,
             maintenance_mode => snapshot.maintenance_mode,
+            max_repository_storage_mb => snapshot.max_repository_storage_mb,
         },
     ))
 }
@@ -334,15 +337,24 @@ pub async fn update_settings(
     Valid(form): Valid<UpdateSiteSettings>,
 ) -> laravel::Result<Redirect> {
     ensure_admin(&user)?;
+    if form.max_repository_storage_mb > 1_048_576 {
+        invalid!(max_repository_storage_mb => "Repository storage quota is limited to 1048576 MiB.");
+    }
     crate::settings::set(crate::settings::REGISTRATION_ENABLED, form.registration_enabled).await?;
     crate::settings::set(crate::settings::MAINTENANCE_MODE, form.maintenance_mode).await?;
+    crate::settings::set_int(
+        crate::settings::MAX_REPOSITORY_STORAGE_MB,
+        form.max_repository_storage_mb,
+    )
+    .await?;
     audit::record(
         &user,
         "settings.updated",
         format!(
-            "Registration {}; maintenance mode {}",
+            "Registration {}; maintenance mode {}; repository quota {} MiB",
             if form.registration_enabled { "open" } else { "closed" },
-            if form.maintenance_mode { "on" } else { "off" }
+            if form.maintenance_mode { "on" } else { "off" },
+            form.max_repository_storage_mb
         ),
     )
     .await?;
@@ -509,30 +521,6 @@ pub async fn jobs(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     ))
 }
 
-/// Walks a directory summing file sizes; unreadable entries count as zero.
-fn directory_usage(path: &std::path::Path) -> (u64, u64) {
-    let mut bytes = 0u64;
-    let mut files = 0u64;
-    let Ok(entries) = std::fs::read_dir(path) else {
-        return (0, 0);
-    };
-    for entry in entries.flatten() {
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_dir() {
-            let (child_bytes, child_files) = directory_usage(&entry.path());
-            bytes += child_bytes;
-            files += child_files;
-        } else if kind.is_file() {
-            bytes += entry.metadata().map(|metadata| metadata.len()).unwrap_or(0);
-            files += 1;
-        }
-    }
-
-    (bytes, files)
-}
-
 /// `GET /admin/health`: storage root and disk usage per area, repository count and how long the
 /// process has been up.
 pub async fn health(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -551,7 +539,7 @@ pub async fn health(Authenticated(user): Authenticated<User>) -> laravel::Result
         Ok(areas
             .iter()
             .map(|(area, path)| {
-                let (bytes, files) = directory_usage(path);
+                let (bytes, files) = crate::quotas::directory_usage(path);
                 StorageUsageRow {
                     area: (*area).to_owned(),
                     bytes,

@@ -6,6 +6,8 @@ use crate::models::Setting;
 pub const REGISTRATION_ENABLED: &str = "registration_enabled";
 /// Whether non-admin requests are answered with a maintenance page. Off when absent.
 pub const MAINTENANCE_MODE: &str = "maintenance_mode";
+/// Per-repository storage quota in megabytes; zero (or absent) means unlimited.
+pub const MAX_REPOSITORY_STORAGE_MB: &str = "max_repository_storage_mb";
 
 pub async fn get(key: &str) -> laravel::Result<Option<String>> {
     Ok(Setting::first_where(Setting::key.eq(key))
@@ -34,15 +36,42 @@ pub async fn set(key: &str, value: bool) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Reads a non-negative integer setting, falling back to `default` when absent or unparseable.
+pub async fn get_int(key: &str, default: u64) -> laravel::Result<u64> {
+    Ok(get(key)
+        .await?
+        .and_then(|value| value.parse::<u64>().ok())
+        .unwrap_or(default))
+}
+
+/// Stores a non-negative integer setting as decimal text.
+pub async fn set_int(key: &str, value: u64) -> laravel::Result<()> {
+    let text = value.to_string();
+    match Setting::first_where(Setting::key.eq(key)).await? {
+        Some(mut row) => update!(row { value: text }).await?,
+        None => {
+            create!(Setting {
+                key: key,
+                value: text.as_str(),
+            })
+            .await?;
+        }
+    }
+
+    Ok(())
+}
+
 /// The settings shown on the admin settings page.
 pub struct SiteSettings {
     pub registration_enabled: bool,
     pub maintenance_mode: bool,
+    pub max_repository_storage_mb: u64,
 }
 
 pub async fn snapshot() -> laravel::Result<SiteSettings> {
     Ok(SiteSettings {
         registration_enabled: get_bool(REGISTRATION_ENABLED, true).await?,
         maintenance_mode: get_bool(MAINTENANCE_MODE, false).await?,
+        max_repository_storage_mb: get_int(MAX_REPOSITORY_STORAGE_MB, 0).await?,
     })
 }

@@ -9,12 +9,14 @@ import { SharedProps } from '../../types';
 interface Props extends SharedProps {
     registration_enabled: boolean;
     maintenance_mode: boolean;
+    max_repository_storage_mb: number;
 }
 
-export default function AdminSettings({ registration_enabled, maintenance_mode }: Props) {
+export default function AdminSettings({ registration_enabled, maintenance_mode, max_repository_storage_mb }: Props) {
     const form = useForm({
         registration_enabled,
         maintenance_mode,
+        max_repository_storage_mb,
     });
 
     function save(event: FormEvent) {
@@ -53,6 +55,20 @@ export default function AdminSettings({ registration_enabled, maintenance_mode }
                         <span className="block text-xs text-[#706f6c] dark:text-[#A1A09A]">
                             Every request except /up, /metrics, login/logout and /admin answers 503.
                         </span>
+                    </span>
+                </label>
+                <label className="block">
+                    <span className="block text-sm font-medium">Repository storage quota (MiB)</span>
+                    <input
+                        type="number"
+                        min={0}
+                        value={form.data.max_repository_storage_mb}
+                        onChange={(event) => form.setData('max_repository_storage_mb', Number(event.target.value) || 0)}
+                        className="mt-1 w-40 rounded-md border border-[#e3e3e0] px-2 py-1 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                    />
+                    <span className="mt-1 block text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                        Per-repository directory size limit; pushes are refused with 413 once the repository reaches it.
+                        0 means unlimited.
                     </span>
                 </label>
                 <SubmitButton disabled={form.processing}>Save settings</SubmitButton>

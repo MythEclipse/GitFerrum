@@ -151,6 +151,21 @@ pub async fn receive_pack(
             .collect(),
     };
 
+    let quota_mb = crate::settings::get_int(crate::settings::MAX_REPOSITORY_STORAGE_MB, 0).await?;
+    if let Some(limit) = crate::quotas::limit_bytes(quota_mb) {
+        let (owner_id, repository_id) = (row.owner_id, row.id);
+        let used = blocking(move || {
+            let root = storage::root();
+            let path = storage::repository_path(&root, owner_id, repository_id);
+
+            Ok(crate::quotas::directory_usage(&path).0)
+        })
+        .await?;
+        if used >= limit {
+            return Ok((StatusCode::PAYLOAD_TOO_LARGE, "Repository storage quota exceeded.").into_response());
+        }
+    }
+
     let body = read_body(request).await?;
     let (owner_id, repository_id) = (row.owner_id, row.id);
     let log_message = format!("push by {username}");

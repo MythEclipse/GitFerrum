@@ -13,6 +13,7 @@ pub mod metrics;
 pub mod models;
 pub mod notifications;
 pub mod packages;
+pub mod quotas;
 pub mod reactions;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]

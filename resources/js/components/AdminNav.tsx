@@ -1,12 +1,14 @@
 import { Link } from '@inertiajs/react';
 
-type Section = 'overview' | 'users' | 'repositories' | 'audit';
+type Section = 'overview' | 'users' | 'organizations' | 'repositories' | 'audit' | 'settings';
 
 const items: { key: Section; label: string; href: string }[] = [
     { key: 'overview', label: 'Overview', href: '/admin' },
     { key: 'users', label: 'Users', href: '/admin/users' },
+    { key: 'organizations', label: 'Organizations', href: '/admin/organizations' },
     { key: 'repositories', label: 'Repositories', href: '/admin/repositories' },
     { key: 'audit', label: 'Audit log', href: '/admin/audit' },
+    { key: 'settings', label: 'Settings', href: '/admin/settings' },
 ];
 
 /** Tab strip shared by the admin pages. */

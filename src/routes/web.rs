@@ -165,6 +165,10 @@ pub fn routes(route: &mut Router) {
         route.get("/admin/repositories", admin::repositories);
         route.delete("/admin/repositories/{repository}", admin::destroy_repository);
         route.get("/admin/audit", admin::audit);
+        route.get("/admin/organizations", admin::organizations);
+        route.delete("/admin/organizations/{organization}", admin::destroy_organization);
+        route.get("/admin/settings", admin::settings);
+        route.patch("/admin/settings", admin::update_settings);
 
         route.get("/notifications", notifications::index);
         route.post("/notifications/read-all", notifications::mark_all);

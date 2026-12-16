@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::audit;
 use crate::git;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{AuditLog, Issue, PullRequest, Repository, User, Visibility};
+use crate::models::{AuditLog, Issue, Organization, OrganizationMember, PullRequest, Repository, User, Visibility};
 
 const RECENT_AUDIT: u64 = 10;
 const LIST_LIMIT: u64 = 100;
@@ -56,6 +56,25 @@ pub struct AdminCounts {
 #[validate(authenticated)]
 pub struct SetAdmin {
     pub admin: bool,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateSiteSettings {
+    #[serde(default)]
+    pub registration_enabled: bool,
+    #[serde(default)]
+    pub maintenance_mode: bool,
+}
+
+#[derive(Serialize)]
+pub struct AdminOrganizationRow {
+    pub id: u64,
+    pub slug: String,
+    pub name: String,
+    pub members: u64,
+    pub repositories: u64,
+    pub created_at: Timestamp,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -258,4 +277,95 @@ async fn recent_audit(limit: u64) -> laravel::Result<Vec<AuditRow>> {
             created_at: row.created_at,
         })
         .collect())
+}
+
+/// `GET /admin/settings`: site-wide switches (registration and maintenance mode).
+pub async fn settings(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    ensure_admin(&user)?;
+    let snapshot = crate::settings::snapshot().await?;
+
+    Ok(inertia::render(
+        "Admin/Settings",
+        props! {
+            registration_enabled => snapshot.registration_enabled,
+            maintenance_mode => snapshot.maintenance_mode,
+        },
+    ))
+}
+
+/// `PATCH /admin/settings`: saves the site-wide switches and audits the change.
+pub async fn update_settings(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<UpdateSiteSettings>,
+) -> laravel::Result<Redirect> {
+    ensure_admin(&user)?;
+    crate::settings::set(crate::settings::REGISTRATION_ENABLED, form.registration_enabled).await?;
+    crate::settings::set(crate::settings::MAINTENANCE_MODE, form.maintenance_mode).await?;
+    audit::record(
+        &user,
+        "settings.updated",
+        format!(
+            "Registration {}; maintenance mode {}",
+            if form.registration_enabled { "open" } else { "closed" },
+            if form.maintenance_mode { "on" } else { "off" }
+        ),
+    )
+    .await?;
+
+    Ok(Redirect::back().with("status", "Settings saved."))
+}
+
+/// `GET /admin/organizations`: every organization with member and repository counts.
+pub async fn organizations(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    ensure_admin(&user)?;
+    let mut rows = Vec::new();
+    for organization in Organization::query()
+        .order_by(Organization::name)
+        .limit(LIST_LIMIT)
+        .get()
+        .await?
+    {
+        let members = OrganizationMember::query()
+            .filter(OrganizationMember::organization_id.eq(organization.id))
+            .count()
+            .await?;
+        let repositories = Repository::query()
+            .filter(Repository::organization_id.eq(organization.id))
+            .count()
+            .await?;
+        rows.push(AdminOrganizationRow {
+            id: organization.id,
+            slug: organization.slug,
+            name: organization.name,
+            members,
+            repositories,
+            created_at: organization.created_at,
+        });
+    }
+
+    Ok(inertia::render("Admin/Organizations", props! { organizations => rows }))
+}
+
+/// `DELETE /admin/organizations/{organization}`: admins remove an organization that has no
+/// repositories (deleting one is audited).
+pub async fn destroy_organization(
+    Authenticated(user): Authenticated<User>,
+    Params((organization,)): Params<(u64,)>,
+) -> laravel::Result<Redirect> {
+    ensure_admin(&user)?;
+    let Some(organization) = Organization::first_where(Organization::id.eq(organization)).await? else {
+        laravel::abort!(404);
+    };
+    if Repository::query()
+        .filter(Repository::organization_id.eq(organization.id))
+        .exists()
+        .await?
+    {
+        invalid!(organization => "Delete the organization's repositories first.");
+    }
+    let summary = format!("{} ({}) as admin", organization.name, organization.slug);
+    organization.delete().await?;
+    audit::record(&user, "organization.deleted", summary).await?;
+
+    Ok(Redirect::back().with("status", "Organization deleted."))
 }

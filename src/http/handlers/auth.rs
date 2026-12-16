@@ -89,6 +89,9 @@ pub struct Register {
 }
 
 pub async fn register(auth: Auth<User>, Valid(form): Valid<Register>) -> laravel::Result<Redirect> {
+    if !crate::settings::get_bool(crate::settings::REGISTRATION_ENABLED, true).await? {
+        invalid!(email => "Registration is closed.");
+    }
     if RESERVED_USERNAMES.contains(&form.username.as_str()) {
         invalid!(username => "That username is reserved.");
     }

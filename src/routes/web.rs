@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
-    notifications, organizations, personal_access_tokens, profiles, pull_request_comments,
+    notifications, organization_invitations, organizations, personal_access_tokens, profiles, pull_request_comments,
     pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases,
     repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams, webhooks, welcome,
     wiki,
@@ -71,6 +71,13 @@ pub fn routes(route: &mut Router) {
             "/organizations/{slug}/teams/{team}/repositories/{repository}",
             teams::revoke_repository,
         );
+        route.post("/organizations/{slug}/invitations", organization_invitations::store);
+        route.delete(
+            "/organizations/{slug}/invitations/{invitation}",
+            organization_invitations::revoke,
+        );
+        route.post("/invitations/{invitation}/accept", organization_invitations::accept);
+        route.delete("/invitations/{invitation}", organization_invitations::decline);
         route.post("/organizations/{slug}/members", organizations::add_member);
         route.put(
             "/organizations/{slug}/members/{username}",

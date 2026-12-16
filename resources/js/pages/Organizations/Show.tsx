@@ -1,13 +1,23 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import ActivityFeed from '../../components/ActivityFeed';
 import { Field, Input, SubmitButton } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
-import { OrganizationMemberRow, OrganizationRepositoryRow, OrganizationRow, SharedProps } from '../../types';
+import {
+    ActivityItem,
+    InvitationRow,
+    OrganizationMemberRow,
+    OrganizationRepositoryRow,
+    OrganizationRow,
+    SharedProps,
+} from '../../types';
 
 interface Props extends SharedProps {
     organization: OrganizationRow;
     members: OrganizationMemberRow[];
+    invitations: InvitationRow[];
+    activity: ActivityItem[];
     repositories: OrganizationRepositoryRow[];
     can_manage: boolean;
     viewer_role: 'owner' | 'member' | null;
@@ -17,6 +27,8 @@ interface Props extends SharedProps {
 export default function OrganizationShow({
     organization,
     members,
+    invitations,
+    activity,
     repositories,
     can_manage,
     viewer_role,
@@ -24,6 +36,19 @@ export default function OrganizationShow({
 }: Props) {
     const form = useForm({ username: '', role: 'member' });
     const repositoryForm = useForm({ name: '', description: '', visibility: 'public' });
+    const invitationForm = useForm({ username: '', role: 'member' });
+
+    function invite(event: FormEvent) {
+        event.preventDefault();
+        invitationForm.post(`/organizations/${organization.slug}/invitations`, {
+            preserveScroll: true,
+            onSuccess: () => invitationForm.reset('username'),
+        });
+    }
+
+    function revokeInvitation(id: number) {
+        router.delete(`/organizations/${organization.slug}/invitations/${id}`, { preserveScroll: true });
+    }
 
     function createRepository(event: FormEvent) {
         event.preventDefault();
@@ -215,6 +240,57 @@ export default function OrganizationShow({
                     <SubmitButton disabled={form.processing}>Add</SubmitButton>
                 </form>
             )}
+
+            {can_manage && (
+                <div className="mt-6">
+                    <h2 className="mb-3 text-base font-medium">Pending invitations</h2>
+                    {invitations.length === 0 ? (
+                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No pending invitations.</p>
+                    ) : (
+                        <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                            {invitations.map((invitation) => (
+                                <li key={invitation.id} className="flex items-center gap-2 px-4 py-2">
+                                    <span className="font-medium">{invitation.username}</span>
+                                    <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                        {invitation.role_label.toLowerCase()} · invited by {invitation.invited_by}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => revokeInvitation(invitation.id)}
+                                        className="ml-auto text-xs text-red-600 hover:underline"
+                                    >
+                                        Revoke
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <form onSubmit={invite} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
+                        <div className="min-w-48 flex-1">
+                            <Field label="Invite user" error={invitationForm.errors.username}>
+                                <Input
+                                    value={invitationForm.data.username}
+                                    onChange={(event) => invitationForm.setData('username', event.target.value)}
+                                    placeholder="username"
+                                />
+                            </Field>
+                        </div>
+                        <select
+                            value={invitationForm.data.role}
+                            aria-label="Invitation role"
+                            onChange={(event) => invitationForm.setData('role', event.target.value)}
+                            className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        >
+                            <option value="member">Member</option>
+                            <option value="owner">Owner</option>
+                        </select>
+                        <SubmitButton disabled={invitationForm.processing}>Invite</SubmitButton>
+                    </form>
+                </div>
+            )}
+
+            <h2 className="mt-8 mb-3 text-base font-medium">Activity</h2>
+            <ActivityFeed items={activity} />
 
             {canLeave && viewer_username && (
                 <p className="mt-6 text-sm">

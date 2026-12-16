@@ -5,8 +5,10 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::activity;
 use crate::audit;
 use crate::git::{blocking, engine, storage};
+use crate::http::handlers::organization_invitations;
 use crate::models::{
     Organization, OrganizationMember, OrganizationRole, Repository, Team, TeamMember, User, Visibility, slugify,
 };
@@ -74,7 +76,12 @@ pub struct ChangeOrganizationMemberRole {
 
 /// `GET /organizations`: every organization, ordered by name.
 pub async fn index(auth: Auth<User>) -> laravel::Result<Page> {
-    let signed_in = auth.user().await?.is_some();
+    let viewer = auth.user().await?;
+    let signed_in = viewer.is_some();
+    let invitations = match viewer.as_ref() {
+        Some(user) => organization_invitations::for_user(user).await?,
+        None => Vec::new(),
+    };
     let organizations: Vec<OrganizationRow> = Organization::query()
         .order_by(Organization::name)
         .get()
@@ -87,6 +94,7 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Page> {
         "Organizations/Index",
         props! {
             organizations,
+            invitations,
             signed_in,
         },
     ))
@@ -166,13 +174,21 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
             });
         }
     }
-    let viewer_username = viewer.map(|user| user.username.clone());
+    let viewer_username = viewer.as_ref().map(|user| user.username.clone());
+    let invitations = if can_manage {
+        organization_invitations::for_organization(&organization).await?
+    } else {
+        Vec::new()
+    };
+    let activity = activity::organization_feed(&organization, viewer.as_ref(), 20).await?;
 
     Ok(inertia::render(
         "Organizations/Show",
         props! {
             organization => OrganizationRow::from(&organization),
             members,
+            invitations,
+            activity,
             repositories,
             can_manage,
             viewer_role,

@@ -4,8 +4,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::models::{
-    Discussion, Issue, OrganizationMember, OrganizationRole, PullRequest, Release, Repository, RepositoryCollaborator,
-    User, Visibility,
+    Discussion, Issue, Organization, OrganizationMember, OrganizationRole, PullRequest, Release, Repository,
+    RepositoryCollaborator, User, Visibility,
 };
 
 /// One entry of an activity feed, newest first.
@@ -73,6 +73,27 @@ pub async fn dashboard_feed(user: &User, limit: usize) -> laravel::Result<Vec<Ac
     collect(&ids, None, limit).await
 }
 
+/// Recent activity across the repositories owned by `organization`, restricted to the ones
+/// `viewer` can read (public repositories and private ones the viewer has access to).
+pub async fn organization_feed(
+    organization: &crate::models::Organization,
+    viewer: Option<&User>,
+    limit: usize,
+) -> laravel::Result<Vec<ActivityItem>> {
+    let mut ids: HashSet<u64> = HashSet::new();
+    for repository in Repository::query()
+        .filter(Repository::organization_id.eq(organization.id))
+        .get()
+        .await?
+    {
+        if repository.can_read(viewer).await? {
+            ids.insert(repository.id);
+        }
+    }
+
+    collect(&ids, None, limit).await
+}
+
 /// Public activity of `target`, restricted to repositories `viewer` can see.
 pub async fn user_feed(viewer: Option<&User>, target: &User, limit: usize) -> laravel::Result<Vec<ActivityItem>> {
     let ids = visible_repository_ids(viewer).await?;
@@ -92,11 +113,33 @@ async fn collect(visible: &HashSet<u64>, actor: Option<u64>, limit: usize) -> la
         .with(Repository::owner)
         .get()
         .await?;
+    let mut organization_slugs: HashMap<u64, String> = HashMap::new();
+    let organization_ids: Vec<u64> = rows
+        .iter()
+        .filter_map(|repository| repository.organization_id)
+        .collect();
+    if !organization_ids.is_empty() {
+        for organization in Organization::query()
+            .filter(Organization::id.is_in(&organization_ids))
+            .get()
+            .await?
+        {
+            organization_slugs.insert(organization.id, organization.slug.clone());
+        }
+    }
     let names: HashMap<u64, String> = rows
         .iter()
         .map(|repository| {
-            let owner = repository.owner.try_loaded().expect("repositories load their owner");
-            (repository.id, format!("{}/{}", owner.username, repository.name))
+            let prefix = match repository.organization_id {
+                Some(organization_id) => organization_slugs.get(&organization_id).cloned().unwrap_or_default(),
+                None => repository
+                    .owner
+                    .try_loaded()
+                    .expect("repositories load their owner")
+                    .username
+                    .clone(),
+            };
+            (repository.id, format!("{prefix}/{}", repository.name))
         })
         .collect();
     let fetch = limit as u64;
@@ -116,7 +159,9 @@ async fn collect(visible: &HashSet<u64>, actor: Option<u64>, limit: usize) -> la
     }
     for repository in created {
         let owner = repository.owner.try_loaded().expect("repositories load their owner");
-        let full_name = format!("{}/{}", owner.username, repository.name);
+        let Some(full_name) = names.get(&repository.id).cloned() else {
+            continue;
+        };
         items.push(ActivityItem {
             kind: "repository",
             at: repository.created_at,

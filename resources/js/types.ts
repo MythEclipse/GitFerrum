@@ -209,6 +209,22 @@ export interface OrganizationRow {
     avatar_url: string | null;
 }
 
+export interface InvitationRow {
+    id: number;
+    username: string;
+    role: 'owner' | 'member';
+    role_label: string;
+    invited_by: string;
+}
+
+export interface MyInvitationRow {
+    id: number;
+    organization_slug: string;
+    organization_name: string;
+    role_label: string;
+    invited_by: string;
+}
+
 export interface TeamRow {
     slug: string;
     name: string;

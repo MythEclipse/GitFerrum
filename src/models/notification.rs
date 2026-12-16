@@ -19,6 +19,7 @@ pub enum NotificationKind {
     PullRequestMerged,
     PullRequestClosed,
     Mention,
+    ReviewRequested,
 }
 
 /// One event for one user. `url` is the repository-relative page to open from the list;

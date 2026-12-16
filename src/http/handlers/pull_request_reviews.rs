@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
 use crate::http::handlers::access::Access;
-use crate::models::{NotificationKind, PullRequest, PullRequestReview, ReviewState, User};
+use crate::models::{NotificationKind, PullRequest, PullRequestReview, PullRequestReviewer, ReviewState, User};
 use crate::notifications;
 use crate::webhooks;
 
@@ -58,6 +58,15 @@ pub async fn store(
             })
             .await?;
         }
+    }
+
+    // Submitting the review fulfils a pending request to review this pull request.
+    if let Some(request) = PullRequestReviewer::first_where(
+        PullRequestReviewer::pull_request_id.eq(pull.id) & PullRequestReviewer::user_id.eq(view.signed_in().id),
+    )
+    .await?
+    {
+        request.delete().await?;
     }
 
     if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {

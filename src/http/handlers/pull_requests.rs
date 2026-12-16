@@ -18,8 +18,8 @@ use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::http::handlers::timeline::{TimelineEntry, sorted};
 use crate::models::{
-    BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestReview, PullRequestState,
-    Repository, ReviewState, User,
+    BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestReview, PullRequestReviewer,
+    PullRequestState, Repository, ReviewState, User,
 };
 use crate::notifications;
 use crate::support::references::References;
@@ -74,6 +74,13 @@ pub struct ReviewView {
     pub dismissed_by: Option<Profile>,
     pub dismissed_at: Option<Timestamp>,
     pub can_dismiss: bool,
+}
+
+#[derive(Serialize)]
+pub struct ReviewerView {
+    pub user: Profile,
+    pub requested_by: Profile,
+    pub requested_at: Timestamp,
 }
 
 #[derive(Serialize)]
@@ -405,6 +412,30 @@ pub async fn show(
     let can_review = pull.is_open()
         && !view.repository.is_archived()
         && view.user.as_ref().is_some_and(|user| user.id != pull.author_id);
+    let can_request_reviewers = pull.is_open()
+        && view
+            .user
+            .as_ref()
+            .is_some_and(|user| user.id == pull.author_id || view.can_write());
+    let reviewers: Vec<ReviewerView> = PullRequestReviewer::query()
+        .filter(PullRequestReviewer::pull_request_id.eq(pull.id))
+        .with(PullRequestReviewer::user)
+        .with(PullRequestReviewer::requested_by)
+        .order_by(PullRequestReviewer::id)
+        .get()
+        .await?
+        .iter()
+        .map(|request| ReviewerView {
+            user: Profile::from(request.user.try_loaded().expect("review requests load their user")),
+            requested_by: Profile::from(
+                request
+                    .requested_by
+                    .try_loaded()
+                    .expect("review requests load who asked"),
+            ),
+            requested_at: request.created_at,
+        })
+        .collect();
 
     let mut timeline: Vec<TimelineEntry> = vec![TimelineEntry::new(
         "opened",
@@ -494,6 +525,8 @@ pub async fn show(
             comments,
             reviews,
             timeline,
+            reviewers,
+            can_request_reviewers,
             can_review,
             changes_requested,
             required_approvals,

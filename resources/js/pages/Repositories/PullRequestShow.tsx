@@ -18,6 +18,7 @@ import {
     PullRequestView,
     Repository,
     ReviewView,
+    ReviewerRow,
     SharedProps,
     TimelineEntry,
     formatDateTime,
@@ -31,6 +32,8 @@ interface Props extends SharedProps {
     comments: CommentView[];
     reviews: ReviewView[];
     timeline: TimelineEntry[];
+    reviewers: ReviewerRow[];
+    can_request_reviewers: boolean;
     can_review: boolean;
     changes_requested: boolean;
     commits: Commit[];
@@ -58,6 +61,8 @@ export default function PullRequestShow({
     comments,
     reviews,
     timeline,
+    reviewers,
+    can_request_reviewers,
     can_review,
     changes_requested,
     commits,
@@ -76,6 +81,15 @@ export default function PullRequestShow({
     const url = `${base}/pulls/${pull.number}`;
     const commentForm = useForm({ body: '' });
     const mergeForm = useForm({ strategy: 'merge' });
+    const reviewerForm = useForm({ username: '' });
+
+    function requestReviewer(event: FormEvent) {
+        event.preventDefault();
+        reviewerForm.post(`${url}/reviewers`, {
+            preserveScroll: true,
+            onSuccess: () => reviewerForm.reset(),
+        });
+    }
     const reviewForm = useForm<{ state: 'approved' | 'changes_requested'; body: string }>({
         state: 'approved',
         body: '',
@@ -324,6 +338,57 @@ export default function PullRequestShow({
                 </div>
 
                 <aside className="space-y-4 text-sm">
+                    <section className="rounded-md border border-[#e3e3e0] p-4 dark:border-[#3E3E3A]">
+                        <h2 className="mb-2 font-medium">Reviewers</h2>
+                        {reviewers.length === 0 ? (
+                            <p className="text-[#706f6c] dark:text-[#A1A09A]">No reviewers requested.</p>
+                        ) : (
+                            <ul className="space-y-1">
+                                {reviewers.map((reviewer) => (
+                                    <li
+                                        key={reviewer.user.username}
+                                        className="flex items-center justify-between gap-2"
+                                    >
+                                        <span>{reviewer.user.username}</span>
+                                        {can_request_reviewers && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.delete(`${url}/reviewers/${reviewer.user.username}`, {
+                                                        preserveScroll: true,
+                                                    })
+                                                }
+                                                className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
+                                            >
+                                                Remove
+                                            </button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {can_request_reviewers && (
+                            <form onSubmit={requestReviewer} className="mt-2 flex gap-2">
+                                <input
+                                    value={reviewerForm.data.username}
+                                    onChange={(event) => reviewerForm.setData('username', event.target.value)}
+                                    placeholder="username"
+                                    className="w-full rounded-md border border-[#e3e3e0] bg-white px-2 py-1 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={reviewerForm.processing}
+                                    className="rounded-md border border-[#e3e3e0] px-2 py-1 text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                >
+                                    Ask
+                                </button>
+                            </form>
+                        )}
+                        {reviewerForm.errors.username && (
+                            <p className="mt-1 text-xs text-red-600">{reviewerForm.errors.username}</p>
+                        )}
+                    </section>
+
                     <section className="rounded-md border border-[#e3e3e0] p-4 dark:border-[#3E3E3A]">
                         <h2 className="mb-2 font-medium">Merge</h2>
                         {pull.state === 'merged' ? (

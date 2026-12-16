@@ -296,6 +296,12 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface ReviewerRow {
+    user: Profile;
+    requested_by: Profile;
+    requested_at: string;
+}
+
 export interface TimelineEntry {
     kind: string;
     at: string;
@@ -394,7 +400,8 @@ export interface NotificationRow {
         | 'pull_request_reviewed'
         | 'pull_request_merged'
         | 'pull_request_closed'
-        | 'mention';
+        | 'mention'
+        | 'review_requested';
     actor: Profile;
     subject: string;
     url: string;

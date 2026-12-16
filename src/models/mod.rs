@@ -12,6 +12,7 @@ mod personal_access_token;
 mod pull_request;
 mod pull_request_comment;
 mod pull_request_review;
+mod pull_request_reviewer;
 mod release;
 mod repository;
 mod repository_collaborator;
@@ -38,6 +39,7 @@ pub use personal_access_token::{NewToken, PersonalAccessToken, PersonalAccessTok
 pub use pull_request::{PullRequest, PullRequestFactory, PullRequestState};
 pub use pull_request_comment::{PullRequestComment, PullRequestCommentFactory};
 pub use pull_request_review::{PullRequestReview, PullRequestReviewFactory, ReviewState};
+pub use pull_request_reviewer::PullRequestReviewer;
 pub use release::{Release, ReleaseFactory};
 pub use repository::{Repository, RepositoryFactory, RepositoryPolicy, RepositoryRole, Visibility};
 pub use repository_collaborator::{CollaboratorRole, RepositoryCollaborator, RepositoryCollaboratorFactory};

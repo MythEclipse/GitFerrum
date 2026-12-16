@@ -5,6 +5,7 @@ pub mod auth;
 pub mod branch_protections;
 pub mod browser;
 pub mod comments;
+pub mod composer;
 pub mod crates;
 pub mod dashboard;
 pub mod deploy_keys;

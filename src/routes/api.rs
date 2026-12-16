@@ -2,7 +2,7 @@ use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{api, crates, npm, packages, workflows};
+use crate::http::handlers::{api, composer, crates, npm, packages, workflows};
 
 pub fn routes(route: &mut Router) {
     route.middleware(Throttle::per_minute(60).bucket("api")).group(|route| {
@@ -72,6 +72,18 @@ pub fn routes(route: &mut Router) {
         route.get("/npm/{owner}/{repository}/{package}/-/{filename}", npm::download);
         route
             .put("/npm/{owner}/{repository}/{package}", npm::publish)
+            .middleware(LimitBody::megabytes(64));
+        route.get("/composer/{owner}/{repository}/packages.json", composer::root);
+        route.get(
+            "/composer/{owner}/{repository}/p2/{vendor}/{package}",
+            composer::metadata,
+        );
+        route.get(
+            "/composer/{owner}/{repository}/dists/{vendor}/{package}/{version}",
+            composer::download,
+        );
+        route
+            .put("/composer/{owner}/{repository}/{vendor}/{package}", composer::publish)
             .middleware(LimitBody::megabytes(64));
         route.get("/openapi.json", api::openapi);
     });

@@ -459,6 +459,22 @@ pub async fn openapi() -> Json<serde_json::Value> {
             json!({ "get": { "summary": "Download an npm tarball" } }),
         );
         paths.insert(
+            "/api/composer/{owner}/{repository}/packages.json".into(),
+            json!({ "get": { "summary": "Composer v2 repository root (metadata-url, available-packages)" } }),
+        );
+        paths.insert(
+            "/api/composer/{owner}/{repository}/p2/{vendor}/{package}".into(),
+            json!({ "get": { "summary": "Composer package versions with dist URL and shasum" } }),
+        );
+        paths.insert(
+            "/api/composer/{owner}/{repository}/dists/{vendor}/{package}/{version}".into(),
+            json!({ "get": { "summary": "Download a Composer dist zip" } }),
+        );
+        paths.insert(
+            "/api/composer/{owner}/{repository}/{vendor}/{package}".into(),
+            json!({ "put": { "summary": "Publish a Composer version (write token; base64 zip in `dist`)" } }),
+        );
+        paths.insert(
             "/api/crates/{owner}/{repository}/index/config.json".into(),
             json!({ "get": { "summary": "Cargo sparse registry config (dl, api, auth-required)" } }),
         );

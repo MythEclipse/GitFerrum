@@ -2,6 +2,8 @@ mod audit_log;
 mod branch_protection;
 mod branch_protection_check;
 mod commit_status;
+mod composer_version;
+pub use composer_version::ComposerVersion;
 mod crate_version;
 mod discussion;
 mod discussion_reply;

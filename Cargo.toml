@@ -21,6 +21,7 @@ gix = { version = "0.91.0", default-features = false, features = [
     "command",
     "comfort",
     "max-control",
+    "merge",
     "sha1",
 ] }
 gix-pack = "0.78"

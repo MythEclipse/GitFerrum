@@ -7,6 +7,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::http::handlers::access::Access;
+use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, Repository, User};
 use crate::support::markdown;
@@ -98,15 +99,6 @@ pub struct IssueView {
     pub milestone: Option<MilestoneChip>,
     pub created_at: Timestamp,
     pub closed_at: Option<Timestamp>,
-}
-
-#[derive(Serialize)]
-pub struct CommentView {
-    pub id: u64,
-    pub author: Profile,
-    pub body_html: String,
-    pub created_at: Timestamp,
-    pub can_delete: bool,
 }
 
 pub async fn index(
@@ -294,12 +286,10 @@ pub async fn show(
     let comments: Vec<CommentView> = issue
         .comments
         .iter()
-        .map(|comment| CommentView {
-            id: comment.id,
-            author: Profile::from(comment.user.try_loaded().expect("comments load their user")),
-            body_html: markdown::render(&comment.body),
-            created_at: comment.created_at,
-            can_delete: signed_in.is_some_and(|user| comment.can_delete(user, can_write)),
+        .map(|comment| {
+            let author = comment.user.try_loaded().expect("comments load their user");
+            let can_delete = signed_in.is_some_and(|user| comment.can_delete(user, can_write));
+            CommentView::new(comment.id, author, &comment.body, comment.created_at, can_delete)
         })
         .collect();
 

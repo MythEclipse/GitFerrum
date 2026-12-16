@@ -238,6 +238,43 @@ export interface IssueFields {
     milestone_id: number | null;
 }
 
+export interface PullRequestRow {
+    number: number;
+    title: string;
+    state: 'open' | 'closed' | 'merged';
+    author: Profile;
+    source_branch: string;
+    target_branch: string;
+    comment_count: number;
+    updated_at: string;
+}
+
+export interface PullRequestView {
+    number: number;
+    title: string;
+    state: 'open' | 'closed' | 'merged';
+    body_html: string | null;
+    author: Profile;
+    source_branch: string;
+    target_branch: string;
+    merge_commit: string | null;
+    merged_at: string | null;
+    merged_by: Profile | null;
+    created_at: string;
+}
+
+export interface Mergeability {
+    label: string;
+    conflicts: string[];
+    mergeable: boolean;
+}
+
+export interface PullRequestFields {
+    number: number;
+    title: string;
+    body: string | null;
+}
+
 export interface SharedProps {
     name: string;
     status?: string | null;

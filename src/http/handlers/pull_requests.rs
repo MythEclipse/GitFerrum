@@ -1,0 +1,684 @@
+use std::path::PathBuf;
+use std::time::Duration;
+
+use gix::bstr::ByteSlice;
+use laravel::auth::Auth;
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::validation::invalid;
+use serde::Serialize;
+
+use crate::git::browse::{CommitInfo, FileChange};
+use crate::git::merge::{Mergeability, MergeStrategy};
+use crate::git::{GitError, blocking, browse, engine, merge, storage};
+use crate::http::handlers::access::Access;
+use crate::http::handlers::comments::CommentView;
+use crate::http::handlers::profiles::Profile;
+use crate::models::{
+    PullRequest, PullRequestComment, PullRequestState, Repository, User,
+};
+use crate::support::markdown;
+
+const PER_PAGE: usize = 25;
+
+#[laravel::query]
+#[derive(Serialize)]
+pub struct PullRequestFilters {
+    pub state: Option<PullRequestState>,
+    #[default = 1]
+    #[validate(min_value(1))]
+    pub page: u32,
+}
+
+#[derive(Serialize)]
+pub struct PullRequestRow {
+    pub number: i64,
+    pub title: String,
+    pub state: PullRequestState,
+    pub author: Profile,
+    pub source_branch: String,
+    pub target_branch: String,
+    pub comment_count: u64,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Serialize)]
+pub struct PullRequestView {
+    pub number: i64,
+    pub title: String,
+    pub state: PullRequestState,
+    pub body_html: Option<String>,
+    pub author: Profile,
+    pub source_branch: String,
+    pub target_branch: String,
+    pub merge_commit: Option<String>,
+    pub merged_at: Option<Timestamp>,
+    pub merged_by: Option<Profile>,
+    pub created_at: Timestamp,
+}
+
+#[derive(Serialize)]
+pub struct MergeabilityView {
+    pub label: &'static str,
+    pub conflicts: Vec<String>,
+    pub mergeable: bool,
+}
+
+impl From<&Mergeability> for MergeabilityView {
+    fn from(mergeability: &Mergeability) -> Self {
+        Self {
+            label: mergeability.label(),
+            conflicts: mergeability.conflict_paths().to_vec(),
+            mergeable: matches!(
+                mergeability,
+                Mergeability::FastForward | Mergeability::Clean
+            ),
+        }
+    }
+}
+
+pub async fn index(
+    auth: Auth<User>,
+    Params((username, name)): Params<(String, String)>,
+    Query(filters): Query<PullRequestFilters>,
+) -> laravel::Result<Page> {
+    let view = Access::load(&auth, &username, &name).await?;
+    let repository = &view.repository;
+    let state = filters.state.unwrap_or(PullRequestState::Open);
+
+    let state_condition = match state {
+        PullRequestState::Open => PullRequest::state.eq(PullRequestState::Open),
+        PullRequestState::Closed => PullRequest::state
+            .eq(PullRequestState::Closed)
+            | PullRequest::state.eq(PullRequestState::Merged),
+        PullRequestState::Merged => PullRequest::state.eq(PullRequestState::Merged),
+    };
+    let offset = (filters.page as u64 - 1) * PER_PAGE as u64;
+    let rows = PullRequest::query()
+        .filter(PullRequest::repository_id.eq(repository.id) & state_condition)
+        .with(PullRequest::author)
+        .with_count(PullRequest::comments)
+        .order_by(PullRequest::number.desc())
+        .limit(PER_PAGE as u64 + 1)
+        .offset(offset)
+        .get()
+        .await?;
+    let has_more = rows.len() > PER_PAGE;
+    let rows: Vec<PullRequestRow> = rows
+        .into_iter()
+        .take(PER_PAGE)
+        .map(|pull| PullRequestRow {
+            number: pull.number,
+            title: pull.title,
+            state: pull.state,
+            author: Profile::from(
+                pull.author
+                    .try_loaded()
+                    .expect("pull requests load their author"),
+            ),
+            source_branch: pull.source_branch,
+            target_branch: pull.target_branch,
+            comment_count: pull.comments.count(),
+            updated_at: pull.updated_at,
+        })
+        .collect();
+
+    let open_count = PullRequest::query()
+        .filter(
+            PullRequest::repository_id.eq(repository.id)
+                & PullRequest::state.eq(PullRequestState::Open),
+        )
+        .count()
+        .await?;
+    let closed_count = PullRequest::query()
+        .filter(
+            PullRequest::repository_id.eq(repository.id)
+                & (PullRequest::state.eq(PullRequestState::Closed)
+                    | PullRequest::state.eq(PullRequestState::Merged)),
+        )
+        .count()
+        .await?;
+
+    Ok(inertia::render(
+        "Repositories/PullRequests",
+        props! {
+            repository => view.repository.clone(),
+            owner => Profile::from(&view.owner),
+            filters,
+            pulls => rows,
+            has_more,
+            open_count,
+            closed_count,
+            can_admin => view.can_administer(),
+        },
+    ))
+}
+
+pub async fn create(
+    auth: Auth<User>,
+    Params((username, name)): Params<(String, String)>,
+) -> laravel::Result<Page> {
+    let view = Access::load(&auth, &username, &name).await?;
+    let branches = branch_names(&view).await?;
+
+    Ok(inertia::render(
+        "Repositories/PullRequestCreate",
+        props! {
+            repository => view.repository.clone(),
+            owner => Profile::from(&view.owner),
+            branches,
+            can_admin => view.can_administer(),
+        },
+    ))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NewPullRequest {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(max_length(65_535))]
+    pub body: Option<String>,
+    #[validate(required)]
+    pub source_branch: String,
+    #[validate(required)]
+    pub target_branch: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdatePullRequest {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(max_length(65_535))]
+    pub body: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdatePullRequestState {
+    pub state: PullRequestState,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct MergePullRequest {
+    pub strategy: String,
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name)): Params<(String, String)>,
+    Valid(form): Valid<NewPullRequest>,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user), &username, &name).await?;
+    ensure_open(&view)?;
+    let repository = &view.repository;
+
+    if form.source_branch == form.target_branch {
+        invalid!(target_branch => "The source and target branches must differ.");
+    }
+    let source = validated_branch(&form.source_branch, "source_branch")?;
+    let target = validated_branch(&form.target_branch, "target_branch")?;
+    ensure_branches_exist(&view, &source, &target).await?;
+    let duplicate = PullRequest::query()
+        .filter(
+            PullRequest::repository_id.eq(repository.id)
+                & PullRequest::source_branch.eq(&source)
+                & PullRequest::target_branch.eq(&target)
+                & PullRequest::state.eq(PullRequestState::Open),
+        )
+        .exists()
+        .await?;
+    if duplicate {
+        invalid!(source_branch => "An open pull request already compares these branches.");
+    }
+
+    let number = PullRequest::next_number(repository.id).await?;
+    let pull = create!(PullRequest {
+        repository: repository,
+        number: number,
+        title: &form.title,
+        body: form.body.clone(),
+        state: PullRequestState::Open,
+        author: view.signed_in(),
+        source_branch: source,
+        target_branch: target,
+        merge_commit: None,
+        merged_at: None,
+    })
+    .await?;
+
+    Ok(redirect!(
+        show,
+        &view.owner.username,
+        &repository.name,
+        pull.number
+    ))
+}
+
+pub async fn show(
+    auth: Auth<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+) -> laravel::Result<Page> {
+    let view = Access::load(&auth, &username, &name).await?;
+    let pull = find_pull_request(&view.repository, number).await?;
+
+    let pull = PullRequest::query()
+        .filter(PullRequest::id.eq(pull.id))
+        .with(PullRequest::author)
+        .with(PullRequest::merged_by)
+        .first()
+        .await?
+        .expect("the pull request was just found");
+
+    let comments: Vec<CommentView> = PullRequestComment::query()
+        .filter(PullRequestComment::pull_request_id.eq(pull.id))
+        .with(PullRequestComment::user)
+        .order_by(PullRequestComment::created_at)
+        .order_by(PullRequestComment::id)
+        .get()
+        .await?
+        .iter()
+        .map(|comment| {
+            let author = comment
+                .user
+                .try_loaded()
+                .expect("comments load their user");
+            let can_delete = view
+                .user
+                .as_ref()
+                .is_some_and(|user| comment.can_delete(user, view.can_write()));
+            CommentView::new(comment.id, author, &comment.body, comment.created_at, can_delete)
+        })
+        .collect();
+
+    let summary = git_summary(&view, &pull.source_branch, &pull.target_branch).await?;
+    // A merged or closed request has no merge state left to show.
+    let mergeability = pull
+        .is_open()
+        .then(|| summary.mergeability.as_ref().map(MergeabilityView::from))
+        .flatten();
+    let can_merge = pull.is_open()
+        && view
+            .user
+            .as_ref()
+            .is_some_and(|user| pull.can_merge(user, view.can_write()))
+        && mergeability.as_ref().is_some_and(|state| state.mergeable);
+
+    let pull_view = PullRequestView {
+        number: pull.number,
+        title: pull.title.clone(),
+        state: pull.state,
+        body_html: pull.body.as_deref().map(markdown::render),
+        author: Profile::from(pull.author.try_loaded().expect("pull requests load their author")),
+        source_branch: pull.source_branch.clone(),
+        target_branch: pull.target_branch.clone(),
+        merge_commit: pull.merge_commit.clone(),
+        merged_at: pull.merged_at,
+        merged_by: pull
+            .merged_by
+            .try_loaded()
+            .and_then(|user| user.as_ref())
+            .map(Profile::from),
+        created_at: pull.created_at,
+    };
+
+    Ok(inertia::render(
+        "Repositories/PullRequestShow",
+        props! {
+            repository => view.repository.clone(),
+            owner => Profile::from(&view.owner),
+            pull_request => pull_view,
+            comments,
+            commits => summary.commits,
+            changes => summary.changes,
+            mergeability,
+            branch_missing => summary.branch_missing,
+            can_edit => view.user.as_ref().is_some_and(|user| pull.can_edit(user, view.can_write())) && pull.state != PullRequestState::Merged,
+            can_merge,
+            can_admin => view.can_administer(),
+        },
+    ))
+}
+
+pub async fn edit(
+    auth: Auth<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+) -> laravel::Result<Page> {
+    let view = Access::load(&auth, &username, &name).await?;
+    let pull = find_pull_request(&view.repository, number).await?;
+    ensure_can_edit(&view, &pull)?;
+
+    Ok(inertia::render(
+        "Repositories/PullRequestEdit",
+        props! {
+            repository => view.repository.clone(),
+            owner => Profile::from(&view.owner),
+            pull_request => PullRequestFields::from(&pull),
+        },
+    ))
+}
+
+#[derive(Serialize)]
+pub struct PullRequestFields {
+    pub number: i64,
+    pub title: String,
+    pub body: Option<String>,
+}
+
+impl From<&PullRequest> for PullRequestFields {
+    fn from(pull: &PullRequest) -> Self {
+        Self {
+            number: pull.number,
+            title: pull.title.clone(),
+            body: pull.body.clone(),
+        }
+    }
+}
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+    Valid(form): Valid<UpdatePullRequest>,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user), &username, &name).await?;
+    let mut pull = find_pull_request(&view.repository, number).await?;
+    ensure_can_edit(&view, &pull)?;
+
+    update!(pull {
+        title: form.title.clone(),
+        body: form.body.clone(),
+    })
+    .await?;
+
+    Ok(redirect!(
+        show,
+        &view.owner.username,
+        &view.repository.name,
+        pull.number
+    ))
+}
+
+pub async fn update_state(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+    Valid(form): Valid<UpdatePullRequestState>,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user), &username, &name).await?;
+    let mut pull = find_pull_request(&view.repository, number).await?;
+    ensure_can_edit(&view, &pull)?;
+    if pull.state == PullRequestState::Merged {
+        invalid!(state => "A merged pull request can't be reopened.");
+    }
+    if form.state == PullRequestState::Merged {
+        invalid!(state => "Use the merge button to merge a pull request.");
+    }
+
+    update!(pull { state: form.state }).await?;
+
+    Ok(Redirect::back().with(
+        "status",
+        match form.state {
+            PullRequestState::Open => "Pull request reopened.",
+            _ => "Pull request closed.",
+        },
+    ))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user), &username, &name).await?;
+    if !view.can_administer() {
+        laravel::abort!(403);
+    }
+    let pull = find_pull_request(&view.repository, number).await?;
+    pull.delete().await?;
+
+    Ok(redirect!(
+        index,
+        &view.owner.username,
+        &view.repository.name
+    ))
+}
+
+pub async fn merge(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number)): Params<(String, String, i64)>,
+    Valid(form): Valid<MergePullRequest>,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user), &username, &name).await?;
+    ensure_open(&view)?;
+    let mut pull = find_pull_request(&view.repository, number).await?;
+    if !pull.is_open() {
+        invalid!(merge => "This pull request is not open.");
+    }
+    if !pull.can_edit(view.signed_in(), view.can_write()) {
+        laravel::abort!(403);
+    }
+    let Some(strategy) = MergeStrategy::parse(&form.strategy) else {
+        invalid!(strategy => "Pick a merge or squash merge.");
+    };
+
+    let actor = merge::signature(&view.signed_in().name, &view.signed_in().email);
+    let message = merge_message(&pull, strategy);
+    let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
+    let source = pull.source_branch.clone();
+    let target = pull.target_branch.clone();
+    let result = blocking(move || {
+        let root = storage::root();
+        let _lock =
+            storage::RepositoryLock::acquire(&root, owner_id, repository_id, Duration::from_secs(10))?;
+        let repo = engine::open(&root, owner_id, repository_id)?;
+
+        merge::merge(&repo, &source, &target, strategy, &actor, &message)
+    })
+    .await;
+
+    let outcome = match result {
+        Ok(outcome) => outcome,
+        Err(GitError::Conflict(paths)) => {
+            invalid!(merge => format!("Cannot merge with conflicts in {}.", paths.join(", ")));
+        }
+        Err(error) => return Err(error.into()),
+    };
+
+    let now: Timestamp = laravel::now().into();
+    update!(pull {
+        state: PullRequestState::Merged,
+        merged_at: Some(now),
+        merged_by_id: Some(view.signed_in().id),
+        merge_commit: Some(outcome.commit.to_string()),
+    })
+    .await?;
+
+    Ok(redirect!(
+        show,
+        &view.owner.username,
+        &view.repository.name,
+        pull.number
+    )
+    .with(
+        "status",
+        if outcome.fast_forward {
+            "Pull request merged (fast-forward)."
+        } else if strategy == MergeStrategy::Squash {
+            "Pull request squash-merged."
+        } else {
+            "Pull request merged."
+        },
+    ))
+}
+
+/// Archived repositories are read-only.
+fn ensure_open(view: &Access) -> laravel::Result<()> {
+    if view.repository.is_archived() {
+        laravel::abort!(403);
+    }
+
+    Ok(())
+}
+
+fn ensure_can_edit(view: &Access, pull: &PullRequest) -> laravel::Result<()> {
+    if !pull.can_edit(view.signed_in(), view.can_write()) {
+        laravel::abort!(403);
+    }
+
+    Ok(())
+}
+
+async fn find_pull_request(repository: &Repository, number: i64) -> laravel::Result<PullRequest> {
+    let Some(pull) = PullRequest::first_where(
+        PullRequest::repository_id.eq(repository.id) & PullRequest::number.eq(number),
+    )
+    .await?
+    else {
+        laravel::abort!(404);
+    };
+
+    Ok(pull)
+}
+
+fn validated_branch(branch: &str, field: &str) -> laravel::Result<String> {
+    let branch = branch.trim();
+    let full = format!("refs/heads/{branch}");
+    if branch.is_empty() || gix::validate::reference::name(full.as_bytes().as_bstr()).is_err() {
+        if field == "source_branch" {
+            invalid!(source_branch => "That isn't a valid branch name.");
+        }
+        invalid!(target_branch => "That isn't a valid branch name.");
+    }
+
+    Ok(branch.to_owned())
+}
+
+async fn ensure_branches_exist(view: &Access, source: &str, target: &str) -> laravel::Result<()> {
+    let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
+    let source = source.to_owned();
+    let target = target.to_owned();
+    let (has_source, has_target) = blocking(move || {
+        let root = storage::root();
+        let repo = engine::open(&root, owner_id, repository_id)?;
+        let exists = |branch: &str| -> Result<bool, GitError> {
+            Ok(engine::resolve_commit(&repo, &format!("refs/heads/{branch}"))?.is_some())
+        };
+
+        Ok((exists(&source)?, exists(&target)?))
+    })
+    .await?;
+
+    if !has_source {
+        invalid!(source_branch => "Pick a branch that exists in this repository.");
+    }
+    if !has_target {
+        invalid!(target_branch => "Pick a branch that exists in this repository.");
+    }
+
+    Ok(())
+}
+
+async fn branch_names(view: &Access) -> laravel::Result<Vec<String>> {
+    let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
+    let mut names = blocking(move || {
+        let root = storage::root();
+        let repo = engine::open(&root, owner_id, repository_id)?;
+        let names: Vec<String> = engine::branches(&repo)?
+            .into_iter()
+            .filter_map(|reference| {
+                reference
+                    .name
+                    .strip_prefix("refs/heads/")
+                    .map(str::to_owned)
+            })
+            .collect();
+
+        Ok(names)
+    })
+    .await?;
+    names.sort();
+
+    Ok(names)
+}
+
+struct GitSummary {
+    changes: Vec<FileChange>,
+    commits: Vec<CommitInfo>,
+    mergeability: Option<Mergeability>,
+    branch_missing: bool,
+}
+
+async fn git_summary(view: &Access, source: &str, target: &str) -> laravel::Result<GitSummary> {
+    let owner_id = view.repository.owner_id;
+    let repository_id = view.repository.id;
+    let source = source.to_owned();
+    let target = target.to_owned();
+
+    Ok(blocking(move || {
+        let root = storage::root();
+        summarise(&root, owner_id, repository_id, &source, &target)
+    })
+    .await?)
+}
+
+fn summarise(
+    root: &PathBuf,
+    owner_id: u64,
+    repository_id: u64,
+    source: &str,
+    target: &str,
+) -> Result<GitSummary, GitError> {
+    let repo = engine::open(root, owner_id, repository_id)?;
+    let source_head = engine::resolve_commit(&repo, &format!("refs/heads/{source}"))?;
+    let target_head = engine::resolve_commit(&repo, &format!("refs/heads/{target}"))?;
+    let (Some(source_head), Some(target_head)) = (source_head, target_head) else {
+        return Ok(GitSummary {
+            changes: Vec::new(),
+            commits: Vec::new(),
+            mergeability: None,
+            branch_missing: true,
+        });
+    };
+
+    let mergeability = merge::mergeability(&repo, source, target)?;
+    if mergeability == Mergeability::UpToDate {
+        return Ok(GitSummary {
+            changes: Vec::new(),
+            commits: Vec::new(),
+            mergeability: Some(mergeability),
+            branch_missing: false,
+        });
+    }
+
+    let base = repo
+        .merge_base(target_head, source_head)?
+        .map(|id| id.detach())
+        .unwrap_or(target_head);
+    let changes = browse::diff_commits(&repo, Some(base), source_head)?;
+    let commits = merge::commits_between(&repo, source_head, target_head)?;
+
+    Ok(GitSummary {
+        changes,
+        commits,
+        mergeability: Some(mergeability),
+        branch_missing: false,
+    })
+}
+
+fn merge_message(pull: &PullRequest, strategy: MergeStrategy) -> String {
+    match strategy {
+        MergeStrategy::Squash => format!("{} (#{})", pull.title, pull.number),
+        MergeStrategy::Merge => {
+            let mut message = format!("Merge pull request #{}: {}", pull.number, pull.title);
+            if let Some(body) = pull.body.as_deref().map(str::trim).filter(|body| !body.is_empty()) {
+                message.push_str("\n\n");
+                message.push_str(body);
+            }
+
+            message
+        }
+    }
+}

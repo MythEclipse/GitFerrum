@@ -2,8 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens, profiles,
-    repositories, repository_collaborators, settings, settings_password, ssh_keys, welcome,
+    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens,
+    profiles, pull_request_comments, pull_requests, repositories, repository_collaborators, settings,
+    settings_password, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -56,6 +57,8 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/issues/{number}", issues::show);
     route.get("/{username}/{repository}/labels", labels::index);
     route.get("/{username}/{repository}/milestones", milestones::index);
+    route.get("/{username}/{repository}/pulls", pull_requests::index);
+    route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
 
     route.middleware(Authenticate).group(|route| {
         route.get("/{username}/{repository}/settings", repositories::edit);
@@ -91,6 +94,22 @@ pub fn routes(route: &mut Router) {
         route.post("/{username}/{repository}/milestones", milestones::store);
         route.patch("/{username}/{repository}/milestones/{milestone}", milestones::update);
         route.delete("/{username}/{repository}/milestones/{milestone}", milestones::destroy);
+
+        route.get("/{username}/{repository}/pulls/new", pull_requests::create);
+        route.post("/{username}/{repository}/pulls", pull_requests::store);
+        route.get("/{username}/{repository}/pulls/{number}/edit", pull_requests::edit);
+        route.patch("/{username}/{repository}/pulls/{number}", pull_requests::update);
+        route.patch("/{username}/{repository}/pulls/{number}/state", pull_requests::update_state);
+        route.delete("/{username}/{repository}/pulls/{number}", pull_requests::destroy);
+        route.post("/{username}/{repository}/pulls/{number}/merge", pull_requests::merge);
+        route.post(
+            "/{username}/{repository}/pulls/{number}/comments",
+            pull_request_comments::store,
+        );
+        route.delete(
+            "/{username}/{repository}/pulls/{number}/comments/{comment}",
+            pull_request_comments::destroy,
+        );
     });
 
     route.fallback(async || laravel::abort(404));

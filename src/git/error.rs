@@ -27,6 +27,10 @@ pub enum GitError {
     #[error("the repository is locked by another operation")]
     #[status(503)]
     Locked,
+
+    #[error("the merge conflicts in {}", .0.join(", "))]
+    #[status(409)]
+    Conflict(Vec<String>),
 }
 
 impl GitError {
@@ -36,5 +40,9 @@ impl GitError {
 
     pub fn protocol(message: impl Into<String>) -> Self {
         Self::Protocol(message.into())
+    }
+
+    pub fn conflict(paths: Vec<String>) -> Self {
+        Self::Conflict(paths)
     }
 }

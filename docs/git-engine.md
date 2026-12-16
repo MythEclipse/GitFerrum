@@ -89,6 +89,22 @@ looks the repository up by `owner` username and repository name.
 - **Request limits**: 256 MB body limit, 300 s timeout, `Content-Encoding: gzip` supported.
 - **Pushed timestamp**: `repositories.pushed_at` is updated when at least one ref changed.
 
+## Integrity checks, backups and restore
+
+- `integrity:check [--repository ID]` (`git::maintenance::check`) resolves every reference and
+  walks every reachable object, reading and parsing commits, trees, blobs and tags, and reports
+  unreadable refs, missing objects and malformed headers. It never writes to a repository.
+- `backup:create <target> [--repository ID]` copies `storage/users/{owner}/{repo}.git` and
+  `storage/lfs/{repo}` files into `<target>` using the same relative paths, and writes
+  `gitferrum-backup.json` (format 1) listing each file's size and sha256. The target must be
+  empty or absent.
+- `backup:verify <target>` re-hashes the listed files and reports missing files and size or
+  content changes without modifying anything. Manifest paths must be plain relative paths.
+- `backup:restore <target>` verifies first, then copies files missing from the storage root,
+  skips files whose content already matches, and stops if a destination holds different content.
+  Database rows are not part of a backup: restore expects the database to still describe the
+  repositories.
+
 ## Repository lifecycle on disk
 
 - Storage lives at `storage/repositories/users/{owner_id}/{repository_id}.git`; paths use ids

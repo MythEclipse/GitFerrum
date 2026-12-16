@@ -58,6 +58,14 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **Maintenance commands** (console, see `laravel list`): `integrity:check [--repository ID]`
+  walks every reference and every reachable object (read-only) and exits 1 when anything fails
+  to resolve or parse; `backup:create <target> [--repository ID]` copies bare Git directories and
+  LFS objects into an empty directory with a JSON manifest holding each file's size and sha256;
+  `backup:verify <target>` re-hashes everything and lists missing/changed files; `backup:restore
+  <target>` verifies first, copies missing files back into storage, skips identical files and
+  refuses to overwrite different ones. Backups cover storage only — the database is not included.
+  Garbage collection (repacking loose objects) is still not implemented.
 - **Git LFS**: the Git LFS batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`),
   object upload (`PUT .../objects/{oid}`), download (`GET .../objects/{oid}`) and verify
   (`POST .../objects/{oid}/verify`). Oids must be 64 lowercase hex and every upload is checked

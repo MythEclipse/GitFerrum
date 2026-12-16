@@ -72,6 +72,8 @@ src/
 │   ├── summary.rs            Repository overview payload
 │   ├── merge.rs              Mergeability, merge commits, squash, commits-between
 │   ├── lfs.rs                LFS object storage: sha256 oids, store/read/remove
+│   ├── maintenance.rs        Read-only reachability walk: refs -> commits/trees/blobs/tags
+│   ├── backup.rs             Storage backup: copy, sha256 manifest, verify, restore
 │   ├── transport/
 │   │   ├── pktline.rs        pkt-line framing
 │   │   ├── pack.rs           Reachability, object selection, pack building
@@ -81,6 +83,7 @@ src/
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
+├── console/maintenance.rs    integrity:check, backup:create/verify/restore commands
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
 ├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)

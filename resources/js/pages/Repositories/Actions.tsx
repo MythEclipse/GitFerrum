@@ -42,7 +42,10 @@ export default function Actions({ repository, owner, definitions, runs, runners,
                     <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
                         No workflow definitions. Add <code className="font-mono">.gitferrum/workflows/ci.json</code> on
                         the default branch with{' '}
-                        <code className="font-mono">{'{"name": "CI", "jobs": ["build", "test"]}'}</code>.
+                        <code className="font-mono">
+                            {'{"name": "CI", "jobs": ["build", "test"], "on": ["manual", "push"]}'}
+                        </code>
+                        .
                     </p>
                 ) : (
                     <ul className="mb-3 divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
@@ -52,7 +55,10 @@ export default function Actions({ repository, owner, definitions, runs, runners,
                                 <span className="font-mono text-xs text-[#706f6c] dark:text-[#A1A09A]">
                                     {definition.path}
                                 </span>{' '}
-                                <span className="text-xs">jobs: {definition.jobs.join(', ')}</span>
+                                <span className="text-xs">jobs: {definition.jobs.join(', ')}</span>{' '}
+                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    on: {definition.events.join(', ')}
+                                </span>
                             </li>
                         ))}
                     </ul>

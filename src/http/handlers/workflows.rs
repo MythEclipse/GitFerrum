@@ -58,6 +58,7 @@ pub struct DefinitionView {
     pub path: String,
     pub name: String,
     pub jobs: Vec<String>,
+    pub events: Vec<String>,
 }
 
 async fn runs_for(repository_id: &u64) -> laravel::Result<Vec<RunView>> {
@@ -140,6 +141,7 @@ fn definition_views(definitions: Vec<workflows::WorkflowDefinition>) -> Vec<Defi
             path: definition.path,
             name: definition.name,
             jobs: definition.jobs,
+            events: definition.events,
         })
         .collect()
 }
@@ -271,6 +273,9 @@ pub async fn store(
     else {
         invalid!(workflow => "No workflow with that name exists on the default branch.");
     };
+    if !definition.events.iter().any(|event| event == "manual") {
+        invalid!(workflow => "This workflow does not start manually; add \"manual\" to its \"on\" events.");
+    }
     let branch = form
         .reference
         .as_deref()
@@ -931,4 +936,68 @@ pub async fn delete_artifact(
     .await?;
 
     Ok(Json(json!({ "deleted": true, "name": artifact_name })).into_response())
+}
+
+/// Starts the workflows that listen to `push` for every branch ref that was pushed. Called by the
+/// Git receive-pack handler after a successful push.
+pub(crate) async fn dispatch_push(repository: &Repository, user: &User, refs: &[String]) -> laravel::Result<()> {
+    let branches: Vec<String> = refs
+        .iter()
+        .filter_map(|reference| reference.strip_prefix("refs/heads/").map(str::to_owned))
+        .collect();
+    if branches.is_empty() {
+        return Ok(());
+    }
+    let (root, owner_id, repository_id, default_branch) = (
+        storage::root(),
+        repository.owner_id,
+        repository.id,
+        repository.default_branch.clone(),
+    );
+    let definitions = blocking(move || workflows::definitions(&root, owner_id, repository_id, &default_branch)).await?;
+    let definitions: Vec<workflows::WorkflowDefinition> = definitions
+        .into_iter()
+        .filter(|definition| definition.events.iter().any(|event| event == "push"))
+        .collect();
+    if definitions.is_empty() {
+        return Ok(());
+    }
+    for branch in branches {
+        let (root, owner_id, repository_id, wanted) =
+            (storage::root(), repository.owner_id, repository.id, branch.clone());
+        let sha = blocking(move || {
+            let repo = crate::git::engine::open(&root, owner_id, repository_id)?;
+            Ok(crate::git::engine::resolve_commit(&repo, &format!("refs/heads/{wanted}"))?.map(|id| id.to_string()))
+        })
+        .await?;
+        let Some(sha) = sha else {
+            continue;
+        };
+        for definition in &definitions {
+            let run = create!(WorkflowRun {
+                repository: repository,
+                workflow_name: definition.name.as_str(),
+                workflow_path: definition.path.as_str(),
+                event: "push",
+                reference: branch.as_str(),
+                sha: sha.as_str(),
+                status: WorkflowStatus::Queued,
+                created_by_id: Some(user.id),
+            })
+            .await?;
+            for job in &definition.jobs {
+                create!(WorkflowJob {
+                    workflow_run: &run,
+                    name: job.as_str(),
+                    status: WorkflowStatus::Queued,
+                    runner_id: None,
+                    started_at: None,
+                    completed_at: None,
+                })
+                .await?;
+            }
+        }
+    }
+
+    Ok(())
 }

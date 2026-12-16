@@ -17,6 +17,8 @@ pub struct WorkflowDefinition {
     pub path: String,
     pub name: String,
     pub jobs: Vec<String>,
+    /// Events that start this workflow: `manual` and/or `push`; defaults to `manual`.
+    pub events: Vec<String>,
 }
 
 /// Reads every JSON workflow definition from the default branch. A missing repository, branch
@@ -77,11 +79,30 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
     if jobs.is_empty() || jobs.len() > 20 {
         return None;
     }
+    let mut events: Vec<String> = Vec::new();
+    match value.get("on") {
+        Some(serde_json::Value::String(event)) => events.push(event.clone()),
+        Some(serde_json::Value::Array(list)) => {
+            for event in list {
+                if let Some(event) = event.as_str() {
+                    events.push(event.to_owned());
+                }
+            }
+        }
+        _ => {}
+    }
+    events.retain(|event| matches!(event.as_str(), "manual" | "push"));
+    events.sort();
+    events.dedup();
+    if events.is_empty() {
+        events.push("manual".to_owned());
+    }
 
     Some(WorkflowDefinition {
         path: path.to_owned(),
         name: name.to_owned(),
         jobs,
+        events,
     })
 }
 
@@ -103,17 +124,19 @@ mod tests {
         let definition = parse(
             "ci",
             ".gitferrum/workflows/ci.json",
-            br#"{"name": "CI", "jobs": ["build", "test", "build"]}"#,
+            br#"{"name": "CI", "jobs": ["build", "test", "build"], "on": ["push", "manual", "other"]}"#,
         )
         .expect("a valid definition");
         assert_eq!(definition.name, "CI");
         assert_eq!(definition.jobs, vec!["build", "test"]);
+        assert_eq!(definition.events, vec!["manual", "push"]);
     }
 
     #[test]
     fn the_file_stem_names_unnamed_definitions_and_bad_files_are_skipped() {
         let definition = parse("release", "release.json", br#"{"jobs": ["publish"]}"#).expect("valid");
         assert_eq!(definition.name, "release");
+        assert_eq!(definition.events, vec!["manual"]);
         assert!(parse("empty", "empty.json", br#"{"jobs": []}"#).is_none());
         assert!(parse("bad", "bad.json", br#"{"jobs": ["a/b"]}"#).is_none());
         assert!(parse("broken", "broken.json", b"not json").is_none());

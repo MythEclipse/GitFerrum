@@ -381,6 +381,7 @@ export interface WorkflowDefinitionRow {
     path: string;
     name: string;
     jobs: string[];
+    events: string[];
 }
 
 export interface RunnerRow {

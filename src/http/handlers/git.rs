@@ -167,6 +167,7 @@ pub async fn receive_pack(
         let now: Timestamp = laravel::now().into();
         update!(row { pushed_at: now }).await?;
         webhooks::dispatch(&row, &user, "push", serde_json::json!({ "refs": push.updated })).await?;
+        crate::http::handlers::workflows::dispatch_push(&row, &user, &push.updated).await?;
     }
 
     Ok(git_response("application/x-git-receive-pack-result", push.report))

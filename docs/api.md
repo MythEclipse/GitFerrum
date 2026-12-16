@@ -32,6 +32,10 @@ The current document is also served at `GET /api/openapi.json`.
 | GET | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts` | optional | `{ artifacts: [{ name, filename, size_bytes, sha256 }] }` |
 | GET | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}` | optional | The artifact bytes with `Content-Disposition: attachment; filename="…"` |
 | DELETE | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}` | Bearer, write access | Deletes an artifact and its bytes: `{ deleted, name }` |
+| GET | `/api/crates/{owner}/{repository}/index/config.json` | optional | Cargo sparse registry config: `{ dl, api, auth-required }` (`auth-required` is true for private repositories) |
+| GET | `/api/crates/{owner}/{repository}/index/{path}` | optional | Cargo sparse index file for one crate (crate name path like `he/ll/hello-crate`); one JSON line per version with `name`, `vers`, `deps`, `cksum`, `features`, `yanked`, `links`, `v` |
+| PUT | `/api/crates/{owner}/{repository}/api/v1/crates/new` | token, write access | `cargo publish` body (LE u32 metadata length, JSON metadata, LE u32 crate length, `.crate` bytes); answers `{ warnings: { invalid_categories, invalid_badges, other } }` or cargo-style `{ errors: [{ detail }] }` |
+| GET | `/api/crates/{owner}/{repository}/crates/{crate}/{version}/download` | optional | The stored `.crate` bytes |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

@@ -207,8 +207,17 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   and `DELETE` (write access). Names are lowercase letters, digits, `.`, `_`, `-`; versions add
   `+`; filenames allow letters, digits, `.`, `_`, `-`. The machine-readable payload lives in the
   packages storage directory keyed by sha256, and a `Packages` tab on the repository page lists
-  packages and versions with download links. Cargo, npm, Composer and container registries are
-  not implemented yet.
+  packages and versions with download links.
+- **Cargo crate registry (sparse)**: each repository exposes a sparse registry under
+  `/api/crates/{owner}/{repo}/`: `index/config.json` advertises the download base and whether
+  auth is required (private repositories answer index files and downloads only with a token),
+  `index/{path}` serves one JSON line per published version at the path cargo derives from the
+  crate name, `PUT api/v1/crates/new` accepts `cargo publish` bodies with a write token (sent as
+  `Authorization: <token>` or `Bearer <token>`), stores the `.crate` by checksum and refuses
+  duplicate versions with cargo's `{ errors: [{ detail }] }` shape, and
+  `crates/{crate}/{version}/download` returns the bytes. Point cargo at it with
+  `registries.gitferrum.index = "sparse+https://host/api/crates/{owner}/{repo}/index/"` and a
+  credential token. npm, Composer and container registries are not implemented yet.
 - **Release announcements**: publishing a release (creating a non-draft release or turning a
   draft into a published release) notifies the repository's watchers and owners with the
   `release_published` notification kind, subject set to the release name and linking to the
@@ -297,8 +306,7 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
   repacking loose objects into packs.
 - Review threads with resolution state and organization dashboards beyond the organization page
   (invitations, activity, repositories, members and teams).
-- Cargo, npm, Composer and container registries, a bundled sandboxed runner, and external
-  integrations.
+- npm, Composer and container registries, a bundled sandboxed runner, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.

@@ -57,6 +57,7 @@ src/
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
 │   │   ├── organizations.rs  Organization profiles, owners, members, roles, repositories and activity
 │   │   ├── packages.rs       Packages page and the generic package registry API
+│   │   ├── crates.rs         Cargo sparse registry (index, publish, download)
 │   │   ├── workflows.rs      Actions page, run trigger/cancel, runner setup and runner agent API
 │   │   ├── organization_invitations.rs  Invitations: send, revoke, accept, decline, listings
 │   │   ├── teams.rs          Organization teams, team members and team repository grants

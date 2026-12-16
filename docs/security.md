@@ -165,6 +165,18 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - When a run finishes the workflow's combined result is recorded as a commit status named after
   the workflow, which can then satisfy required status checks on protected branches.
 
+## Cargo registry
+
+- `cargo publish` (PUT `api/v1/crates/new`) needs a personal access token with write access to a
+  non-archived repository; the token may be sent raw (`Authorization: <token>`, as cargo does)
+  or as a Bearer token. Read-only tokens get 403, missing tokens 401.
+- Crate names and versions are validated against strict character sets before use in storage
+  paths; the `.crate` bytes are stored by sha256 checksum under the registry directory and
+  duplicate versions are refused.
+- Public registries answer index files and downloads to anyone who can read the repository;
+  private repositories advertise `auth-required: true` in `config.json` (which stays readable)
+  and answer index files and downloads only to a token with read access.
+
 ## Packages
 
 - Uploading and deleting a package version need a Bearer token with write access to a

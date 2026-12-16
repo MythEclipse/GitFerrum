@@ -1,4 +1,5 @@
 use gix::actor::Signature;
+use gix::bstr::ByteSlice;
 use gix::hash::ObjectId;
 use gix::merge::blob::builtin_driver::text::Labels;
 use gix::merge::tree::TreatAsUnresolved;
@@ -51,6 +52,8 @@ pub enum MergeStrategy {
     Merge,
     /// One new commit on the target carrying the source's tree.
     Squash,
+    /// Every source commit replayed on top of the target, keeping its author and message.
+    Rebase,
 }
 
 impl MergeStrategy {
@@ -58,6 +61,7 @@ impl MergeStrategy {
         match value {
             "merge" => Some(Self::Merge),
             "squash" => Some(Self::Squash),
+            "rebase" => Some(Self::Rebase),
             _ => None,
         }
     }
@@ -120,10 +124,13 @@ pub fn merge(
     }
 
     let base = repo.merge_base(target_id, source_id)?.map(|id| id.detach());
-    let fast_forward = base == Some(target_id) && strategy == MergeStrategy::Merge;
+    // A squash always produces its own commit; merge and rebase fast-forward when they can.
+    let fast_forward = base == Some(target_id) && strategy != MergeStrategy::Squash;
 
     let new_commit = if fast_forward {
         source_id
+    } else if strategy == MergeStrategy::Rebase {
+        rebase_commits(repo, target_id, source_id, actor)?
     } else {
         let tree = if base == Some(target_id) {
             repo.find_commit(source_id)?.tree_id()?.detach()
@@ -138,6 +145,7 @@ pub fn merge(
         let parents: Vec<ObjectId> = match strategy {
             MergeStrategy::Merge => vec![target_id, source_id],
             MergeStrategy::Squash => vec![target_id],
+            MergeStrategy::Rebase => vec![target_id],
         };
         let mut committer_buf = gix::date::parse::TimeBuf::default();
         let mut author_buf = gix::date::parse::TimeBuf::default();
@@ -162,6 +170,55 @@ pub fn merge(
         commit: new_commit,
         fast_forward,
     })
+}
+
+/// Replays every commit reachable from `source_id` but not from `target_id` (oldest first) on
+/// top of the target, three-way merging each one against its original parent. Each new commit
+/// keeps the original author and message and gets `actor` as committer with one parent. A
+/// conflict in any commit stops the whole rebase before the target branch is touched.
+fn rebase_commits(
+    repo: &gix::Repository,
+    target_id: ObjectId,
+    source_id: ObjectId,
+    actor: &Signature,
+) -> Result<ObjectId, GitError> {
+    let walk = repo.rev_walk([source_id]).with_hidden([target_id]).all()?;
+    let mut ordered: Vec<ObjectId> = Vec::new();
+    for info in walk {
+        ordered.push(info?.id);
+    }
+    ordered.reverse();
+
+    let options = repo.tree_merge_options()?;
+    let mut current = target_id;
+    for id in ordered {
+        let commit = repo.find_commit(id)?;
+        let commit_tree = commit.tree_id()?.detach();
+        let ancestor_tree = match commit.parent_ids().next() {
+            Some(parent) => repo.find_commit(parent.detach())?.tree_id()?.detach(),
+            None => repo.empty_tree().id,
+        };
+        let current_tree = repo.find_commit(current)?.tree_id()?.detach();
+        let outcome = repo.merge_trees(ancestor_tree, current_tree, commit_tree, no_labels(), options.clone())?;
+        if outcome.has_unresolved_conflicts(TreatAsUnresolved::git()) {
+            return Err(GitError::conflict(conflict_paths(&outcome.conflicts)));
+        }
+        let mut editor = outcome.tree;
+        let tree = editor.write()?.detach();
+
+        let mut committer_buf = gix::date::parse::TimeBuf::default();
+        let committer = actor.to_ref(&mut committer_buf);
+        let author = commit.author()?;
+        let message = commit
+            .message_raw()?
+            .to_str()
+            .map_err(|_| GitError::invalid("a commit message isn't valid UTF-8"))?
+            .to_owned();
+        let replayed = repo.new_commit_as(committer, author, message, tree, [current])?;
+        current = replayed.id;
+    }
+
+    Ok(current)
 }
 
 /// Commits reachable from `tip` that aren't reachable from `hidden`, newest first: the commits

@@ -381,6 +381,7 @@ export default function PullRequestShow({
                                 >
                                     <option value="merge">Create a merge commit</option>
                                     <option value="squash">Squash and merge</option>
+                                    <option value="rebase">Rebase and merge</option>
                                 </select>
                                 {mergeErrors.merge && (
                                     <p className="text-xs text-red-600 dark:text-red-400">{mergeErrors.merge}</p>

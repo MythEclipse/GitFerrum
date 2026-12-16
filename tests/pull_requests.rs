@@ -1,3 +1,4 @@
+use gix::bstr::ByteSlice;
 use gix::hash::ObjectId;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -374,7 +375,7 @@ async fn a_merge_commit_joins_diverged_branches(app: Application) -> laravel::Re
 
     app.post(&merge_url)
         .acting_as(&owner)
-        .json(json!({ "strategy": "rebase" }))
+        .json(json!({ "strategy": "unknown" }))
         .await
         .assert_status(422);
 
@@ -416,6 +417,106 @@ async fn squash_merge_produces_one_commit_on_the_target(app: Application) -> lar
     assert_eq!(parent_count(&repository, head_id)?, 1);
     assert_eq!(read_file_at(&repository, head_id, "README.md")?, "step 2\n");
     assert_ne!(head_id, first);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rebase_merge_replays_each_commit_onto_the_target(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    let base = head(&repository, "main")?.unwrap();
+    let main_tip = commit(
+        &repository,
+        "refs/heads/main",
+        Some(base),
+        &[("README.md", "base\n"), ("notes.txt", "notes\n")],
+        "Main moves on",
+    )?;
+    let first = commit(
+        &repository,
+        "refs/heads/feature",
+        Some(base),
+        &[("README.md", "step 1\n")],
+        "Step one",
+    )?;
+    let second = commit(
+        &repository,
+        "refs/heads/feature",
+        Some(first),
+        &[("README.md", "step 2\n")],
+        "Step two",
+    )?;
+
+    let pull = open_pull(&app, &owner, &repository).await?;
+    app.post(format!("/{}/forge/pulls/1/merge", owner.username))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "rebase" }))
+        .await
+        .assert_redirect();
+
+    let merged = PullRequest::first_where(PullRequest::id.eq(pull.id))
+        .await?
+        .expect("the pull request exists");
+    assert_eq!(merged.state, PullRequestState::Merged);
+    let head_id = head(&repository, "main")?.unwrap();
+    assert_eq!(merged.merge_commit.as_deref(), Some(head_id.to_string().as_str()));
+    assert_ne!(head_id, second, "the replayed commits are new commits");
+    assert_eq!(parent_count(&repository, head_id)?, 1);
+    let repo = engine::open(&storage::root(), repository.owner_id, repository.id)?;
+    let head_commit = repo.find_commit(head_id)?;
+    let parent_commit = head_commit.parent_ids().next().unwrap().detach();
+    assert_eq!(repo.find_commit(parent_commit)?.message_raw()?.to_str()?, "Step one\n");
+    assert_eq!(head_commit.message_raw()?.to_str()?, "Step two\n");
+    let first_replayed = repo.find_commit(parent_commit)?;
+    assert_eq!(
+        first_replayed.parent_ids().next().unwrap().detach(),
+        repo.find_commit(main_tip)?.id,
+        "the first replayed commit sits on the target's tip"
+    );
+    assert_eq!(head_commit.author()?.name, "Ada Lovelace");
+    assert_eq!(read_file_at(&repository, head_id, "README.md")?, "step 2\n");
+    assert_eq!(read_file_at(&repository, head_id, "notes.txt")?, "notes\n");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rebased_pull_request_stops_when_a_commit_conflicts(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    let base = head(&repository, "main")?.unwrap();
+    commit(
+        &repository,
+        "refs/heads/main",
+        Some(base),
+        &[("README.md", "main side\n")],
+        "Main side",
+    )?;
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(base),
+        &[("README.md", "feature side\n")],
+        "Feature side",
+    )?;
+
+    let pull = open_pull(&app, &owner, &repository).await?;
+    let main_before = head(&repository, "main")?.unwrap();
+    app.post(format!("/{}/forge/pulls/1/merge", owner.username))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "rebase" }))
+        .await
+        .assert_status(422);
+
+    assert_eq!(head(&repository, "main")?, Some(main_before));
+    assert_eq!(
+        PullRequest::first_where(PullRequest::id.eq(pull.id))
+            .await?
+            .expect("the pull request exists")
+            .state,
+        PullRequestState::Open
+    );
 
     Ok(())
 }

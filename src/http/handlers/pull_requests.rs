@@ -557,7 +557,7 @@ pub async fn merge(
         laravel::abort!(403);
     }
     let Some(strategy) = MergeStrategy::parse(&form.strategy) else {
-        invalid!(strategy => "Pick a merge or squash merge.");
+        invalid!(strategy => "Pick a merge, squash or rebase merge.");
     };
     let changes_requested = PullRequestReview::query()
         .filter(
@@ -659,6 +659,8 @@ pub async fn merge(
                 "Pull request merged (fast-forward)."
             } else if strategy == MergeStrategy::Squash {
                 "Pull request squash-merged."
+            } else if strategy == MergeStrategy::Rebase {
+                "Pull request rebased and merged."
             } else {
                 "Pull request merged."
             },
@@ -832,7 +834,7 @@ fn summarise(
 
 fn merge_message(pull: &PullRequest, strategy: MergeStrategy) -> String {
     match strategy {
-        MergeStrategy::Squash => format!("{} (#{})", pull.title, pull.number),
+        MergeStrategy::Squash | MergeStrategy::Rebase => format!("{} (#{})", pull.title, pull.number),
         MergeStrategy::Merge => {
             let mut message = format!("Merge pull request #{}: {}", pull.number, pull.title);
             if let Some(body) = pull.body.as_deref().map(str::trim).filter(|body| !body.is_empty()) {

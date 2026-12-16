@@ -24,7 +24,7 @@ async fn a_user_can_create_a_repository(app: Application) -> laravel::Result<()>
         .acting_as(&user)
         .form([("name", "forge"), ("description", "My forge"), ("visibility", "public")])
         .await
-        .assert_redirect_to(&format!("/{}/forge", user.username));
+        .assert_redirect_to(format!("/{}/forge", user.username));
 
     let repository = Repository::first_where(Repository::name.eq("forge"))
         .await?
@@ -118,12 +118,12 @@ async fn a_collaborator_can_see_a_private_repository(app: Application) -> larave
     })
     .await?;
 
-    app.get(&format!("/{}/{}", owner.username, repository.name))
+    app.get(format!("/{}/{}", owner.username, repository.name))
         .acting_as(&collaborator)
         .await
         .assert_ok();
 
-    app.get(&format!("/{}/{}/settings", owner.username, repository.name))
+    app.get(format!("/{}/{}/settings", owner.username, repository.name))
         .acting_as(&collaborator)
         .await
         .assert_not_found();
@@ -192,7 +192,7 @@ async fn a_non_owner_gets_not_found_from_the_settings_page(app: Application) -> 
     let other = User::factory().create().await?;
     let repository = repository(&owner, "forge", Visibility::Public).await?;
 
-    app.get(&format!("/{}/{}/settings", owner.username, repository.name))
+    app.get(format!("/{}/{}/settings", owner.username, repository.name))
         .acting_as(&other)
         .await
         .assert_not_found();
@@ -207,7 +207,7 @@ async fn the_owner_can_add_and_remove_collaborators(app: Application) -> laravel
     let repository = repository(&owner, "forge", Visibility::Private).await?;
     let base = format!("/{}/{}", owner.username, repository.name);
 
-    app.post(&format!("{base}/settings/collaborators"))
+    app.post(format!("{base}/settings/collaborators"))
         .acting_as(&owner)
         .form([
             ("username", collaborator.username.clone()),
@@ -226,7 +226,7 @@ async fn the_owner_can_add_and_remove_collaborators(app: Application) -> laravel
 
     app.get(&base).acting_as(&collaborator).await.assert_ok();
 
-    app.delete(&format!("{base}/settings/collaborators/{}", row.id))
+    app.delete(format!("{base}/settings/collaborators/{}", row.id))
         .acting_as(&owner)
         .await
         .assert_redirect();
@@ -249,7 +249,7 @@ async fn the_owner_can_delete_a_repository(app: Application) -> laravel::Result<
     let repository = repository(&owner, "forge", Visibility::Public).await?;
     let path = storage::repository_path(&storage::root(), repository.owner_id, repository.id);
 
-    app.delete(&format!("/{}/{}", owner.username, repository.name))
+    app.delete(format!("/{}/{}", owner.username, repository.name))
         .acting_as(&owner)
         .await
         .assert_redirect_to("/dashboard");

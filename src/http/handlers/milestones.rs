@@ -33,10 +33,7 @@ pub struct MilestoneRow {
     pub issue_count: u64,
 }
 
-pub async fn index(
-    auth: Auth<User>,
-    Params((username, name)): Params<(String, String)>,
-) -> laravel::Result<Page> {
+pub async fn index(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
     let view = Access::load(&auth, &username, &name).await?;
     let milestones = Milestone::query()
         .filter(Milestone::repository_id.eq(view.repository.id))
@@ -151,8 +148,7 @@ fn parse_due_on(value: Option<&str>) -> laravel::Result<Option<Date>> {
 
 async fn find_milestone(repository_id: &u64, id: u64) -> laravel::Result<Milestone> {
     let Some(milestone) =
-        Milestone::first_where(Milestone::id.eq(id) & Milestone::repository_id.eq(repository_id))
-            .await?
+        Milestone::first_where(Milestone::id.eq(id) & Milestone::repository_id.eq(repository_id)).await?
     else {
         laravel::abort!(404);
     };

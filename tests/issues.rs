@@ -3,15 +3,11 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 use app::models::{
-    CollaboratorRole, Issue, IssueComment, IssueState, Label, Milestone, Repository, RepositoryCollaborator,
-    User, Visibility,
+    CollaboratorRole, Issue, IssueComment, IssueState, Label, Milestone, Repository, RepositoryCollaborator, User,
+    Visibility,
 };
 
-async fn make_repository(
-    owner: &User,
-    name: &str,
-    visibility: Visibility,
-) -> laravel::Result<Repository> {
+async fn make_repository(owner: &User, name: &str, visibility: Visibility) -> laravel::Result<Repository> {
     create!(Repository::factory() {
         owner: owner,
         name: name,
@@ -20,16 +16,11 @@ async fn make_repository(
     .await
 }
 
-async fn open_issue(
-    app: &Application,
-    user: &User,
-    repository: &Repository,
-    title: &str,
-) -> laravel::Result<Issue> {
+async fn open_issue(app: &Application, user: &User, repository: &Repository, title: &str) -> laravel::Result<Issue> {
     let owner = User::first_where(User::id.eq(repository.owner_id))
         .await?
         .expect("the owner exists");
-    app.post(&format!("/{}/{}/issues", owner.username, repository.name))
+    app.post(format!("/{}/{}/issues", owner.username, repository.name))
         .acting_as(user)
         .form([("title", title), ("body", "It works on my machine")])
         .await
@@ -56,7 +47,7 @@ async fn a_signed_in_user_can_open_an_issue(app: Application) -> laravel::Result
     let second = open_issue(&app, &reporter, &repository, "Docs are missing").await?;
     assert_eq!(second.number, 2);
 
-    app.get(&format!("/{}/forge/issues", owner.username))
+    app.get(format!("/{}/forge/issues", owner.username))
         .await
         .assert_inertia()
         .component("Repositories/Issues")
@@ -64,7 +55,7 @@ async fn a_signed_in_user_can_open_an_issue(app: Application) -> laravel::Result
         .equals("open_count", 2)
         .equals("closed_count", 0);
 
-    app.get(&format!("/{}/forge/issues/1", owner.username))
+    app.get(format!("/{}/forge/issues/1", owner.username))
         .acting_as(&reporter)
         .await
         .assert_inertia()
@@ -83,17 +74,13 @@ async fn guests_can_read_issues_but_not_open_them(app: Application) -> laravel::
     let reporter = User::factory().create().await?;
     open_issue(&app, &reporter, &repository, "Public issue").await?;
 
-    app.get(&format!("/{}/forge/issues", owner.username))
-        .await
-        .assert_ok();
-    app.get(&format!("/{}/forge/issues/1", owner.username))
-        .await
-        .assert_ok();
+    app.get(format!("/{}/forge/issues", owner.username)).await.assert_ok();
+    app.get(format!("/{}/forge/issues/1", owner.username)).await.assert_ok();
 
-    app.get(&format!("/{}/forge/issues/new", owner.username))
+    app.get(format!("/{}/forge/issues/new", owner.username))
         .await
         .assert_redirect_contains("/login");
-    app.post(&format!("/{}/forge/issues", owner.username))
+    app.post(format!("/{}/forge/issues", owner.username))
         .form([("title", "Guest issue")])
         .await
         .assert_redirect_contains("/login");
@@ -107,11 +94,11 @@ async fn private_repository_issues_are_hidden_from_others(app: Application) -> l
     let other = User::factory().create().await?;
     let _repository = make_repository(&owner, "secret", Visibility::Private).await?;
 
-    app.get(&format!("/{}/secret/issues", owner.username))
+    app.get(format!("/{}/secret/issues", owner.username))
         .acting_as(&other)
         .await
         .assert_not_found();
-    app.get(&format!("/{}/secret/issues", owner.username))
+    app.get(format!("/{}/secret/issues", owner.username))
         .acting_as(&owner)
         .await
         .assert_ok();
@@ -160,7 +147,7 @@ async fn the_author_or_a_writer_can_edit_an_issue(app: Application) -> laravel::
         .await
         .assert_redirect_to(&url);
 
-    app.get(&format!("{url}/edit"))
+    app.get(format!("{url}/edit"))
         .acting_as(&reader)
         .await
         .assert_forbidden();
@@ -196,7 +183,7 @@ async fn closing_and_reopening_an_issue(app: Application) -> laravel::Result<()>
         .has_count("issues", 0)
         .equals("open_count", 0)
         .equals("closed_count", 1);
-    app.get(&format!("{list_url}?state=closed"))
+    app.get(format!("{list_url}?state=closed"))
         .await
         .assert_inertia()
         .has_count("issues", 1);
@@ -223,15 +210,19 @@ async fn labels_can_be_created_updated_and_deleted(app: Application) -> laravel:
     let repository = make_repository(&owner, "forge", Visibility::Public).await?;
     let base = format!("/{}/forge", owner.username);
 
-    app.post(&format!("{base}/labels"))
+    app.post(format!("{base}/labels"))
         .acting_as(&reader)
         .form([("name", "bug"), ("color", "d73a4a")])
         .await
         .assert_forbidden();
 
-    app.post(&format!("{base}/labels"))
+    app.post(format!("{base}/labels"))
         .acting_as(&owner)
-        .form([("name", "bug"), ("color", "#D73A4A"), ("description", "Something broken")])
+        .form([
+            ("name", "bug"),
+            ("color", "#D73A4A"),
+            ("description", "Something broken"),
+        ])
         .await
         .assert_redirect();
 
@@ -242,21 +233,21 @@ async fn labels_can_be_created_updated_and_deleted(app: Application) -> laravel:
     assert_eq!(label.color, "d73a4a");
     assert_eq!(label.description.as_deref(), Some("Something broken"));
 
-    app.post(&format!("{base}/labels"))
+    app.post(format!("{base}/labels"))
         .acting_as(&owner)
         .from(&format!("{base}/labels"))
         .form([("name", "bug"), ("color", "ededed")])
         .await
         .assert_redirect_back_with_errors(&["name"]);
 
-    app.post(&format!("{base}/labels"))
+    app.post(format!("{base}/labels"))
         .acting_as(&owner)
         .from(&format!("{base}/labels"))
         .form([("name", "broken"), ("color", "not-a-colour")])
         .await
         .assert_redirect_back_with_errors(&["color"]);
 
-    app.patch(&format!("{base}/labels/{}", label.id))
+    app.patch(format!("{base}/labels/{}", label.id))
         .acting_as(&owner)
         .form([("name", "defect"), ("color", "0075ca"), ("description", "")])
         .await
@@ -267,7 +258,7 @@ async fn labels_can_be_created_updated_and_deleted(app: Application) -> laravel:
     assert_eq!(label.color, "0075ca");
     assert!(label.description.is_none());
 
-    app.delete(&format!("{base}/labels/{}", label.id))
+    app.delete(format!("{base}/labels/{}", label.id))
         .acting_as(&owner)
         .await
         .assert_redirect();
@@ -277,9 +268,7 @@ async fn labels_can_be_created_updated_and_deleted(app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn an_issue_keeps_the_labels_assignees_and_milestone_it_was_given(
-    app: Application,
-) -> laravel::Result<()> {
+async fn an_issue_keeps_the_labels_assignees_and_milestone_it_was_given(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let reporter = User::factory().create().await?;
     let outsider = User::factory().create().await?;
@@ -290,8 +279,7 @@ async fn an_issue_keeps_the_labels_assignees_and_milestone_it_was_given(
     let bug = create!(Label::factory() { repository: &repository, name: "bug", color: "d73a4a" }).await?;
     let foreign = create!(Label::factory() { repository: &other_repository, name: "other", color: "ededed" }).await?;
     let milestone = create!(Milestone::factory() { repository: &repository, title: "v1.0" }).await?;
-    let foreign_milestone =
-        create!(Milestone::factory() { repository: &other_repository, title: "v2.0" }).await?;
+    let foreign_milestone = create!(Milestone::factory() { repository: &other_repository, title: "v2.0" }).await?;
 
     let url = format!("/{}/forge/issues/1", owner.username);
 
@@ -367,13 +355,13 @@ async fn issues_can_be_filtered_by_label_and_assignee(app: Application) -> larav
 
     let base = format!("/{}/forge/issues", owner.username);
 
-    app.get(&format!("{base}?label={}", bug.id))
+    app.get(format!("{base}?label={}", bug.id))
         .await
         .assert_inertia()
         .has_count("issues", 1)
         .equals("issues.0.title", "Bug report");
 
-    app.get(&format!("{base}?assignee={}", owner.id))
+    app.get(format!("{base}?assignee={}", owner.id))
         .await
         .assert_inertia()
         .has_count("issues", 1)
@@ -428,16 +416,20 @@ async fn comments_can_be_added_and_deleted(app: Application) -> laravel::Result<
         .assert_inertia()
         .equals("comments.0.can_delete", true);
 
-    app.delete(&format!("{comments_url}/{}", comment.id))
+    app.delete(format!("{comments_url}/{}", comment.id))
         .acting_as(&reporter)
         .await
         .assert_forbidden();
 
-    app.delete(&format!("{comments_url}/{}", comment.id))
+    app.delete(format!("{comments_url}/{}", comment.id))
         .acting_as(&reader)
         .await
         .assert_redirect_to(&issue_url);
-    assert!(IssueComment::first_where(IssueComment::id.eq(comment.id)).await?.is_none());
+    assert!(
+        IssueComment::first_where(IssueComment::id.eq(comment.id))
+            .await?
+            .is_none()
+    );
 
     Ok(())
 }
@@ -449,9 +441,13 @@ async fn milestones_can_be_created_updated_and_deleted(app: Application) -> lara
     let base = format!("/{}/forge", owner.username);
     open_issue(&app, &owner, &repository, "In a milestone").await?;
 
-    app.post(&format!("{base}/milestones"))
+    app.post(format!("{base}/milestones"))
         .acting_as(&owner)
-        .form([("title", "v1.0"), ("description", "First release"), ("due_on", "2026-12-31")])
+        .form([
+            ("title", "v1.0"),
+            ("description", "First release"),
+            ("due_on", "2026-12-31"),
+        ])
         .await
         .assert_redirect();
 
@@ -459,23 +455,26 @@ async fn milestones_can_be_created_updated_and_deleted(app: Application) -> lara
         .await?
         .expect("milestone exists");
     assert_eq!(milestone.title, "v1.0");
-    assert_eq!(milestone.due_on.map(|date| date.to_string()), Some("2026-12-31".to_owned()));
+    assert_eq!(
+        milestone.due_on.map(|date| date.to_string()),
+        Some("2026-12-31".to_owned())
+    );
     assert!(!milestone.is_closed());
 
-    app.patch(&format!("{base}/issues/1"))
+    app.patch(format!("{base}/issues/1"))
         .acting_as(&owner)
         .json(json!({ "title": "In a milestone", "milestone_id": milestone.id }))
         .await
         .assert_redirect();
 
-    app.get(&format!("{base}/milestones"))
+    app.get(format!("{base}/milestones"))
         .await
         .assert_inertia()
         .component("Repositories/Milestones")
         .has_count("milestones", 1)
         .equals("milestones.0.issue_count", 1);
 
-    app.patch(&format!("{base}/milestones/{}", milestone.id))
+    app.patch(format!("{base}/milestones/{}", milestone.id))
         .acting_as(&owner)
         .form([("title", "v1.0 final"), ("due_on", "2027-01-15"), ("closed", "true")])
         .await
@@ -487,14 +486,14 @@ async fn milestones_can_be_created_updated_and_deleted(app: Application) -> lara
     assert_eq!(milestone.title, "v1.0 final");
     assert!(milestone.is_closed());
 
-    app.post(&format!("{base}/milestones"))
+    app.post(format!("{base}/milestones"))
         .acting_as(&owner)
         .from(&format!("{base}/milestones"))
         .form([("title", "bad date"), ("due_on", "next week")])
         .await
         .assert_redirect_back_with_errors(&["due_on"]);
 
-    app.delete(&format!("{base}/milestones/{}", milestone.id))
+    app.delete(format!("{base}/milestones/{}", milestone.id))
         .acting_as(&owner)
         .await
         .assert_redirect();
@@ -502,7 +501,10 @@ async fn milestones_can_be_created_updated_and_deleted(app: Application) -> lara
     let issue = Issue::first_where(Issue::repository_id.eq(repository.id))
         .await?
         .expect("issue exists");
-    assert!(issue.milestone_id.is_none(), "deleting a milestone clears the issue's milestone");
+    assert!(
+        issue.milestone_id.is_none(),
+        "deleting a milestone clears the issue's milestone"
+    );
 
     Ok(())
 }
@@ -541,19 +543,22 @@ async fn archived_repositories_are_read_only(app: Application) -> laravel::Resul
     })
     .await?;
     let closed_at: laravel::time::Timestamp = laravel::now().into();
-    laravel::model::update!(archived { archived_at: Some(closed_at) }).await?;
+    laravel::model::update!(archived {
+        archived_at: Some(closed_at)
+    })
+    .await?;
 
-    app.post(&format!("/{}/archived/issues", owner.username))
+    app.post(format!("/{}/archived/issues", owner.username))
         .acting_as(&owner)
         .json(json!({ "title": "Too late" }))
         .await
         .assert_forbidden();
-    app.get(&format!("/{}/archived/issues/new", owner.username))
+    app.get(format!("/{}/archived/issues/new", owner.username))
         .acting_as(&owner)
         .await
         .assert_forbidden();
 
-    app.patch(&format!("/{}/frozen/issues/1/state", owner.username))
+    app.patch(format!("/{}/frozen/issues/1/state", owner.username))
         .acting_as(&owner)
         .json(json!({ "state": "closed" }))
         .await

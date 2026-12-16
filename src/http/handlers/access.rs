@@ -16,11 +16,7 @@ impl Access {
         Self::load_for(auth.user().await?, username, name).await
     }
 
-    pub async fn load_for(
-        user: Option<User>,
-        username: &str,
-        name: &str,
-    ) -> laravel::Result<Self> {
+    pub async fn load_for(user: Option<User>, username: &str, name: &str) -> laravel::Result<Self> {
         let (repository, owner) = Repository::find_visible(username, name, user.as_ref()).await?;
         let role = repository.role_for(user.as_ref()).await?;
 
@@ -34,19 +30,15 @@ impl Access {
 
     /// The signed-in user on handlers that require one.
     pub fn signed_in(&self) -> &User {
-        self.user
-            .as_ref()
-            .expect("the route requires a signed-in user")
+        self.user.as_ref().expect("the route requires a signed-in user")
     }
 
     pub fn can_write(&self) -> bool {
-        self.role
-            .is_some_and(|role| role >= RepositoryRole::Write)
+        self.role.is_some_and(|role| role >= RepositoryRole::Write)
     }
 
     pub fn can_administer(&self) -> bool {
-        self.role
-            .is_some_and(|role| role >= RepositoryRole::Admin)
+        self.role.is_some_and(|role| role >= RepositoryRole::Admin)
     }
 
     /// Users who can be assigned to issues or mention: the owner and the collaborators.

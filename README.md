@@ -116,6 +116,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Reactions**: signed-in readers of a repository can react with the usual eight emoji
+  (`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`) to an issue, an issue
+  comment, a pull request or a pull request comment (`POST /{owner}/{repo}/reactions` toggles
+  one reaction of the signed-in user; the reaction set constants live in `src/reactions.rs`).
+  Counts and "you reacted" flags are shown under the body and each comment on the issue and
+  pull request pages; unknown reactions/targets are validation errors and a target from another
+  repository is a 404. Archived repositories reject reactions.
 - **Activity feeds**: the dashboard ends with "Recent activity" across every repository the
   signed-in user can see, and each profile page (`/users/{username}`) has an "Activity" list
   of that user's actions. Events come from existing tables: repository created, issue opened,
@@ -177,8 +184,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
-- Organizations and teams, inline review comments and review threads, required status checks,
-  reactions and organization dashboards.
+- Organizations and teams, inline review comments and review threads, required status checks
+  and organization dashboards.
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

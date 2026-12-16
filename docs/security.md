@@ -79,6 +79,16 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Reactions
+
+- Reacting needs a session (guests get the auth failure) and read access to the repository;
+  archived repositories reject reactions with 403.
+- The request names a target type and id; the handler checks that the target belongs to the
+  repository in the URL (issue, issue comment through its issue, pull request, pull request
+  comment through its pull request) and answers 404 otherwise. Unknown reaction names or target
+  types are validation errors. The unique index on (user, target, reaction) keeps one reaction
+  per user and target.
+
 ## Activity feeds
 
 - Both feeds first compute the set of repositories the viewer may see: every public repository

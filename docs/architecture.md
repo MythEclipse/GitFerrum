@@ -55,6 +55,7 @@ src/
 │   │   ├── pull_request_reviewers.rs  Ask for / drop reviewers on a pull request
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
+│   │   ├── reactions.rs      POST /{owner}/{repo}/reactions toggle handler
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
@@ -92,6 +93,7 @@ src/
 ├── activity.rs               Activity feeds for the dashboard and profiles
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
+├── reactions.rs              Reaction set, toggle and grouped chips
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/mentions.rs       @name / #123 token scanning (skips code, emails)

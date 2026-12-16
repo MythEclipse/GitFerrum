@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::http::handlers::notifications::unread_count;
 use crate::models::User;
 
 pub struct HandleInertiaRequests;
@@ -9,6 +10,10 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = request.user::<User>().await?;
+        let unread = match &user {
+            Some(user) => unread_count(&user.id).await?,
+            None => 0,
+        };
         let auth = json!({
             "user": user.map(|user| json!({
                 "id": user.id,
@@ -20,6 +25,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            notifications_unread => unread,
             auth,
         })
     }

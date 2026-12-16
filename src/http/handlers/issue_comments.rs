@@ -2,7 +2,8 @@ use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::http::handlers::access::Access;
-use crate::models::{Issue, IssueComment, User};
+use crate::models::{Issue, IssueComment, NotificationKind, User};
+use crate::notifications;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -26,6 +27,29 @@ pub async fn store(
         body: &form.body,
         user: view.signed_in(),
     })
+    .await?;
+
+    let mut recipients = vec![view.owner.clone()];
+    if let Some(author) = User::first_where(User::id.eq(issue.author_id)).await? {
+        recipients.push(author);
+    }
+    let commenters: Vec<User> = IssueComment::query()
+        .filter(IssueComment::issue_id.eq(issue.id))
+        .with(IssueComment::user)
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|comment| comment.user.try_loaded().cloned())
+        .collect();
+    recipients.extend(commenters);
+    notifications::send(
+        &view.repository,
+        view.signed_in(),
+        recipients,
+        NotificationKind::IssueCommented,
+        &issue.title,
+        &notifications::path(&view.owner, &view.repository, "issues", issue.number),
+    )
     .await?;
 
     Ok(redirect!(

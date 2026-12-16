@@ -2,7 +2,8 @@ use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::http::handlers::access::Access;
-use crate::models::{PullRequest, PullRequestComment, User};
+use crate::models::{NotificationKind, PullRequest, PullRequestComment, User};
+use crate::notifications;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -26,6 +27,29 @@ pub async fn store(
         body: &form.body,
         user: view.signed_in(),
     })
+    .await?;
+
+    let mut recipients = vec![view.owner.clone()];
+    if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
+        recipients.push(author);
+    }
+    let commenters: Vec<User> = PullRequestComment::query()
+        .filter(PullRequestComment::pull_request_id.eq(pull.id))
+        .with(PullRequestComment::user)
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|comment| comment.user.try_loaded().cloned())
+        .collect();
+    recipients.extend(commenters);
+    notifications::send(
+        &view.repository,
+        view.signed_in(),
+        recipients,
+        NotificationKind::PullRequestCommented,
+        &pull.title,
+        &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+    )
     .await?;
 
     Ok(redirect!(

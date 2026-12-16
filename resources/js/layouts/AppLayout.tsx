@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function AppLayout({ children, wide = false }: Props) {
-    const { auth, status } = useShared<SharedProps>();
+    const { auth, status, notifications_unread } = useShared<SharedProps>();
     const user = auth?.user;
 
     return (
@@ -27,6 +27,10 @@ export default function AppLayout({ children, wide = false }: Props) {
                                 </Link>
                                 <Link href="/repositories/create" className="hover:text-black dark:hover:text-white">
                                     New repository
+                                </Link>
+                                <Link href="/notifications" className="hover:text-black dark:hover:text-white">
+                                    Notifications
+                                    {(notifications_unread ?? 0) > 0 ? ` (${notifications_unread})` : ''}
                                 </Link>
                             </nav>
                         )}

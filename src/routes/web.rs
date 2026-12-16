@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens,
-    profiles, pull_request_comments, pull_request_reviews, pull_requests, repositories, repository_collaborators,
-    settings, settings_password, ssh_keys, welcome,
+    auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
+    personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, repositories,
+    repository_collaborators, settings, settings_password, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -61,6 +61,10 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
 
     route.middleware(Authenticate).group(|route| {
+        route.get("/notifications", notifications::index);
+        route.post("/notifications/read-all", notifications::mark_all);
+        route.patch("/notifications/{notification}", notifications::mark_read);
+
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
         route.delete("/{username}/{repository}", repositories::destroy);

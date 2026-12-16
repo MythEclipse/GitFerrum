@@ -9,7 +9,8 @@ use serde::Serialize;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, Repository, User};
+use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, NotificationKind, Repository, User};
+use crate::notifications;
 use crate::support::markdown;
 
 const PER_PAGE: usize = 25;
@@ -258,6 +259,15 @@ pub async fn store(
     }
     replace_labels(&issue, &labels).await?;
     replace_assignees(&issue, &assignees).await?;
+    notifications::send(
+        repository,
+        view.signed_in(),
+        [view.owner.clone()],
+        NotificationKind::IssueOpened,
+        &issue.title,
+        &notifications::path(&view.owner, repository, "issues", issue.number),
+    )
+    .await?;
 
     Ok(redirect!(show, &view.owner.username, &repository.name, issue.number))
 }
@@ -430,6 +440,21 @@ pub async fn update_state(
         closed_at: closed_at,
     })
     .await?;
+    if form.state == IssueState::Closed {
+        let mut recipients = vec![view.owner.clone()];
+        if let Some(author) = User::first_where(User::id.eq(issue.author_id)).await? {
+            recipients.push(author);
+        }
+        notifications::send(
+            &view.repository,
+            view.signed_in(),
+            recipients,
+            NotificationKind::IssueClosed,
+            &issue.title,
+            &notifications::path(&view.owner, &view.repository, "issues", issue.number),
+        )
+        .await?;
+    }
 
     Ok(Redirect::back().with(
         "status",

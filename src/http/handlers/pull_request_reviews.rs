@@ -4,7 +4,8 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
 use crate::http::handlers::access::Access;
-use crate::models::{PullRequest, PullRequestReview, ReviewState, User};
+use crate::models::{NotificationKind, PullRequest, PullRequestReview, ReviewState, User};
+use crate::notifications;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -56,6 +57,18 @@ pub async fn store(
             })
             .await?;
         }
+    }
+
+    if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
+        notifications::send(
+            &view.repository,
+            view.signed_in(),
+            [author],
+            NotificationKind::PullRequestReviewed,
+            &pull.title,
+            &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+        )
+        .await?;
     }
 
     Ok(redirect!(

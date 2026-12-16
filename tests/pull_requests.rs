@@ -5,8 +5,8 @@ use serde_json::json;
 
 use app::git::{browse, engine, storage};
 use app::models::{
-    BranchProtection, CollaboratorRole, PullRequest, PullRequestComment, PullRequestReview, PullRequestState,
-    Repository, RepositoryCollaborator, ReviewState, User, Visibility,
+    BranchProtection, CollaboratorRole, Notification, NotificationKind, PullRequest, PullRequestComment,
+    PullRequestReview, PullRequestState, Repository, RepositoryCollaborator, ReviewState, User, Visibility,
 };
 
 fn signature() -> gix::actor::Signature {
@@ -1118,6 +1118,59 @@ async fn branch_protection_settings_are_admin_only_and_validated(app: Applicatio
         BranchProtection::first_where(BranchProtection::repository_id.eq(repository.id))
             .await?
             .is_none()
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pull_request_events_notify_the_author_and_owner(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let author = User::factory().create().await?;
+    let reviewer = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(head(&repository, "main")?.unwrap()),
+        &[("README.md", "feature\n")],
+        "Feature",
+    )?;
+    let _pull = open_pull(&app, &author, &repository).await?;
+    let url = format!("/{}/forge/pulls/1", owner.username);
+
+    let kinds = |rows: Vec<Notification>, user: &User| -> Vec<NotificationKind> {
+        rows.into_iter()
+            .filter(|row| row.user_id == user.id)
+            .map(|row| row.kind)
+            .collect()
+    };
+
+    let rows = Notification::query().order_by(Notification::id).get().await?;
+    assert_eq!(kinds(rows, &owner), vec![NotificationKind::PullRequestOpened]);
+    let rows = Notification::query().order_by(Notification::id).get().await?;
+    assert!(kinds(rows, &author).is_empty());
+
+    app.post(format!("{url}/reviews"))
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_redirect_to(&url);
+    let rows = Notification::query().order_by(Notification::id).get().await?;
+    assert_eq!(kinds(rows, &author), vec![NotificationKind::PullRequestReviewed]);
+
+    app.post(format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_redirect_to(&url);
+    let rows = Notification::query().order_by(Notification::id).get().await?;
+    assert_eq!(
+        kinds(rows, &author),
+        vec![
+            NotificationKind::PullRequestReviewed,
+            NotificationKind::PullRequestMerged
+        ]
     );
 
     Ok(())

@@ -295,9 +295,29 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface NotificationRow {
+    id: number;
+    kind:
+        | 'issue_opened'
+        | 'issue_commented'
+        | 'issue_closed'
+        | 'pull_request_opened'
+        | 'pull_request_commented'
+        | 'pull_request_reviewed'
+        | 'pull_request_merged'
+        | 'pull_request_closed';
+    actor: Profile;
+    subject: string;
+    url: string;
+    read_at: string | null;
+    created_at: string;
+    unread: boolean;
+}
+
 export interface SharedProps {
     name: string;
     status?: string | null;
+    notifications_unread?: number;
     auth: { user: AuthUser | null };
     [key: string]: unknown;
 }

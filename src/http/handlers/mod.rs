@@ -10,6 +10,7 @@ pub mod issue_comments;
 pub mod issues;
 pub mod labels;
 pub mod milestones;
+pub mod notifications;
 pub mod personal_access_tokens;
 pub mod profiles;
 pub mod pull_request_comments;

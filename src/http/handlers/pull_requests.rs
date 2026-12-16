@@ -17,9 +17,10 @@ use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
-    BranchProtection, PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository, ReviewState,
-    User,
+    BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestReview, PullRequestState,
+    Repository, ReviewState, User,
 };
+use crate::notifications;
 use crate::support::markdown;
 
 const PER_PAGE: usize = 25;
@@ -250,6 +251,15 @@ pub async fn store(
         merged_at: None,
     })
     .await?;
+    notifications::send(
+        repository,
+        view.signed_in(),
+        [view.owner.clone()],
+        NotificationKind::PullRequestOpened,
+        &pull.title,
+        &notifications::path(&view.owner, repository, "pulls", pull.number),
+    )
+    .await?;
 
     Ok(redirect!(show, &view.owner.username, &repository.name, pull.number))
 }
@@ -464,6 +474,21 @@ pub async fn update_state(
     }
 
     update!(pull { state: form.state }).await?;
+    if form.state == PullRequestState::Closed {
+        let mut recipients = vec![view.owner.clone()];
+        if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
+            recipients.push(author);
+        }
+        notifications::send(
+            &view.repository,
+            view.signed_in(),
+            recipients,
+            NotificationKind::PullRequestClosed,
+            &pull.title,
+            &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+        )
+        .await?;
+    }
 
     Ok(Redirect::back().with(
         "status",
@@ -569,6 +594,19 @@ pub async fn merge(
         merged_by_id: Some(view.signed_in().id),
         merge_commit: Some(outcome.commit.to_string()),
     })
+    .await?;
+    let mut recipients = vec![view.owner.clone()];
+    if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
+        recipients.push(author);
+    }
+    notifications::send(
+        &view.repository,
+        view.signed_in(),
+        recipients,
+        NotificationKind::PullRequestMerged,
+        &pull.title,
+        &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+    )
     .await?;
 
     Ok(

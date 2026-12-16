@@ -23,9 +23,10 @@ fn declared_version(manifest: &Value, dependency: &str) -> String {
 #[test]
 fn package_json_and_package_lock_agree_on_bumped_dependencies() {
     let package_json = read_manifest("package.json");
-    let lock_root = &read_manifest("package-lock.json")["packages"][""];
+    let lock_manifest = read_manifest("package-lock.json");
+    let lock_root = &lock_manifest["packages"][""];
 
-    for dependency in ["tailwindcss", "typescript"] {
+    for dependency in ["tailwindcss", "typescript", "@tailwindcss/vite"] {
         assert_eq!(
             declared_version(&package_json, dependency),
             declared_version(lock_root, dependency),

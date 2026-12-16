@@ -101,8 +101,8 @@ async fn ssh_upload_pack_clones_for_registered_user_keys_and_deploy_keys(_app: A
     let (_repository, commit) = bare_repository_with_commit(&owner, "ssh-repo").await?;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
-        .map_err(|error| laravel::Error::from(error))?;
-    let addr = listener.local_addr().map_err(|error| laravel::Error::from(error))?;
+        .map_err(laravel::Error::from)?;
+    let addr = listener.local_addr().map_err(laravel::Error::from)?;
     let host_key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519)
         .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
     laravel::task::spawn(app::ssh::serve(listener, host_key));

@@ -5,7 +5,17 @@ import { Repository } from '../types';
 interface Props {
     owner: string;
     repository: Repository;
-    active: 'code' | 'commits' | 'branches' | 'tags' | 'issues' | 'pulls' | 'labels' | 'milestones' | 'settings';
+    active:
+        | 'code'
+        | 'commits'
+        | 'branches'
+        | 'tags'
+        | 'releases'
+        | 'issues'
+        | 'pulls'
+        | 'labels'
+        | 'milestones'
+        | 'settings';
     canAdmin?: boolean;
 }
 
@@ -18,6 +28,7 @@ export default function RepoHeader({ owner, repository, active, canAdmin = false
         { key: 'commits', label: 'Commits', href: `${base}/commits/${repository.default_branch}` },
         { key: 'branches', label: 'Branches', href: `${base}/branches` },
         { key: 'tags', label: 'Tags', href: `${base}/tags` },
+        { key: 'releases', label: 'Releases', href: `${base}/releases` },
         { key: 'settings', label: 'Settings', href: `${base}/settings`, show: canAdmin },
     ];
 

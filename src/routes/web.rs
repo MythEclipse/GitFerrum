@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
-    personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, repositories,
-    repository_collaborators, settings, settings_password, social, ssh_keys, welcome,
+    personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, releases,
+    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -57,6 +57,9 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/issues/{number}", issues::show);
     route.get("/{username}/{repository}/labels", labels::index);
     route.get("/{username}/{repository}/milestones", milestones::index);
+    route.get("/{username}/{repository}/releases", releases::index);
+    route.get("/{username}/{repository}/releases/{release}", releases::show);
+
     route.get("/{username}/{repository}/pulls", pull_requests::index);
     route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
 
@@ -115,6 +118,12 @@ pub fn routes(route: &mut Router) {
         route.post("/{username}/{repository}/milestones", milestones::store);
         route.patch("/{username}/{repository}/milestones/{milestone}", milestones::update);
         route.delete("/{username}/{repository}/milestones/{milestone}", milestones::destroy);
+
+        route.get("/{username}/{repository}/releases/new", releases::create);
+        route.post("/{username}/{repository}/releases", releases::store);
+        route.get("/{username}/{repository}/releases/{release}/edit", releases::edit);
+        route.patch("/{username}/{repository}/releases/{release}", releases::update);
+        route.delete("/{username}/{repository}/releases/{release}", releases::destroy);
 
         route.get("/{username}/{repository}/pulls/new", pull_requests::create);
         route.post("/{username}/{repository}/pulls", pull_requests::store);

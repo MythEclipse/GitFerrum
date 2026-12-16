@@ -295,6 +295,38 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface ReleaseRow {
+    id: number;
+    tag_name: string;
+    name: string;
+    prerelease: boolean;
+    draft: boolean;
+    author: Profile;
+    published_at: string | null;
+    created_at: string;
+}
+
+export interface ReleaseView {
+    id: number;
+    tag_name: string;
+    name: string;
+    body_html: string | null;
+    prerelease: boolean;
+    draft: boolean;
+    author: Profile;
+    published_at: string | null;
+    created_at: string;
+}
+
+export interface ReleaseFields {
+    id: number;
+    tag_name: string;
+    name: string;
+    body: string | null;
+    prerelease: boolean;
+    draft: boolean;
+}
+
 export interface NotificationRow {
     id: number;
     kind:

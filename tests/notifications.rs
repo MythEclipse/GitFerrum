@@ -13,7 +13,7 @@ async fn public_repository(owner: &User, name: &str) -> laravel::Result<Reposito
     .await
 }
 
-fn kinds_for<'a>(rows: &'a [Notification], user: &User) -> Vec<NotificationKind> {
+fn kinds_for(rows: &[Notification], user: &User) -> Vec<NotificationKind> {
     rows.iter()
         .filter(|row| row.user_id == user.id)
         .map(|row| row.kind)

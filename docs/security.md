@@ -88,6 +88,21 @@ Git routes are outside that group on purpose (git clients have no session or tok
   (422); deleting the organization removes all memberships through the cascade.
 - Member role changes and removals are audited (`organization.member_*`).
 
+## Organization repositories
+
+- The first URL segment resolves to a user when a username matches, otherwise to an
+  organization slug; registration rejects usernames that equal an existing organization slug and
+  organization creation rejects slugs that match a username, so the two namespaces cannot shadow
+  each other.
+- Organization owners hold an `Admin` role on every repository of their organization
+  (settings, collaborators, deletion), derived centrally in `Repository::role_for` and therefore
+  shared by web pages, API and Git transport. Plain organization members get no implicit access
+  to private organization repositories; grants go through repository collaborators.
+- Only organization owners create organization repositories (403 otherwise). Renaming checks
+  duplicate names inside the organization. An organization that still has repositories cannot be
+  deleted. Personal repository names are kept unique by application checks (the original
+  (owner_id, name) unique index was replaced so both owner kinds can share a name).
+
 ## Inline review comments
 
 - Posting needs a session; the repository must not be archived (403) and the pull request must

@@ -448,6 +448,22 @@ pub async fn openapi() -> Json<serde_json::Value> {
     });
     if let Some(paths) = document.get_mut("paths").and_then(|value| value.as_object_mut()) {
         paths.insert(
+            "/api/crates/{owner}/{repository}/index/config.json".into(),
+            json!({ "get": { "summary": "Cargo sparse registry config (dl, api, auth-required)" } }),
+        );
+        paths.insert(
+            "/api/crates/{owner}/{repository}/index/{path}".into(),
+            json!({ "get": { "summary": "Cargo sparse index file for one crate" } }),
+        );
+        paths.insert(
+            "/api/crates/{owner}/{repository}/api/v1/crates/new".into(),
+            json!({ "put": { "summary": "cargo publish (write token)" } }),
+        );
+        paths.insert(
+            "/api/crates/{owner}/{repository}/crates/{crate}/{version}/download".into(),
+            json!({ "get": { "summary": "Download a published .crate file" } }),
+        );
+        paths.insert(
             "/api/runner/jobs/{job}/artifacts/{name}".into(),
             json!({ "post": { "summary": "Runner agent: upload a build artifact for the job's run (?filename=)" } }),
         );

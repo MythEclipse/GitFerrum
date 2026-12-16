@@ -44,6 +44,7 @@ src/
 │   │   ├── milestones.rs     Milestone CRUD
 │   │   ├── pull_requests.rs  Pull request list/show/create/edit/state/merge
 │   │   ├── pull_request_comments.rs
+│   │   ├── pull_request_reviews.rs  Approve / request changes / dismiss
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
@@ -51,8 +52,8 @@ src/
 │       └── handle_inertia_requests.rs   Shared props: name, status flash, auth user
 ├── models/                   User, Repository, RepositoryCollaborator,
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
-│                             Label, Milestone, PullRequest, PullRequestComment
-│                             (+ factories, policies)
+│                             Label, Milestone, PullRequest, PullRequestComment,
+│                             PullRequestReview (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
 │   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD

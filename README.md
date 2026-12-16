@@ -40,8 +40,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   the conflicting paths, up to date, unrelated histories). Discussion comments, edit, close,
   reopen, admin delete. Merge runs under the repository lock: fast-forward, a two-parent merge
   commit, or a squash commit; the target ref is updated with a compare-and-swap so a concurrent
-  push fails the merge. Inline code comments, review approvals and branch protection are not
-  implemented yet.
+  push fails the merge.
+- **Pull request reviews**: anyone signed in except the author can approve or request changes
+  (one verdict per reviewer; submitting again replaces it). A standing "changes requested"
+  review blocks merging until it is dismissed by someone with write access or the reviewer
+  submits a new verdict. Reviews stay on the page as history when dismissed. Inline code
+  comments, required-approval rules and branch protection are not implemented yet.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).

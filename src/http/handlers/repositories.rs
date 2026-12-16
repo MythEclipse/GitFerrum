@@ -12,8 +12,8 @@ use crate::git::storage::RepositoryLock;
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
-    LfsQuota, Organization, Owner, Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic,
-    RepositoryWatch, User, Visibility,
+    LfsQuota, Organization, OrganizationMember, OrganizationRole, Owner, Repository, RepositoryFork, RepositoryRole,
+    RepositoryStar, RepositoryTopic, RepositoryWatch, User, Visibility,
 };
 
 #[laravel::input(fills = Repository)]
@@ -161,6 +161,17 @@ pub async fn edit(
     let is_owner = repository.role_for(Some(&user)).await? == Some(RepositoryRole::Owner);
     let lfs_usage_bytes = crate::lfs::usage_bytes(repository.id).await?;
     let lfs_quota_bytes = crate::lfs::quota_bytes(repository.id).await?;
+    let mut organizations: Vec<String> = Vec::new();
+    for member in OrganizationMember::query()
+        .filter(OrganizationMember::user_id.eq(user.id) & OrganizationMember::role.eq(OrganizationRole::Owner))
+        .get()
+        .await?
+    {
+        if let Some(organization) = Organization::first_where(Organization::id.eq(member.organization_id)).await? {
+            organizations.push(organization.slug);
+        }
+    }
+    organizations.sort();
 
     Ok(inertia::render(
         "Repositories/Settings",
@@ -173,6 +184,7 @@ pub async fn edit(
             is_owner,
             lfs_usage_bytes,
             lfs_quota_bytes,
+            organizations,
         },
     ))
 }
@@ -445,13 +457,14 @@ pub async fn fork(
 #[laravel::input]
 #[validate(authenticated)]
 pub struct TransferRepository {
-    #[transform(lowercase)]
-    #[validate(required, max_length(100))]
-    pub username: String,
+    pub username: Option<String>,
+    pub organization: Option<String>,
 }
 
-/// `POST /{owner}/{repo}/transfer`: hand ownership to another user. Only the owner may transfer;
-/// the storage directory moves to the new owner's namespace under the repository lock.
+/// `POST /{owner}/{repo}/transfer`: hand ownership to another user (the storage directory moves
+/// to the new owner's namespace under the repository lock) or to an organization the caller owns
+/// (ownership becomes the organization; storage stays put). Only the repository's user owner may
+/// transfer, so organization repositories cannot be moved by this endpoint.
 pub async fn transfer(
     Authenticated(user): Authenticated<User>,
     Params((username, name)): Params<(String, String)>,
@@ -463,45 +476,93 @@ pub async fn transfer(
     if repository.role_for(Some(&user)).await? != Some(RepositoryRole::Owner) {
         laravel::abort!(403);
     }
-    let Some(target) = User::first_where(User::username.eq(&form.username)).await? else {
-        invalid!(username => "There is no user with that username.");
-    };
-    if target.id == user.id {
-        invalid!(username => "This repository already belongs to you.");
-    }
-    if target.is_suspended() {
-        invalid!(username => "That account is suspended.");
-    }
-    if Repository::query()
-        .filter(
-            Repository::owner_id.eq(target.id)
-                & Repository::organization_id.is_null()
-                & Repository::name.eq(&repository.name),
-        )
-        .exists()
-        .await?
-    {
-        invalid!(username => format!("{} already has a repository named {}.", target.username, repository.name));
-    }
+    match (form.username.as_deref(), form.organization.as_deref()) {
+        (Some(username), None) => {
+            let wanted = username.trim().to_lowercase();
+            let Some(target) = User::first_where(User::username.eq(&wanted)).await? else {
+                invalid!(username => "There is no user with that username.");
+            };
+            if target.id == user.id {
+                invalid!(username => "This repository already belongs to you.");
+            }
+            if target.is_suspended() {
+                invalid!(username => "That account is suspended.");
+            }
+            if Repository::query()
+                .filter(
+                    Repository::owner_id.eq(target.id)
+                        & Repository::organization_id.is_null()
+                        & Repository::name.eq(&repository.name),
+                )
+                .exists()
+                .await?
+            {
+                invalid!(username => format!("{} already has a repository named {}.", target.username, repository.name));
+            }
 
-    let root = git::storage::root();
-    let (from_owner, to_owner, repository_id) = (repository.owner_id, target.id, repository.id);
-    git::blocking(move || {
-        let _lock = RepositoryLock::acquire(&root, from_owner, repository_id, Duration::from_secs(10))?;
-        engine::move_repository(&root, from_owner, repository_id, to_owner)
-    })
-    .await?;
-    let previous_owner = user.username.clone();
-    let repository_name = repository.name.clone();
-    update!(repository { owner_id: target.id }).await?;
-    audit::record(
-        &user,
-        "repository.transferred",
-        format!("Transferred {previous_owner}/{repository_name} to {}", target.username),
-    )
-    .await?;
+            let root = git::storage::root();
+            let (from_owner, to_owner, repository_id) = (repository.owner_id, target.id, repository.id);
+            git::blocking(move || {
+                let _lock = RepositoryLock::acquire(&root, from_owner, repository_id, Duration::from_secs(10))?;
+                engine::move_repository(&root, from_owner, repository_id, to_owner)
+            })
+            .await?;
+            let previous_owner = user.username.clone();
+            let repository_name = repository.name.clone();
+            update!(repository { owner_id: target.id }).await?;
+            audit::record(
+                &user,
+                "repository.transferred",
+                format!("Transferred {previous_owner}/{repository_name} to {}", target.username),
+            )
+            .await?;
 
-    Ok(redirect!(show, &target.username, &repository.name))
+            Ok(redirect!(show, &target.username, &repository.name))
+        }
+        (None, Some(slug)) => {
+            let wanted = slug.trim().to_lowercase();
+            let Some(organization) = Organization::first_where(Organization::slug.eq(&wanted)).await? else {
+                invalid!(organization => "There is no organization with that slug.");
+            };
+            let is_owner = OrganizationMember::query()
+                .filter(
+                    OrganizationMember::organization_id.eq(organization.id)
+                        & OrganizationMember::user_id.eq(user.id)
+                        & OrganizationMember::role.eq(OrganizationRole::Owner),
+                )
+                .exists()
+                .await?;
+            if !is_owner {
+                laravel::abort!(403);
+            }
+            if repository.organization_id == Some(organization.id) {
+                invalid!(organization => "The repository already belongs to that organization.");
+            }
+            if Repository::query()
+                .filter(Repository::organization_id.eq(organization.id) & Repository::name.eq(&repository.name))
+                .exists()
+                .await?
+            {
+                invalid!(organization => format!("{} already has a repository named {}.", organization.slug, repository.name));
+            }
+            let previous_owner = user.username.clone();
+            let repository_name = repository.name.clone();
+            let organization_slug = organization.slug.clone();
+            update!(repository {
+                organization_id: Some(organization.id)
+            })
+            .await?;
+            audit::record(
+                &user,
+                "repository.transferred",
+                format!("Transferred {previous_owner}/{repository_name} to {organization_slug}/{repository_name}"),
+            )
+            .await?;
+
+            Ok(redirect!(show, &organization_slug, &repository.name))
+        }
+        _ => invalid!(username => "Enter either a username or an organization slug, not both."),
+    }
 }
 
 pub async fn destroy(

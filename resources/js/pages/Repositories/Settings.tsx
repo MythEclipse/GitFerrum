@@ -15,6 +15,7 @@ interface Props extends SharedProps {
     is_owner: boolean;
     lfs_usage_bytes: number;
     lfs_quota_bytes: number | null;
+    organizations: string[];
 }
 
 function formatBytes(bytes: number): string {
@@ -33,6 +34,7 @@ export default function RepositorySettings({
     is_owner,
     lfs_usage_bytes,
     lfs_quota_bytes,
+    organizations,
 }: Props) {
     useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
@@ -47,6 +49,7 @@ export default function RepositorySettings({
     const collaboratorForm = useForm({ username: '', role: 'read' });
     const renameForm = useForm({ name: repository.name });
     const transferForm = useForm({ username: '' });
+    const orgTransferForm = useForm({ organization: '' });
     const quotaForm = useForm({ quota_mb: lfs_quota_bytes === null ? '' : String(lfs_quota_bytes / (1024 * 1024)) });
 
     function saveQuota(event: FormEvent) {
@@ -66,6 +69,13 @@ export default function RepositorySettings({
         event.preventDefault();
         if (confirm(`Transfer ${owner.username}/${repository.name} to ${transferForm.data.username}?`)) {
             transferForm.post(`/${owner.username}/${repository.name}/transfer`);
+        }
+    }
+
+    function transferToOrganization(event: FormEvent) {
+        event.preventDefault();
+        if (confirm(`Transfer ${owner.username}/${repository.name} to ${orgTransferForm.data.organization}?`)) {
+            orgTransferForm.post(`/${owner.username}/${repository.name}/transfer`);
         }
     }
 
@@ -233,6 +243,34 @@ export default function RepositorySettings({
                             <SubmitButton disabled={transferForm.processing}>Transfer</SubmitButton>
                         </div>
                     </form>
+                    {organizations.length > 0 && (
+                        <form onSubmit={transferToOrganization} className="mt-3 flex max-w-xl items-end gap-3">
+                            <div className="flex-1">
+                                <Field
+                                    label="Or to an organization you own"
+                                    error={orgTransferForm.errors.organization}
+                                >
+                                    <select
+                                        value={orgTransferForm.data.organization}
+                                        onChange={(event) =>
+                                            orgTransferForm.setData('organization', event.target.value)
+                                        }
+                                        className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                    >
+                                        <option value="">Choose an organization</option>
+                                        {organizations.map((slug) => (
+                                            <option key={slug} value={slug}>
+                                                {slug}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+                            </div>
+                            <div className="pb-1">
+                                <SubmitButton disabled={orgTransferForm.processing}>Transfer</SubmitButton>
+                            </div>
+                        </form>
+                    )}
                 </section>
             )}
 

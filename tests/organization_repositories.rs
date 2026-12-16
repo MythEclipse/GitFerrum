@@ -2,7 +2,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-use app::models::{Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility};
+use app::models::{AuditLog, Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility};
 
 async fn organization(owner: &User, slug: &str, name: &str) -> laravel::Result<Organization> {
     let organization = create!(Organization {
@@ -203,6 +203,91 @@ async fn organization_members_need_a_grant_but_second_owners_administer(app: App
         .assert_redirect_back_with_errors(&["username"]);
 
     let _ = Visibility::Private;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn personal_repositories_transfer_to_an_owned_organization(app: Application) -> laravel::Result<()> {
+    let alice = User::factory().create().await?;
+    let bob = User::factory().create().await?;
+    let organization = organization(&alice, "acme", "Acme").await?;
+
+    app.post("/repositories")
+        .acting_as(&alice)
+        .form([("name", "lib"), ("description", ""), ("visibility", "public")])
+        .await
+        .assert_redirect();
+    app.post("/repositories")
+        .acting_as(&bob)
+        .form([("name", "mine"), ("description", ""), ("visibility", "public")])
+        .await
+        .assert_redirect();
+    app.post("/organizations/acme/repositories")
+        .acting_as(&alice)
+        .json(json!({ "name": "taken", "description": "", "visibility": "public" }))
+        .await
+        .assert_redirect();
+    app.post("/repositories")
+        .acting_as(&alice)
+        .form([("name", "taken"), ("description", ""), ("visibility", "public")])
+        .await
+        .assert_redirect();
+
+    // The request names exactly one target.
+    app.post(format!("/{}/lib/transfer", alice.username))
+        .acting_as(&alice)
+        .json(json!({}))
+        .await
+        .assert_status(422);
+    app.post(format!("/{}/lib/transfer", alice.username))
+        .acting_as(&alice)
+        .json(json!({ "username": bob.username.clone(), "organization": "acme" }))
+        .await
+        .assert_status(422);
+    app.post(format!("/{}/lib/transfer", alice.username))
+        .acting_as(&alice)
+        .json(json!({ "organization": "no-such-org" }))
+        .await
+        .assert_status(422);
+
+    // Transferring into an organization needs ownership of that organization.
+    app.post(format!("/{}/mine/transfer", bob.username))
+        .acting_as(&bob)
+        .json(json!({ "organization": "acme" }))
+        .await
+        .assert_forbidden();
+    // A name already used inside the organization is refused.
+    app.post(format!("/{}/taken/transfer", alice.username))
+        .acting_as(&alice)
+        .json(json!({ "organization": "acme" }))
+        .await
+        .assert_status(422);
+
+    app.post(format!("/{}/lib/transfer", alice.username))
+        .acting_as(&alice)
+        .json(json!({ "organization": "acme" }))
+        .await
+        .assert_redirect();
+    let lib = Repository::first_where(Repository::organization_id.eq(organization.id) & Repository::name.eq("lib"))
+        .await?
+        .expect("the transferred repository belongs to the organization");
+    assert_eq!(lib.owner_id, alice.id, "the storage namespace stays with the creator");
+    app.get("/acme/lib").acting_as(&alice).await.assert_inertia();
+    app.get(format!("/{}/lib", alice.username)).await.assert_not_found();
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::action.eq("repository.transferred"))
+            .exists()
+            .await?
+    );
+
+    // Organization repositories cannot be moved to a user through this endpoint.
+    app.post("/acme/lib/transfer")
+        .acting_as(&alice)
+        .json(json!({ "username": bob.username.clone() }))
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

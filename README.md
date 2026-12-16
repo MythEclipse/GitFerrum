@@ -58,6 +58,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   them, the tag must exist and can only have one release; the Releases tab lists them with
   badges and links to the tag tree. Release asset attachments and downloads are not implemented
   yet.
+- **Webhooks** (repository settings → Webhooks): admin-managed endpoints that receive a JSON
+  POST for chosen events — `push`, issue opened/commented/closed, pull request opened/commented/
+  closed/reviewed/merged, release published. Headers carry the event, a delivery id and, when
+  a secret is set, `X-GitFerrum-Signature-256` (HMAC-SHA256 of the body). Every attempt is
+  recorded with status and body excerpt (or the connection error) and the page lists the last
+  five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
+  implemented yet; deliveries run inline with a 5 second timeout.
 - **Notifications**: issues, comments, closes, pull requests, reviews, merges and closes notify
   the repository owner, the author, everyone who commented and the repository's watchers,
   minus the person who did it.

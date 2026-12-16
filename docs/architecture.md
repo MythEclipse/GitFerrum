@@ -48,6 +48,7 @@ src/
 │   │   ├── branch_protections.rs    Protected branches settings (admin only)
 │   │   ├── notifications.rs  Notification inbox, mark read / mark all
 │   │   ├── social.rs         Stars, watches, follows
+│   │   ├── webhooks.rs       Webhook settings and recent deliveries (admin only)
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
@@ -58,7 +59,8 @@ src/
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
 │                             Label, Milestone, PullRequest, PullRequestComment,
 │                             PullRequestReview, BranchProtection, Notification,
-│                             RepositoryStar, RepositoryWatch, Follow, Release
+│                             RepositoryStar, RepositoryWatch, Follow, Release,
+│                             Webhook, WebhookDelivery
 │                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
@@ -73,6 +75,7 @@ src/
 │   │   └── receive_pack.rs   Advertisement, pack indexing, ref updates, report
 │   └── error.rs              GitError -> HTTP error conversion
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
+├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
 ├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)

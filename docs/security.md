@@ -51,6 +51,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
   and link/image targets with a scheme other than `http(s)`, `mailto`, or relative paths are
   replaced with `#`.
 
+## Webhooks
+
+- Webhook URLs must be `http://` or `https://` with no whitespace; only administrators manage
+  them.
+- When a secret is configured the request carries `X-GitFerrum-Signature-256: sha256=<hex>`,
+  the HMAC-SHA256 of the exact body bytes; receivers should verify it before acting.
+- Deliveries run inline with a 5 second timeout; request/response content is recorded in
+  `webhook_deliveries` (response bodies are stored truncated to 2,000 bytes).
+
 ## Transport and limits
 
 - Git request bodies are capped at 256 MB and timed out after 300 s; gzip bodies are decoded

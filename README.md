@@ -112,6 +112,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Activity feeds**: the dashboard ends with "Recent activity" across every repository the
+  signed-in user can see, and each profile page (`/users/{username}`) has an "Activity" list
+  of that user's actions. Events come from existing tables: repository created, issue opened,
+  pull request opened, pull request merged, release published (drafts excluded) and discussion
+  started, newest first, capped at 20 per page. Private repositories appear only for viewers
+  who can see them (owners, collaborators, or the owner on their own profile). Comment, review
+  and reply events, reactions and organization dashboards are not part of the feed yet.
 - **Discussions**: each repository has a Discussions tab (`/{owner}/{repo}/discussions`).
   Threads live in `discussions` (numbered from #1 per repository, unique per repository) with
   replies in `discussion_replies`; any signed-in reader of a repository can start a thread and

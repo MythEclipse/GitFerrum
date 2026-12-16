@@ -79,6 +79,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Activity feeds
+
+- Both feeds first compute the set of repositories the viewer may see: every public repository
+  plus the ones they own or collaborate on. Events are then read only from that set, so a
+  private repository's activity can never appear on another user's dashboard or profile.
+- A profile feed shows the profile owner's public actions; the repository list still follows
+  the viewer's access (the owner sees their private repositories there, guests don't).
+- Draft releases are excluded from feeds.
+
 ## Discussions
 
 - Read access follows repository visibility (`Access::load`): private discussions 404 for

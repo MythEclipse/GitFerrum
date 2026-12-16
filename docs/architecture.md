@@ -88,6 +88,7 @@ src/
 │   └── error.rs              GitError -> HTTP error conversion
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
+├── activity.rs               Activity feeds for the dashboard and profiles
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands

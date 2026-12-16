@@ -99,7 +99,10 @@ async fn organization_repositories_live_on_the_organization_path(app: Applicatio
     app.get("/acme/platform").acting_as(&bob).await.assert_not_found();
     app.get("/acme/platform").acting_as(&carol).await.assert_not_found();
     app.get("/acme/platform/edit").acting_as(&bob).await.assert_not_found();
-    app.get("/acme/open").await.assert_inertia().equals("owner.username", "acme");
+    app.get("/acme/open")
+        .await
+        .assert_inertia()
+        .equals("owner.username", "acme");
 
     // The organization page lists the repositories the viewer may see.
     app.get("/organizations/acme")
@@ -135,7 +138,11 @@ async fn organization_repositories_live_on_the_organization_path(app: Applicatio
         .json(json!({}))
         .await
         .assert_status(422);
-    assert!(Organization::first_where(Organization::slug.eq("acme")).await?.is_some());
+    assert!(
+        Organization::first_where(Organization::slug.eq("acme"))
+            .await?
+            .is_some()
+    );
 
     Ok(())
 }

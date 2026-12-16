@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::console::{Console, command};
 
-use crate::git::{backup, blocking, engine, lfs as lfs_store, maintenance, storage};
+use crate::git::{backup, blocking, engine, gc, lfs as lfs_store, maintenance, storage};
 use crate::models::{LfsObject, Repository};
 
 /// Check that every reference resolves and every reachable object reads and parses cleanly.
@@ -205,6 +205,64 @@ async fn lfs_prune(
         console.success(format!(
             "#{} {}: removed {count} unreferenced object(s) ({bytes} bytes)",
             id, row.name
+        ));
+    }
+
+    Ok(())
+}
+
+/// Delete loose Git objects that no reference reaches (pruning unreachable loose objects; packs
+/// are left untouched). `--dry-run` only lists them.
+#[command("repo:prune")]
+async fn repo_prune(
+    /// Prune only this repository id.
+    #[arg(long)]
+    repository: Option<u64>,
+    /// List unreachable loose objects without deleting anything.
+    #[arg(long)]
+    dry_run: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let mut query = Repository::query();
+    if let Some(id) = repository {
+        query = query.filter(Repository::id.eq(id));
+    }
+    let rows = query.order_by(Repository::id).get().await?;
+    let root = storage::root();
+    for row in rows {
+        let (owner_id, id) = (row.owner_id, row.id);
+        let root_clone = root.clone();
+        let report = blocking(move || {
+            let repo = engine::open(&root_clone, owner_id, id)?;
+            gc::prune_loose(&repo, dry_run)
+        })
+        .await?;
+        if report.removed.is_empty() {
+            console.info(format!(
+                "#{} {}: no unreachable loose objects ({} reachable, {} loose scanned)",
+                id, row.name, report.reachable, report.scanned
+            ));
+            continue;
+        }
+        if dry_run {
+            for oid in &report.removed {
+                console.line(format!("would remove {} from #{} {}", oid, id, row.name));
+            }
+            console.info(format!(
+                "#{} {}: {} unreachable loose object(s) would be removed ({} bytes)",
+                id,
+                row.name,
+                report.removed.len(),
+                report.bytes
+            ));
+            continue;
+        }
+        console.success(format!(
+            "#{} {}: removed {} unreachable loose object(s) ({} bytes)",
+            id,
+            row.name,
+            report.removed.len(),
+            report.bytes
         ));
     }
 

@@ -193,3 +193,43 @@ async fn backups_copy_verify_and_restore_git_and_lfs_data(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn repo_prune_removes_only_unreachable_loose_objects(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = bare_repository(&owner, "forge").await?;
+    let (commit_id, blob_id) = commit(&repository, "Initial")?;
+    let repo = engine::open(&storage::root(), repository.owner_id, repository.id)?;
+    let orphan = repo.write_blob(b"nobody points at this\n")?.detach();
+    let objects = repo.path().join("objects");
+    let loose_path = |id: &ObjectId| {
+        let hex = id.to_string();
+        objects.join(&hex[..2]).join(&hex[2..])
+    };
+    assert!(loose_path(&orphan).is_file());
+
+    let dry_run = format!("repo:prune --repository {} --dry-run", repository.id);
+    app.command(&dry_run)
+        .await
+        .assert_successful()
+        .assert_output_contains("would remove")
+        .assert_output_contains(orphan.to_string().as_str());
+    assert!(loose_path(&orphan).is_file(), "a dry run deletes nothing");
+
+    let prune = format!("repo:prune --repository {}", repository.id);
+    app.command(&prune)
+        .await
+        .assert_successful()
+        .assert_error_output_contains("removed 1 unreachable loose object(s)");
+    assert!(!loose_path(&orphan).exists());
+    assert!(loose_path(&blob_id).is_file());
+    assert!(loose_path(&commit_id).is_file());
+    assert!(repo.find_object(commit_id).is_ok());
+
+    app.command(&prune)
+        .await
+        .assert_successful()
+        .assert_error_output_contains("no unreachable loose objects");
+
+    Ok(())
+}

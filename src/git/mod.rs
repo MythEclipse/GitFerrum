@@ -2,6 +2,7 @@ pub mod backup;
 pub mod browse;
 pub mod engine;
 pub mod error;
+pub mod gc;
 pub mod lfs;
 pub mod maintenance;
 pub mod merge;

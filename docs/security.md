@@ -68,9 +68,21 @@ Git routes are outside that group on purpose (git clients have no session or tok
   (framework defaults).
 - Set `APP_DEBUG=false` in production.
 
+## Administration and audit
+
+- `/admin*` routes check `users.is_admin` on the server; every other signed-in user gets 403
+  and guests are sent to login.
+- Admins can suspend accounts (suspended users fail login with "This account has been
+  suspended."), promote/demote admins, and delete any repository with its Git storage. An admin
+  can't suspend or demote themselves, so the site can't lock itself out through the UI.
+- `audit_logs` records actor, action key and summary for user suspend/unsuspend/promote/demote,
+  repository delete/rename/transfer, and branch-protection and webhook changes. The actor is
+  nulled (row kept) when the account is deleted.
+
 ## Known gaps
 
-- No audit log table yet.
+- Admin actions outside audit_logs coverage (token creation, collaborator changes) are not
+  audited yet.
 - No rate limiting on Git HTTP or API endpoints.
 - No email verification, password reset, 2FA, or OAuth.
 - Repository storage is local disk only; choose a filesystem with appropriate permissions and

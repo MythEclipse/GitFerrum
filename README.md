@@ -51,6 +51,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   non-admins on admin-only branches; pushes to matching branches refuse deletions (unless
   allowed) and non-admin pushes, in both cases reported as a rejected ref in the Git status.
   Force-pushes are always refused on branches.
+- **Administration** (admin accounts only; others get 403): `/admin` dashboard with user,
+  suspended-user, repository, issue and pull-request counts and recent audit activity;
+  `/admin/users` to suspend/unsuspend users and promote/demote admins (never your own account);
+  `/admin/repositories` to list all repositories and delete one with its Git storage; and
+  `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
+  demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
+  changes. The Admin link appears in the header for admins.
 - **Repository lifecycle**: rename (admins; storage is keyed by ids so nothing moves), fork into
   your account (copies the bare repository on disk and records the source; shown as "forked
   from" on the overview), transfer ownership (owner only; the bare directory moves to the new

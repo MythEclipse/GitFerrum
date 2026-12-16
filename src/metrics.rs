@@ -12,6 +12,9 @@ pub struct Metrics {
     http_5xx: AtomicU64,
     http_other: AtomicU64,
     http_duration_micros: AtomicU64,
+    histogram_buckets: [AtomicU64; BUCKET_COUNT],
+    histogram_count: AtomicU64,
+    histogram_sum_micros: AtomicU64,
     git_upload_pack: AtomicU64,
     git_receive_pack: AtomicU64,
     lfs_uploads: AtomicU64,
@@ -20,6 +23,15 @@ pub struct Metrics {
     webhook_failures: AtomicU64,
     started_unix: u64,
 }
+
+/// Upper bounds of the request latency histogram buckets in seconds; the last bucket is +Inf.
+pub const BUCKETS: [f64; 11] = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0];
+/// Number of buckets including the +Inf one.
+pub const BUCKET_COUNT: usize = BUCKETS.len() + 1;
+/// The `le` labels rendered for the buckets, ending with `+Inf`.
+pub const BUCKET_LABELS: [&str; BUCKET_COUNT] = [
+    "0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "5", "10", "+Inf",
+];
 
 static METRICS: OnceLock<Metrics> = OnceLock::new();
 
@@ -33,6 +45,9 @@ pub fn get() -> &'static Metrics {
         http_5xx: AtomicU64::new(0),
         http_other: AtomicU64::new(0),
         http_duration_micros: AtomicU64::new(0),
+        histogram_buckets: std::array::from_fn(|_| AtomicU64::new(0)),
+        histogram_count: AtomicU64::new(0),
+        histogram_sum_micros: AtomicU64::new(0),
         git_upload_pack: AtomicU64::new(0),
         git_receive_pack: AtomicU64::new(0),
         lfs_uploads: AtomicU64::new(0),
@@ -59,6 +74,20 @@ impl Metrics {
             _ => &self.http_other,
         };
         bucket.fetch_add(1, Ordering::Relaxed);
+
+        // Cumulative histogram: every bucket whose upper bound covers this request counts it,
+        // and the +Inf bucket always does.
+        self.histogram_count.fetch_add(1, Ordering::Relaxed);
+        self.histogram_sum_micros
+            .fetch_add(elapsed.as_micros() as u64, Ordering::Relaxed);
+        let seconds = elapsed.as_secs_f64();
+        let first = BUCKETS
+            .iter()
+            .position(|bound| seconds <= *bound)
+            .unwrap_or(BUCKETS.len());
+        for bucket in &self.histogram_buckets[first..] {
+            bucket.fetch_add(1, Ordering::Relaxed);
+        }
     }
 
     pub fn inc_upload_pack(&self) {
@@ -83,6 +112,10 @@ impl Metrics {
 
     pub fn http_requests(&self) -> u64 {
         self.http_requests.load(Ordering::Relaxed)
+    }
+
+    pub fn http_latency_count(&self) -> u64 {
+        self.histogram_count.load(Ordering::Relaxed)
     }
 
     pub fn upload_packs(&self) -> u64 {
@@ -131,6 +164,22 @@ pub fn render() -> String {
     out.push_str(&format!(
         "gitferrum_http_request_duration_seconds_sum {}\n",
         m.http_duration_micros.load(Ordering::Relaxed) as f64 / 1_000_000.0
+    ));
+    out.push_str("# HELP gitferrum_http_request_latency_seconds HTTP request latency histogram in seconds.\n");
+    out.push_str("# TYPE gitferrum_http_request_latency_seconds histogram\n");
+    for (index, label) in BUCKET_LABELS.iter().enumerate() {
+        out.push_str(&format!(
+            "gitferrum_http_request_latency_seconds_bucket{{le=\"{label}\"}} {}\n",
+            m.histogram_buckets[index].load(Ordering::Relaxed)
+        ));
+    }
+    out.push_str(&format!(
+        "gitferrum_http_request_latency_seconds_sum {:.6}\n",
+        m.histogram_sum_micros.load(Ordering::Relaxed) as f64 / 1_000_000.0
+    ));
+    out.push_str(&format!(
+        "gitferrum_http_request_latency_seconds_count {}\n",
+        m.histogram_count.load(Ordering::Relaxed)
     ));
     counter(
         &mut out,

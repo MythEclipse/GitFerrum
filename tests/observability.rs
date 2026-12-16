@@ -90,6 +90,17 @@ async fn metrics_endpoint_reports_prometheus_text_and_counts_requests(app: Appli
     let after = metrics::render();
     assert!(metric_value(&after, "gitferrum_http_responses_total{status=\"4xx\"}") >= 1);
     assert!(metric_value(&after, "gitferrum_http_responses_total{status=\"2xx\"}") >= 1);
+    // The latency histogram covers every request and is cumulative up to +Inf.
+    assert!(after.contains("# TYPE gitferrum_http_request_latency_seconds histogram"));
+    let count = metric_value(&after, "gitferrum_http_request_latency_seconds_count ");
+    assert_eq!(count, metrics::get().http_latency_count());
+    assert_eq!(
+        metric_value(&after, "gitferrum_http_request_latency_seconds_bucket{le=\"+Inf\"} "),
+        count
+    );
+    let first_bucket = metric_value(&after, "gitferrum_http_request_latency_seconds_bucket{le=\"0.005\"} ");
+    let five_seconds = metric_value(&after, "gitferrum_http_request_latency_seconds_bucket{le=\"5\"} ");
+    assert!(first_bucket <= five_seconds && five_seconds <= count);
 
     Ok(())
 }

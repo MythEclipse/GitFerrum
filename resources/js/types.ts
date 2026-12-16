@@ -202,6 +202,16 @@ export interface IssueRow {
     updated_at: string;
 }
 
+export interface InlineCommentView {
+    id: number;
+    path: string;
+    line: number;
+    author: Profile;
+    body_html: string;
+    created_at: string;
+    can_delete: boolean;
+}
+
 export interface ReactionChip {
     reaction: string;
     count: number;

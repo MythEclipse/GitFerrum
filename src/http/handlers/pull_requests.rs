@@ -18,8 +18,8 @@ use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::http::handlers::timeline::{TimelineEntry, sorted};
 use crate::models::{
-    BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestReview, PullRequestReviewer,
-    PullRequestState, Repository, ReviewState, User,
+    BranchProtection, NotificationKind, PullRequest, PullRequestComment, PullRequestInlineComment, PullRequestReview,
+    PullRequestReviewer, PullRequestState, Repository, ReviewState, User,
 };
 use crate::notifications;
 use crate::reactions::ReactionChip;
@@ -77,6 +77,17 @@ pub struct ReviewView {
     pub dismissed_by: Option<Profile>,
     pub dismissed_at: Option<Timestamp>,
     pub can_dismiss: bool,
+}
+
+#[derive(Serialize)]
+pub struct InlineCommentView {
+    pub id: u64,
+    pub path: String,
+    pub line: i64,
+    pub author: Profile,
+    pub body_html: String,
+    pub created_at: Timestamp,
+    pub can_delete: bool,
 }
 
 #[derive(Serialize)]
@@ -329,6 +340,13 @@ pub async fn show(
         .order_by(PullRequestReview::id)
         .get()
         .await?;
+    let inline_rows = PullRequestInlineComment::query()
+        .filter(PullRequestInlineComment::pull_request_id.eq(pull.id))
+        .with(PullRequestInlineComment::user)
+        .order_by(PullRequestInlineComment::created_at)
+        .order_by(PullRequestInlineComment::id)
+        .get()
+        .await?;
 
     let mut sources: Vec<&str> = Vec::new();
     if let Some(body) = pull.body.as_deref() {
@@ -342,11 +360,29 @@ pub async fn show(
             sources.push(body);
         }
     }
+    for comment in &inline_rows {
+        sources.push(&comment.body);
+    }
     let references = References::build(&view.owner, &view.repository, &sources).await?;
 
     let comment_ids: Vec<u64> = comment_rows.iter().map(|comment| comment.id).collect();
     let comment_chips = crate::reactions::chips("pull_request_comment", &comment_ids, view.user.as_ref()).await?;
     let pull_chips = crate::reactions::chips("pull_request", &[pull.id], view.user.as_ref()).await?;
+    let inline_comments: Vec<InlineCommentView> = inline_rows
+        .iter()
+        .map(|comment| InlineCommentView {
+            id: comment.id,
+            path: comment.path.clone(),
+            line: comment.line,
+            author: Profile::from(comment.user.try_loaded().expect("inline comments load their user")),
+            body_html: references.render(&comment.body),
+            created_at: comment.created_at,
+            can_delete: view
+                .user
+                .as_ref()
+                .is_some_and(|user| comment.can_delete(user, view.can_write())),
+        })
+        .collect();
     let comments: Vec<CommentView> = comment_rows
         .iter()
         .map(|comment| {
@@ -533,6 +569,7 @@ pub async fn show(
             pull_request => pull_view,
             comments,
             reviews,
+            inline_comments,
             timeline,
             reviewers,
             can_request_reviewers,
@@ -904,11 +941,11 @@ async fn branch_names(view: &Access) -> laravel::Result<Vec<String>> {
     Ok(names)
 }
 
-struct GitSummary {
-    changes: Vec<FileChange>,
-    commits: Vec<CommitInfo>,
-    mergeability: Option<Mergeability>,
-    branch_missing: bool,
+pub(super) struct GitSummary {
+    pub(super) changes: Vec<FileChange>,
+    pub(super) commits: Vec<CommitInfo>,
+    pub(super) mergeability: Option<Mergeability>,
+    pub(super) branch_missing: bool,
 }
 
 /// The commits a merged pull request added, read back from its merge commit: everything reachable
@@ -937,7 +974,7 @@ async fn merged_commits(view: &Access, pull: &PullRequest) -> laravel::Result<Ve
     .map_err(Into::into)
 }
 
-async fn git_summary(view: &Access, source: &str, target: &str) -> laravel::Result<GitSummary> {
+pub(super) async fn git_summary(view: &Access, source: &str, target: &str) -> laravel::Result<GitSummary> {
     let owner_id = view.repository.owner_id;
     let repository_id = view.repository.id;
     let source = source.to_owned();

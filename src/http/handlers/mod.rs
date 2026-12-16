@@ -18,6 +18,7 @@ pub mod notifications;
 pub mod personal_access_tokens;
 pub mod profiles;
 pub mod pull_request_comments;
+pub mod pull_request_inline_comments;
 pub mod pull_request_reviewers;
 pub mod pull_request_reviews;
 pub mod pull_requests;

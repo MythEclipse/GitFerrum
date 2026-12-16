@@ -19,6 +19,7 @@ import {
     PullRequestView,
     Repository,
     ReviewView,
+    InlineCommentView,
     ReviewerRow,
     SharedProps,
     TimelineEntry,
@@ -33,6 +34,7 @@ interface Props extends SharedProps {
     comments: CommentView[];
     reviews: ReviewView[];
     timeline: TimelineEntry[];
+    inline_comments: InlineCommentView[];
     reviewers: ReviewerRow[];
     can_request_reviewers: boolean;
     can_review: boolean;
@@ -62,6 +64,7 @@ export default function PullRequestShow({
     comments,
     reviews,
     timeline,
+    inline_comments,
     reviewers,
     can_request_reviewers,
     can_review,
@@ -346,7 +349,13 @@ export default function PullRequestShow({
                         <h2 className="mb-2 text-sm font-medium">
                             {changes.length} changed file{changes.length === 1 ? '' : 's'}
                         </h2>
-                        <DiffView changes={changes} />
+                        <DiffView
+                            changes={changes}
+                            comments={inline_comments}
+                            base={base}
+                            pullNumber={pull.number}
+                            signedIn={!!auth.user}
+                        />
                     </section>
 
                     <Timeline entries={timeline} />

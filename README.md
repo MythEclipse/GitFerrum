@@ -4,7 +4,7 @@ Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) 
 Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same server, with
 [gitoxide](https://github.com/GitoxideLabs/gitoxide) (`gix`) as the Git engine.
 
-## What works today (Phases 0–3, plus the issues slice of Phase 4)
+## What works today (Phases 0–3, plus the issues and pull request slices of Phase 4)
 
 - **Accounts**: register, log in/out, profile settings, password change, suspended accounts
   refused. Usernames are lowercase ASCII and reserved names are blocked.
@@ -34,6 +34,14 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   by state / label / assignee with pagination. Anyone signed in can open an issue; the author
   or a writer edits and closes it; admins delete it; archived repositories are read-only.
   Issue and comment bodies render Markdown with raw HTML dropped.
+- **Pull requests** (second slice of Phase 4): open a request to merge one branch into
+  another (one open request per branch pair), see the commits it adds, a three-way diff
+  (merge-base..source) and a mergeability verdict (fast-forward, mergeable, conflicting with
+  the conflicting paths, up to date, unrelated histories). Discussion comments, edit, close,
+  reopen, admin delete. Merge runs under the repository lock: fast-forward, a two-parent merge
+  commit, or a squash commit; the target ref is updated with a compare-and-swap so a concurrent
+  push fails the merge. Inline code comments, review approvals and branch protection are not
+  implemented yet.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).
@@ -47,8 +55,8 @@ tree/file view, commit list and diff).
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't).
-- Organizations/teams, pull requests, code review, notifications, issue templates, mentions
-  and cross-references, reactions.
+- Organizations/teams, inline review comments and approvals, branch protection, required
+  status checks, notifications, issue templates, mentions and cross-references, reactions.
 - Git LFS, mirroring, forks/transfers/rename, backup/restore, garbage collection, integrity
   checks, repository size reporting.
 - Webhooks, releases, package registries, CI/CD, admin console, audit logs.

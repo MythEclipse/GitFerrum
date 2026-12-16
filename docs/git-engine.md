@@ -89,6 +89,26 @@ looks the repository up by `owner` username and repository name.
 - **Request limits**: 256 MB body limit, 300 s timeout, `Content-Encoding: gzip` supported.
 - **Pushed timestamp**: `repositories.pushed_at` is updated when at least one ref changed.
 
+## Merging pull requests
+
+`src/git/merge.rs` merges a pull request's source branch into its target branch with gix:
+
+- **Mergeability** (`mergeability`): fast-forward when the target is an ancestor of the source,
+  up to date when the source is already contained, unrelated when there is no merge base, and
+  otherwise a three-way tree merge (`merge_commits`) reported as `mergeable` or `conflicting`
+  with the conflicting paths.
+- **Merge** (`merge`): re-reads both heads under the repository lock, fast-forwards the target
+  when it is an ancestor (merge strategy only), otherwise builds the merged tree (or takes the
+  source tree for a fast-forward squash) and writes a new commit — two parents for a merge
+  commit, one for a squash — then moves the target ref with a `MustExistAndMatch` check so a
+  concurrent push makes the merge fail instead of overwriting it. Conflicts are returned as
+  `GitError::Conflict(paths)` (HTTP 409 / a validation error in the UI).
+- The commit is authored and committed as the user performing the merge.
+
+`tests/pull_requests.rs` covers fast-forward, merge-commit and squash results (parents, tree
+contents, PR state) plus conflict detection against real gix repositories; the squash and
+fast-forward paths were also run against a live server and checked with `git clone`/`git log`.
+
 ## Known protocol limits
 
 - Upload-pack speaks protocol v2 only.

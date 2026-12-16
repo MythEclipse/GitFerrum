@@ -42,18 +42,23 @@ src/
 │   │   ├── issue_comments.rs
 │   │   ├── labels.rs         Label CRUD
 │   │   ├── milestones.rs     Milestone CRUD
+│   │   ├── pull_requests.rs  Pull request list/show/create/edit/state/merge
+│   │   ├── pull_request_comments.rs
+│   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
 │   └── middleware/
 │       └── handle_inertia_requests.rs   Shared props: name, status flash, auth user
 ├── models/                   User, Repository, RepositoryCollaborator,
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
-│                             Label, Milestone (+ factories, policies)
+│                             Label, Milestone, PullRequest, PullRequestComment
+│                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
 │   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD
 │   ├── browse.rs             Commits, trees, blobs, diffs (Myers), blame, history
 │   ├── summary.rs            Repository overview payload
+│   ├── merge.rs              Mergeability, merge commits, squash, commits-between
 │   ├── transport/
 │   │   ├── pktline.rs        pkt-line framing
 │   │   ├── pack.rs           Reachability, object selection, pack building

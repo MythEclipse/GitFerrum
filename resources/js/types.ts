@@ -560,7 +560,8 @@ export interface NotificationRow {
         | 'pull_request_merged'
         | 'pull_request_closed'
         | 'mention'
-        | 'review_requested';
+        | 'review_requested'
+        | 'release_published';
     actor: Profile;
     subject: string;
     url: string;

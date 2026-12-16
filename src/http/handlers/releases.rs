@@ -9,7 +9,8 @@ use serde::Serialize;
 use crate::git::{blocking, engine, storage};
 use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{Release, Repository, User};
+use crate::models::{NotificationKind, Release, Repository, User};
+use crate::notifications;
 use crate::support::markdown;
 use crate::webhooks;
 
@@ -145,6 +146,7 @@ pub async fn store(
             }),
         )
         .await?;
+        announce(&view, &release).await?;
     }
 
     Ok(redirect!(
@@ -280,6 +282,7 @@ pub async fn update(
             }),
         )
         .await?;
+        announce(&view, &row).await?;
     }
 
     Ok(redirect!(show, view.owner.username(), &view.repository.name, row.id))
@@ -297,6 +300,23 @@ pub async fn destroy(
     release.delete().await?;
 
     Ok(redirect!(index, view.owner.username(), &view.repository.name))
+}
+
+/// Notifies the repository's watchers (and owners) that `release` was published.
+async fn announce(view: &Access, release: &Release) -> laravel::Result<()> {
+    let url = notifications::path(&view.owner, &view.repository, "releases", release.id as i64);
+    let recipients = notifications::owners(&view.owner).await?;
+    notifications::send(
+        &view.repository,
+        view.signed_in(),
+        recipients,
+        NotificationKind::ReleasePublished,
+        &release.name,
+        &url,
+    )
+    .await?;
+
+    Ok(())
 }
 
 fn ensure_can_write(view: &Access) -> laravel::Result<()> {

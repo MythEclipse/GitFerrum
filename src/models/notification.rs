@@ -20,6 +20,7 @@ pub enum NotificationKind {
     PullRequestClosed,
     Mention,
     ReviewRequested,
+    ReleasePublished,
 }
 
 /// One event for one user. `url` is the repository-relative page to open from the list;

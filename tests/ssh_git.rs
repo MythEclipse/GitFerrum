@@ -4,6 +4,7 @@ use std::time::Duration;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use russh::keys::{Algorithm, PrivateKey, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
+use sha1::{Digest, Sha1};
 
 use app::git::{engine, storage};
 use app::models::{Repository, RepositoryDeployKey, SshKey, User, Visibility};
@@ -33,6 +34,12 @@ fn signature() -> gix::actor::Signature {
             offset: 0,
         },
     }
+}
+
+async fn repository_for(owner: &User, name: &str) -> laravel::Result<Repository> {
+    Repository::first_where(Repository::owner_id.eq(owner.id) & Repository::name.eq(name))
+        .await?
+        .ok_or_else(|| laravel::Error::from(std::io::Error::other("repository missing")))
 }
 
 async fn bare_repository_with_commit(owner: &User, name: &str) -> laravel::Result<(Repository, gix::ObjectId)> {
@@ -193,6 +200,80 @@ async fn ssh_upload_pack_clones_for_registered_user_keys_and_deploy_keys(_app: A
     assert!(response.contains("PACK"), "response carries a packfile: {response:?}");
     assert_eq!(exit_code, Some(0));
 
+    // The same account key pushes over SSH: create refs/heads/feature at the existing commit
+    // with an empty pack (no new objects needed).
+    let mut push_channel = session
+        .channel_open_session()
+        .await
+        .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
+    push_channel
+        .exec(true, format!("git-receive-pack '{}/ssh-repo.git'", owner.username))
+        .await
+        .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
+    let mut push_advertisement = Vec::new();
+    loop {
+        let message = tokio::time::timeout(Duration::from_secs(5), push_channel.wait())
+            .await
+            .map_err(|_| laravel::Error::from(std::io::Error::other("timed out waiting for receive advertisement")))?;
+        match message {
+            Some(russh::ChannelMsg::Data { data }) => {
+                push_advertisement.extend_from_slice(&data);
+                if push_advertisement.windows(4).any(|window| window == b"0000") {
+                    break;
+                }
+            }
+            Some(russh::ChannelMsg::Success) => continue,
+            _ => break,
+        }
+    }
+    let push_advertisement = String::from_utf8_lossy(&push_advertisement).to_string();
+    assert!(
+        push_advertisement.contains("report-status"),
+        "advertisement: {push_advertisement:?}"
+    );
+    let mut request = Vec::new();
+    request.extend(pkt(&format!(
+        "{} {commit} refs/heads/feature\0report-status side-band-64k delete-refs\n",
+        "0".repeat(40)
+    )));
+    request.extend_from_slice(b"0000");
+    let mut empty_pack = b"PACK".to_vec();
+    empty_pack.extend_from_slice(&2u32.to_be_bytes());
+    empty_pack.extend_from_slice(&0u32.to_be_bytes());
+    let trailer: [u8; 20] = Sha1::digest(&empty_pack).into();
+    empty_pack.extend_from_slice(&trailer);
+    request.extend_from_slice(&empty_pack);
+    push_channel
+        .data_bytes(request)
+        .await
+        .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
+    let mut push_response = Vec::new();
+    let mut push_exit = None;
+    loop {
+        let message = tokio::time::timeout(Duration::from_secs(5), push_channel.wait())
+            .await
+            .map_err(|_| laravel::Error::from(std::io::Error::other("timed out waiting for the push report")))?;
+        match message {
+            Some(russh::ChannelMsg::Data { data }) => push_response.extend_from_slice(&data),
+            Some(russh::ChannelMsg::ExitStatus { exit_status }) => push_exit = Some(exit_status),
+            Some(russh::ChannelMsg::Close) | None => break,
+            _ => {}
+        }
+    }
+    let push_response = String::from_utf8_lossy(&push_response).to_string();
+    assert!(push_response.contains("unpack ok"), "report: {push_response:?}");
+    assert!(
+        push_response.contains("refs/heads/feature"),
+        "report: {push_response:?}"
+    );
+    assert_eq!(push_exit, Some(0));
+    let pushed = engine::open(&storage::root(), owner.id, repository_for(&owner, "ssh-repo").await?.id)?;
+    assert_eq!(
+        pushed.find_reference("refs/heads/feature")?.id().detach(),
+        commit,
+        "the pushed ref exists"
+    );
+
     // A deploy key authenticates and may fetch only its repository.
     let other = bare_repository_with_commit(&owner, "other-repo").await?;
     let deploy_key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519)
@@ -245,6 +326,29 @@ async fn ssh_upload_pack_clones_for_registered_user_keys_and_deploy_keys(_app: A
         failed,
         "the deploy key must not fetch a repository it is not attached to"
     );
+
+    // Read-only deploy keys cannot push.
+    let mut push_channel = deploy_session
+        .channel_open_session()
+        .await
+        .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
+    push_channel
+        .exec(true, format!("git-receive-pack '{}/ssh-repo.git'", owner.username))
+        .await
+        .map_err(|error| laravel::Error::from(std::io::Error::other(error.to_string())))?;
+    let mut refused = false;
+    loop {
+        match tokio::time::timeout(Duration::from_secs(2), push_channel.wait()).await {
+            Ok(Some(russh::ChannelMsg::Failure)) => {
+                refused = true;
+                break;
+            }
+            Ok(Some(russh::ChannelMsg::Data { .. })) => {}
+            Ok(Some(russh::ChannelMsg::Close)) | Ok(None) => break,
+            _ => break,
+        }
+    }
+    assert!(refused, "a read-only deploy key must not start a push");
 
     Ok(())
 }

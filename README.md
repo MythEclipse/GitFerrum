@@ -18,19 +18,24 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   a web middleware, the old profile is 404, and the old email can no longer log in.
 - **Personal access tokens**: create, list, revoke; shown once, stored as SHA-256. Used as the
   password for Git over HTTP and as Bearer tokens for the API.
-- **SSH Git transport (clone/fetch)**: `ssh:serve [--bind 127.0.0.1:2222] [--host-key storage/ssh_host_ed25519_key]`
+- **SSH Git transport (clone/fetch/push)**: `ssh:serve [--bind 127.0.0.1:2222] [--host-key storage/ssh_host_ed25519_key]`
   runs a russh server: `ssh://git@host:2222/{owner}/{repo}.git`. Public-key authentication matches
   the SHA-256 fingerprint against registered account SSH keys (`last_used_at` is updated) or a
-  repository deploy key; the exec request only accepts `git-upload-pack '<owner>/<repo>.git'`
-  (quoted or bare, `.git` optional), checks read access for account keys or repo attachment for
-  deploy keys, answers the v0/v1 advertisement without the HTTP service line, serves the
-  want/have negotiation (ACK/NAK per have batch, side-band-64k pack on done) through the same
-  pack code as HTTP, and exits 0. `git-receive-pack` (push), shell requests and other commands are
-  refused with a channel failure. Requires an OpenSSH host key (`ssh-keygen -t ed25519 -f
+  repository deploy key. The exec request accepts only `git-upload-pack '<owner>/<repo>.git'` and
+  `git-receive-pack '<owner>/<repo>.git'` (quoted or bare, `.git` optional); account keys get the
+  same read/write checks as HTTP, deploy keys reach their attached repository and only push when
+  the deploy key allows writes. Upload-pack serves the v0/v1 advertisement without the HTTP
+  service line and the want/have negotiation (ACK/NAK per batch, side-band-64k pack on done).
+  Receive-pack advertises report-status/delete-refs/side-band-64k, collects the command list and
+  detects a complete packfile by walking its entries, then runs the same push path as HTTP with
+  the repository lock, branch-protection policy (account admins bypass restrict-push rules;
+  deploy keys never count as admins), storage quota check, fast-forward checks, `pushed_at`,
+  push webhooks and push-triggered workflows. Shell requests and other commands are refused with
+  a channel failure. Requires an OpenSSH host key (`ssh-keygen -t ed25519 -f
   storage/ssh_host_ed25519_key`).
 - **SSH keys**: register, validate (ed25519, RSA ≥ 2048, ECDSA, security-key types), SHA-256
   fingerprint, duplicate rejection, revoke. Registered keys and repository deploy keys authenticate the
-  SSH transport (clone/fetch; push over SSH is refused for now).
+  SSH transport (clone, fetch and push).
 - **Mirroring**: repository administrators can point a repository at a local bare Git repository
   path (Settings → Mirroring) and click Sync now. A sync copies missing loose objects and pack
   files from the source, points every `refs/heads/*` and `refs/tags/*` at the source ids (so

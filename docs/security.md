@@ -435,9 +435,16 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
 - `ssh:serve` authenticates with public keys only: the presented key's SHA-256 fingerprint must
   match a registered account SSH key (suspended and deleted accounts are rejected) or a
   repository deploy key. No password, none, or keyboard-interactive authentication is accepted.
-- The exec command is parsed strictly: only `git-upload-pack '<owner>/<repo>.git'` is accepted;
-  account keys get the same read check as HTTP (`can_read`), deploy keys only reach the one
-  repository they are attached to. `git-receive-pack`, shell requests and unknown commands fail.
+- The exec command is parsed strictly: only `git-upload-pack '<owner>/<repo>.git'` and
+  `git-receive-pack '<owner>/<repo>.git'` are accepted; account keys get the same read/write
+  checks as HTTP, deploy keys only reach the one repository they are attached to and may push
+  only when the deploy key is marked read/write. Shell requests and unknown commands fail.
+- SSH pushes run the same receive-pack path as HTTP: repository lock, branch-protection rules
+  (deploy keys never bypass restrict-pushes), storage quota, fast-forward checks, push webhooks
+  and push-triggered workflows. Pushes to archived repositories are refused.
+- The packfile of a push is read from the SSH channel and its length determined by walking the
+  pack header and entries (decompressing each into a sink), so the same size limits as HTTP
+  apply (64 MiB body cap is not enforced on SSH streams; the repository quota still is).
 - The server needs the application context to look up keys and repositories; it runs from the
   `ssh:serve` console command (or `laravel::task::spawn`), so database access stays in the same
   runtime as the application.
@@ -463,8 +470,6 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
 
 - Admin actions outside audit_logs coverage (token creation, collaborator changes) are not
   audited yet.
-- SSH push (`git-receive-pack`) is not supported: the SSH transport serves clone/fetch only and
-  refuses push with a channel failure.
 - Repository storage is local disk only; choose a filesystem with appropriate permissions and
   backups.
 - The independent security audit in PLAN Phase 7 is outside agent scope.

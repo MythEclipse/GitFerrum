@@ -161,8 +161,8 @@ Then run the SSH server alongside the web process, for example as a second syste
 ```
 
 Clients clone with `git clone ssh://git@host:2222/{owner}/{repo}.git` after registering their
-key in Settings → SSH keys (or adding a deploy key in repository settings). Clone and fetch are
-served; push over SSH currently fails with a message to use HTTPS.
+key in Settings → SSH keys (or adding a deploy key in repository settings). Clone, fetch and
+push are served; a read-only deploy key can only fetch.
 
 ## Background work
 

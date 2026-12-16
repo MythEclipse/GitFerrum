@@ -17,6 +17,17 @@ pub const ZERO_ID: &str = "0000000000000000000000000000000000000000";
 /// The reference advertisement for `GET info/refs?service=git-receive-pack`. Push always speaks
 /// protocol v0, so this is a v0 advertisement regardless of the client's `Git-Protocol` header.
 pub fn advertise(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
+    let mut out = Vec::new();
+    out.extend(pktline::line_str("# service=git-receive-pack\n"));
+    out.extend(pktline::flush());
+    out.extend(advertise_refs(repo)?);
+
+    Ok(out)
+}
+
+/// The receive-pack reference advertisement without the HTTP `# service=` header, as sent over
+/// the SSH transport.
+pub fn advertise_refs(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
     let mut capabilities =
         format!("report-status delete-refs side-band-64k quiet ofs-delta object-format=sha1 agent={AGENT}");
     if let Some(referent) = repo.head()?.referent_name() {
@@ -28,9 +39,6 @@ pub fn advertise(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
     refs.sort_by(|a, b| a.name.cmp(&b.name));
 
     let mut out = Vec::new();
-    out.extend(pktline::line_str("# service=git-receive-pack\n"));
-    out.extend(pktline::flush());
-
     if refs.is_empty() {
         out.extend(pktline::line_str(&format!(
             "{} capabilities^{{}}\0{capabilities}\n",

@@ -123,6 +123,17 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Organization invitations are pending rows only — no e-mail is sent; the invitee sees them on
   `/organizations`.
 
+## Commit statuses and required checks
+
+- Reporting a status needs a Bearer token whose user has write access to a non-archived
+  repository (401 without a token, 403 for read-only users and archived repositories); the sha
+  must be a full 40-character commit id that exists in the repository. Reads follow the normal
+  repository visibility rules (private repositories answer 404 to callers who can't read them).
+- Required status checks are configured per branch protection rule and stored as contexts; a
+  merge requires a `success` status for every required context on the head commit of the source
+  branch, checked again at merge time before references are updated. Missing and non-successful
+  contexts both block the merge.
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

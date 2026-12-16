@@ -188,6 +188,19 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   line" box for signed-in users) and the pull request author receives a `pull_request_commented`
   notification plus mention notifications. Review threads with resolve state are not implemented
   yet.
+- **Commit statuses**: a token with write access reports statuses for a commit through the JSON
+  API (`POST /api/repositories/{owner}/{repo}/statuses/{sha}` with `state` of `pending`,
+  `success`, `failure` or `error`, a `context` name and optional `description` and
+  `target_url`; the sha must be a full commit id in the repository). One row per
+  (repository, sha, context): a new report replaces the previous one. `GET
+  /api/repositories/{owner}/{repo}/commits/{sha}/statuses` returns the individual statuses and
+  a combined state (failure on any failure/error, pending when anything is pending or nothing
+  is reported, success otherwise) to anyone who can read the repository.
+- **Required status checks**: branch protection rules accept a comma separated list of required
+  status check contexts (`required_checks`); the branch protection settings page edits them. A
+  pull request shows the combined state of its head commit plus which required checks are not
+  passing yet, and merging is refused until every required context reports `success` for the
+  head commit of the source branch. At most 20 contexts of up to 100 characters.
 - **Reactions**: signed-in readers of a repository can react with the usual eight emoji
   (`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`) to an issue, an issue
   comment, a pull request or a pull request comment (`POST /{owner}/{repo}/reactions` toggles
@@ -256,8 +269,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
-- Review threads with resolution state, required status checks and organization dashboards beyond
-  the organization page (invitations, activity, repositories, members and teams).
+- Review threads with resolution state and organization dashboards beyond the organization page
+  (invitations, activity, repositories, members and teams).
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

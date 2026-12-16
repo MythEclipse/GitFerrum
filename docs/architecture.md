@@ -98,6 +98,7 @@ src/
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── reactions.rs              Reaction set, toggle and grouped chips
+├── statuses.rs               Commit statuses, combined state and required-check evaluation
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/mentions.rs       @name / #123 token scanning (skips code, emails)

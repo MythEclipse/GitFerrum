@@ -238,7 +238,7 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   organization needs at least one owner while it exists. Audit entries: `organization.created`,
   `organization.updated`, `organization.deleted`, `organization.member_added`,
   `organization.member_role_changed`, `organization.member_removed`. Organization repositories,
-  invitations and activity are not implemented yet.
+  invitations, teams and activity are described in the following organization slices.
 - **Organization repositories** (second organizations slice): organization owners create
   repositories from `/organizations/{slug}` (`POST /organizations/{slug}/repositories` with
   `name`, `description`, `visibility`), and they live at `/{org-slug}/{repo}` next to user
@@ -412,8 +412,8 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   the repository owner, the author, everyone who commented and the repository's watchers,
   minus the person who did it.
   `/notifications` lists them newest first with unread markers, "Mark read" per row and
-  "Mark all as read"; the header shows the unread count. Inline code comments, review threads,
-  required status checks and reviewer assignment are not implemented yet.
+  "Mark all as read"; the header shows the unread count. Inline review comments with resolve,
+  required status checks and reviewer assignment are documented in their own bullets.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).

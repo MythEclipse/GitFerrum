@@ -50,7 +50,11 @@ src/
 │   │   ├── social.rs         Stars, watches, follows
 │   │   ├── webhooks.rs       Webhook settings and recent deliveries (admin only)
 │   │   ├── admin.rs          Admin area: counts, users, repositories, audit log
-│   │   ├── metrics.rs        GET /metrics handler
+│   │   ├── mail.rs           Mailables (password reset and email verification)
+│   │   ├── composer.rs       Composer v2 repository (metadata, dist download, publish)
+│   │   ├── containers.rs     Docker Registry HTTP API v2 (blobs, uploads, manifests, tags)
+│   │   ├── deploy_keys.rs    Repository deploy keys (store, destroy)
+│   │   ├── mirror.rs         Pull mirror settings and sync
 │   │   ├── timeline.rs       TimelineEntry + sort for issue and pull request timelines
 │   │   ├── pull_request_reviewers.rs  Ask for / drop reviewers on a pull request
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
@@ -59,6 +63,8 @@ src/
 │   │   ├── packages.rs       Packages page and the generic package registry API
 │   │   ├── crates.rs         Cargo sparse registry (index, publish, download)
 │   │   ├── npm.rs            npm registry (packument, publish, tarball download)
+│   │   ├── password_reset.rs Password reset request, token email and reset
+│   │   ├── email_verification.rs Email verification link sending and consumption
 │   │   ├── workflows.rs      Actions page, run trigger/cancel, runner setup and runner agent API
 │   │   ├── organization_invitations.rs  Invitations: send, revoke, accept, decline, listings
 │   │   ├── teams.rs          Organization teams, team members and team repository grants
@@ -97,15 +103,22 @@ src/
 │   │   └── receive_pack.rs   Advertisement, pack indexing, ref updates, report
 │   └── error.rs              GitError -> HTTP error conversion
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
+├── ssh.rs                    SSH Git transport (russh server: clone/fetch/push with account and deploy keys)
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── activity.rs               Activity feeds for the dashboard and profiles
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
+├── mail.rs                   Mailables (password reset and email verification)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── packages.rs               Generic package storage under the storage path
 ├── reactions.rs              Reaction set, toggle and grouped chips
-├── settings.rs               Site-wide key/value settings (registration, maintenance mode)
+├── two_factor.rs             TOTP secrets, codes and otpauth URIs (RFC 6238)
+├── quotas.rs                 Directory usage walk and storage quota conversion
+├── settings.rs               Site-wide key/value settings (registration, maintenance mode, quota)
 ├── statuses.rs               Commit statuses, combined state and required-check evaluation
-├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands
+├── git/repack.rs             Loose object packing into a packfile with a v2 index
+├── git/mirror.rs             Local pull mirror sync (object copy, ref update, HEAD fixup)
+├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune, repo:import,
+│                             repo:repack, webhooks:retry, ssh:serve commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/mentions.rs       @name / #123 token scanning (skips code, emails)
 ├── support/references.rs     Builds link targets for a page's mentions and references

@@ -263,6 +263,14 @@ export interface PullRequestView {
     created_at: string;
 }
 
+export interface BranchProtectionRow {
+    id: number;
+    pattern: string;
+    required_approvals: number;
+    restrict_pushes: boolean;
+    allow_deletions: boolean;
+}
+
 export interface ReviewView {
     id: number;
     reviewer: Profile;

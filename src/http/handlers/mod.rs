@@ -1,6 +1,7 @@
 pub mod access;
 pub mod api;
 pub mod auth;
+pub mod branch_protections;
 pub mod browser;
 pub mod comments;
 pub mod dashboard;

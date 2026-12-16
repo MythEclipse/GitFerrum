@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
@@ -48,6 +48,13 @@ export default function RepositorySettings({ repository, owner, collaborators, b
         <AppLayout wide>
             <Head title={`Settings · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="settings" canAdmin />
+
+            <p className="mb-6 text-sm">
+                <Link href={`${base}/settings/branches`} className="underline">
+                    Protected branches
+                </Link>{' '}
+                — approval rules, admin-only pushes and deletion limits.
+            </p>
 
             <section className="mb-8">
                 <h2 className="mb-3 text-lg font-medium">General</h2>

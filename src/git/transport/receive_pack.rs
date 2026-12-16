@@ -58,6 +58,47 @@ pub struct Push {
     pub updated: Vec<String>,
 }
 
+/// What a push may do to the repository's protected branches, built by the caller from the
+/// branch protection rows and the pusher's role.
+#[derive(Debug, Clone, Default)]
+pub struct PushPolicy {
+    /// The pusher administers the repository, so admin-only rules don't block them.
+    pub admin: bool,
+    pub rules: Vec<BranchRule>,
+}
+
+/// One protected-branch rule as the push path sees it.
+#[derive(Debug, Clone)]
+pub struct BranchRule {
+    /// Glob over the branch name (`main`, `release/*`).
+    pub pattern: String,
+    /// Only administrators may push to matching branches.
+    pub restrict_pushes: bool,
+    /// Matching branches may be deleted.
+    pub allow_deletions: bool,
+}
+
+impl PushPolicy {
+    /// The reason a push to `name` is refused, if any.
+    fn blocked(&self, name: &str, is_delete: bool) -> Option<String> {
+        let branch = name.strip_prefix("refs/heads/")?;
+        for rule in self
+            .rules
+            .iter()
+            .filter(|rule| crate::support::glob::matches(&rule.pattern, branch))
+        {
+            if is_delete && !rule.allow_deletions {
+                return Some("protected branch: deletion is not allowed".to_owned());
+            }
+            if rule.restrict_pushes && !self.admin {
+                return Some("protected branch: only administrators can push".to_owned());
+            }
+        }
+
+        None
+    }
+}
+
 struct Command {
     old: ObjectId,
     new: ObjectId,
@@ -66,7 +107,7 @@ struct Command {
 
 /// Processes a `POST git-receive-pack` body: validates the commands, indexes the sent pack,
 /// enforces fast-forward updates on branches, then applies the reference updates.
-pub fn handle(path: &Path, body: &[u8], log_message: &str) -> Result<Push, GitError> {
+pub fn handle(path: &Path, body: &[u8], log_message: &str, policy: &PushPolicy) -> Result<Push, GitError> {
     let repo = gix::open(path)?;
     let (commands, capabilities, pack_bytes) = parse_commands(body)?;
     let sideband = capabilities.iter().any(|capability| capability == "side-band-64k");
@@ -98,7 +139,7 @@ pub fn handle(path: &Path, body: &[u8], log_message: &str) -> Result<Push, GitEr
             errors[index] = Some("unpacker error".to_owned());
             continue;
         }
-        match apply(&repo, command, log_message) {
+        match apply(&repo, command, log_message, policy) {
             Ok(()) => updated.push(command.name.clone()),
             Err(error) => errors[index] = Some(error),
         }
@@ -201,7 +242,7 @@ fn index_pack(repo: &gix::Repository, pack: &[u8]) -> Result<gix_pack::bundle::w
 }
 
 /// Applies one command to the repository, returning the reason it was rejected.
-fn apply(repo: &gix::Repository, command: &Command, log_message: &str) -> Result<(), String> {
+fn apply(repo: &gix::Repository, command: &Command, log_message: &str, policy: &PushPolicy) -> Result<(), String> {
     let current = repo
         .try_find_reference(command.name.as_str())
         .map_err(|error| error.to_string())?
@@ -209,6 +250,9 @@ fn apply(repo: &gix::Repository, command: &Command, log_message: &str) -> Result
         .map(|id| id.detach());
 
     let old_is_zero = command.old.is_null();
+    if let Some(reason) = policy.blocked(&command.name, command.new.is_null()) {
+        return Err(reason);
+    }
     let matches = match (current, old_is_zero) {
         (None, true) => true,
         (Some(actual), false) => actual == command.old,

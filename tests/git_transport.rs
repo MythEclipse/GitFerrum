@@ -5,7 +5,8 @@ use gix::hash::ObjectId;
 
 use app::git::browse;
 use app::git::engine;
-use app::git::transport::{pack, pktline, receive_pack, upload_pack};
+use app::git::transport::receive_pack::{self, BranchRule, PushPolicy};
+use app::git::transport::{pack, pktline, upload_pack};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -117,7 +118,7 @@ fn a_push_creates_the_branch() {
     let target = root.join("users").join("7").join("1.git");
 
     let body = push_body(zero(), head, "refs/heads/main", &pack);
-    let push = receive_pack::handle(&target, &body, "test push").unwrap();
+    let push = receive_pack::handle(&target, &body, "test push", &PushPolicy::default()).unwrap();
 
     let report = String::from_utf8_lossy(&push.report);
     assert!(report.contains("unpack ok"), "report was {report}");
@@ -143,10 +144,22 @@ fn a_push_rejects_a_non_fast_forward_update() {
     let target = root.join("users").join("7").join("2.git");
 
     let pack = pack_for(&source, second);
-    receive_pack::handle(&target, &push_body(zero(), second, "refs/heads/main", &pack), "push").unwrap();
+    receive_pack::handle(
+        &target,
+        &push_body(zero(), second, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let pack = pack_for(&source, divergent);
-    let push = receive_pack::handle(&target, &push_body(second, divergent, "refs/heads/main", &pack), "push").unwrap();
+    let push = receive_pack::handle(
+        &target,
+        &push_body(second, divergent, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let report = String::from_utf8_lossy(&push.report);
     assert!(
@@ -168,9 +181,21 @@ fn a_push_with_a_zero_target_deletes_the_branch() {
 
     let _ = engine::init_bare(&root, 7, 3);
     let target = root.join("users").join("7").join("3.git");
-    receive_pack::handle(&target, &push_body(zero(), head, "refs/heads/main", &pack), "push").unwrap();
+    receive_pack::handle(
+        &target,
+        &push_body(zero(), head, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
-    let push = receive_pack::handle(&target, &push_body(head, zero(), "refs/heads/main", &[]), "push").unwrap();
+    let push = receive_pack::handle(
+        &target,
+        &push_body(head, zero(), "refs/heads/main", &[]),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let report = String::from_utf8_lossy(&push.report);
     assert!(report.contains("ok refs/heads/main"), "report was {report}");
@@ -189,12 +214,12 @@ fn a_push_with_a_stale_old_value_is_rejected() {
     let target = root.join("users").join("7").join("4.git");
 
     let body = push_body(zero(), head, "refs/heads/main", &pack);
-    receive_pack::handle(&target, &body, "push").unwrap();
+    receive_pack::handle(&target, &body, "push", &PushPolicy::default()).unwrap();
 
     let second = commit(&source, Some(head), "Second\n", "bye\n");
     let pack = pack_for(&source, second);
     let body = push_body(zero(), second, "refs/heads/main", &pack);
-    let push = receive_pack::handle(&target, &body, "push").unwrap();
+    let push = receive_pack::handle(&target, &body, "push", &PushPolicy::default()).unwrap();
 
     let report = String::from_utf8_lossy(&push.report);
     assert!(report.contains("ng refs/heads/main stale info"), "report was {report}");
@@ -209,7 +234,13 @@ fn ls_refs_lists_the_branch() {
 
     let _ = engine::init_bare(&root, 7, 5);
     let target = root.join("users").join("7").join("5.git");
-    receive_pack::handle(&target, &push_body(zero(), head, "refs/heads/main", &pack), "push").unwrap();
+    receive_pack::handle(
+        &target,
+        &push_body(zero(), head, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let repo = gix::open(&target).unwrap();
     let mut request = Vec::new();
@@ -234,7 +265,13 @@ fn fetch_sends_a_packfile_with_the_wanted_objects() {
 
     let _ = engine::init_bare(&root, 7, 6);
     let target = root.join("users").join("7").join("6.git");
-    receive_pack::handle(&target, &push_body(zero(), head, "refs/heads/main", &pack), "push").unwrap();
+    receive_pack::handle(
+        &target,
+        &push_body(zero(), head, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let repo = gix::open(&target).unwrap();
     let mut request = Vec::new();
@@ -274,7 +311,13 @@ fn history_walks_the_pushed_commits() {
 
     let _ = engine::init_bare(&root, 7, 7);
     let target = root.join("users").join("7").join("7.git");
-    receive_pack::handle(&target, &push_body(zero(), second, "refs/heads/main", &pack), "push").unwrap();
+    receive_pack::handle(
+        &target,
+        &push_body(zero(), second, "refs/heads/main", &pack),
+        "push",
+        &PushPolicy::default(),
+    )
+    .unwrap();
 
     let repo = gix::open(&target).unwrap();
     let (commits, has_more) = browse::history(&repo, second, 0, 10).unwrap();
@@ -288,4 +331,91 @@ fn history_walks_the_pushed_commits() {
     assert_eq!(changes[0].change, "modified");
     assert_eq!(changes[0].additions, 1);
     assert_eq!(changes[0].deletions, 1);
+}
+
+#[test]
+fn protected_branches_refuse_deletions_and_non_admin_pushes() {
+    let root = scratch("protected");
+    let (_, source) = source_repo("protected-source");
+    let head = commit(&source, None, "Initial commit\n", "hello\n");
+    let pack = pack_for(&source, head);
+
+    let _ = engine::init_bare(&root, 7, 5);
+    let target = root.join("users").join("7").join("5.git");
+    let body = push_body(zero(), head, "refs/heads/main", &pack);
+    receive_pack::handle(&target, &body, "push", &PushPolicy::default()).unwrap();
+
+    let rule = BranchRule {
+        pattern: "main".to_owned(),
+        restrict_pushes: true,
+        allow_deletions: false,
+    };
+    let non_admin = PushPolicy {
+        admin: false,
+        rules: vec![rule.clone()],
+    };
+    let admin = PushPolicy {
+        admin: true,
+        rules: vec![rule],
+    };
+
+    let second = commit(&source, Some(head), "Second\n", "bye\n");
+    let pack = pack_for(&source, second);
+    let body = push_body(head, second, "refs/heads/main", &pack);
+    let push = receive_pack::handle(&target, &body, "push", &non_admin).unwrap();
+    let report = String::from_utf8_lossy(&push.report);
+    assert!(
+        report.contains("ng refs/heads/main protected branch: only administrators can push"),
+        "report was {report}"
+    );
+    assert!(push.updated.is_empty());
+
+    let body = push_body(head, second, "refs/heads/main", &pack);
+    let push = receive_pack::handle(&target, &body, "push", &admin).unwrap();
+    let report = String::from_utf8_lossy(&push.report);
+    assert!(report.contains("ok refs/heads/main"), "report was {report}");
+
+    let body = push_body(second, zero(), "refs/heads/main", &[]);
+    let push = receive_pack::handle(&target, &body, "push", &admin).unwrap();
+    let report = String::from_utf8_lossy(&push.report);
+    assert!(
+        report.contains("ng refs/heads/main protected branch: deletion is not allowed"),
+        "report was {report}"
+    );
+
+    let repo = gix::open(&target).unwrap();
+    let branches = engine::branches(&repo).unwrap();
+    assert_eq!(branches[0].target, second, "the branch keeps its commit");
+}
+
+#[test]
+fn branch_protection_globs_cover_matching_branches() {
+    let root = scratch("protected-glob");
+    let (_, source) = source_repo("protected-glob-source");
+    let head = commit(&source, None, "Release\n", "hello\n");
+    let pack = pack_for(&source, head);
+
+    let _ = engine::init_bare(&root, 7, 6);
+    let target = root.join("users").join("7").join("6.git");
+    let policy = PushPolicy {
+        admin: false,
+        rules: vec![BranchRule {
+            pattern: "release/*".to_owned(),
+            restrict_pushes: true,
+            allow_deletions: false,
+        }],
+    };
+
+    let body = push_body(zero(), head, "refs/heads/release/1.0", &pack);
+    let push = receive_pack::handle(&target, &body, "push", &policy).unwrap();
+    let report = String::from_utf8_lossy(&push.report);
+    assert!(
+        report.contains("ng refs/heads/release/1.0 protected branch: only administrators can push"),
+        "report was {report}"
+    );
+
+    let body = push_body(zero(), head, "refs/heads/main", &pack);
+    let push = receive_pack::handle(&target, &body, "push", &policy).unwrap();
+    let report = String::from_utf8_lossy(&push.report);
+    assert!(report.contains("ok refs/heads/main"), "report was {report}");
 }

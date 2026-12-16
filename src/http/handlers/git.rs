@@ -8,9 +8,10 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
-use crate::git::transport::{receive_pack, upload_pack};
+use crate::git::transport::receive_pack::{self, BranchRule, PushPolicy};
+use crate::git::transport::upload_pack;
 use crate::git::{GitError, blocking, engine, storage};
-use crate::models::{PersonalAccessToken, Repository, User};
+use crate::models::{BranchProtection, PersonalAccessToken, Repository, RepositoryRole, User};
 
 #[laravel::query]
 pub struct ServiceQuery {
@@ -128,6 +129,25 @@ pub async fn receive_pack(
     }
     let username = user.username.clone();
 
+    let admin = row
+        .role_for(Some(&user))
+        .await?
+        .is_some_and(|role| role >= RepositoryRole::Admin);
+    let policy = PushPolicy {
+        admin,
+        rules: BranchProtection::query()
+            .filter(BranchProtection::repository_id.eq(row.id))
+            .get()
+            .await?
+            .into_iter()
+            .map(|protection| BranchRule {
+                pattern: protection.pattern,
+                restrict_pushes: protection.restrict_pushes,
+                allow_deletions: protection.allow_deletions,
+            })
+            .collect(),
+    };
+
     let body = read_body(request).await?;
     let (owner_id, repository_id) = (row.owner_id, row.id);
     let log_message = format!("push by {username}");
@@ -136,7 +156,7 @@ pub async fn receive_pack(
         let _lock = storage::RepositoryLock::acquire(&root, owner_id, repository_id, Duration::from_secs(10))?;
         let path = storage::repository_path(&root, owner_id, repository_id);
 
-        receive_pack::handle(&path, &body, &log_message)
+        receive_pack::handle(&path, &body, &log_message, &policy)
     })
     .await?;
 

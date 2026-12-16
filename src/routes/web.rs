@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens, profiles,
-    pull_request_comments, pull_request_reviews, pull_requests, repositories, repository_collaborators, settings,
-    settings_password, ssh_keys, welcome,
+    auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens,
+    profiles, pull_request_comments, pull_request_reviews, pull_requests, repositories, repository_collaborators,
+    settings, settings_password, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -64,6 +64,16 @@ pub fn routes(route: &mut Router) {
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
         route.delete("/{username}/{repository}", repositories::destroy);
+        route.get("/{username}/{repository}/settings/branches", branch_protections::index);
+        route.post("/{username}/{repository}/settings/branches", branch_protections::store);
+        route.patch(
+            "/{username}/{repository}/settings/branches/{protection}",
+            branch_protections::update,
+        );
+        route.delete(
+            "/{username}/{repository}/settings/branches/{protection}",
+            branch_protections::destroy,
+        );
         route.post(
             "/{username}/{repository}/settings/collaborators",
             repository_collaborators::store,

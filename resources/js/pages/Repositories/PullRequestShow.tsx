@@ -33,6 +33,9 @@ interface Props extends SharedProps {
     changes: FileChange[];
     mergeability: Mergeability | null;
     branch_missing: boolean;
+    required_approvals: number;
+    approvals: number;
+    restricted_merge: boolean;
     can_edit: boolean;
     can_merge: boolean;
     can_admin: boolean;
@@ -56,6 +59,9 @@ export default function PullRequestShow({
     changes,
     mergeability,
     branch_missing,
+    required_approvals,
+    approvals,
+    restricted_merge,
     can_edit,
     can_merge,
     can_admin,
@@ -349,6 +355,16 @@ export default function PullRequestShow({
                             </p>
                         )}
 
+                        {pull.state === 'open' && required_approvals > 0 && (
+                            <p className="mt-2 text-xs">
+                                Approvals: {approvals} of {required_approvals} required.
+                            </p>
+                        )}
+                        {pull.state === 'open' && restricted_merge && (
+                            <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
+                                Only administrators can merge into this branch.
+                            </p>
+                        )}
                         {changes_requested && pull.state === 'open' && (
                             <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
                                 Changes were requested — address them or dismiss the review before merging.

@@ -17,7 +17,8 @@ use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
-    PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository, ReviewState, User,
+    BranchProtection, PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository, ReviewState,
+    User,
 };
 use crate::support::markdown;
 
@@ -317,6 +318,16 @@ pub async fn show(
     let changes_requested = reviews
         .iter()
         .any(|review| !review.dismissed && review.state == ReviewState::ChangesRequested);
+    let (required_approvals, restricted_pushes) = protection_for(view.repository.id, &pull.target_branch).await?;
+    let approvals = PullRequestReview::query()
+        .filter(
+            PullRequestReview::pull_request_id.eq(pull.id)
+                & PullRequestReview::state.eq(ReviewState::Approved)
+                & PullRequestReview::dismissed_at.is_null(),
+        )
+        .count()
+        .await?;
+    let restricted_merge = restricted_pushes && !view.can_administer();
 
     let summary = git_summary(&view, &pull.source_branch, &pull.target_branch).await?;
     // A merged or closed request has no merge state left to show.
@@ -330,7 +341,9 @@ pub async fn show(
             .as_ref()
             .is_some_and(|user| pull.can_merge(user, view.can_write()))
         && mergeability.as_ref().is_some_and(|state| state.mergeable)
-        && !changes_requested;
+        && !changes_requested
+        && approvals >= u64::from(required_approvals)
+        && !restricted_merge;
     let can_review = pull.is_open()
         && !view.repository.is_archived()
         && view.user.as_ref().is_some_and(|user| user.id != pull.author_id);
@@ -363,6 +376,9 @@ pub async fn show(
             reviews,
             can_review,
             changes_requested,
+            required_approvals,
+            approvals,
+            restricted_merge,
             commits => summary.commits,
             changes => summary.changes,
             mergeability,
@@ -500,6 +516,29 @@ pub async fn merge(
     if changes_requested {
         invalid!(merge => "Changes were requested; address them or dismiss the review before merging.");
     }
+    let (required_approvals, restricted_pushes) = protection_for(view.repository.id, &pull.target_branch).await?;
+    if restricted_pushes && !view.can_administer() {
+        invalid!(merge => format!(
+            "`{}` only accepts merges from administrators.",
+            pull.target_branch
+        ));
+    }
+    if required_approvals > 0 {
+        let approvals = PullRequestReview::query()
+            .filter(
+                PullRequestReview::pull_request_id.eq(pull.id)
+                    & PullRequestReview::state.eq(ReviewState::Approved)
+                    & PullRequestReview::dismissed_at.is_null(),
+            )
+            .count()
+            .await?;
+        if approvals < u64::from(required_approvals) {
+            invalid!(merge => format!(
+                "`{}` requires {required_approvals} approving review(s); this pull request has {approvals}.",
+                pull.target_branch
+            ));
+        }
+    }
 
     let actor = merge::signature(&view.signed_in().name, &view.signed_in().email);
     let message = merge_message(&pull, strategy);
@@ -544,6 +583,23 @@ pub async fn merge(
             },
         ),
     )
+}
+
+/// Branch protection covering `branch`: the highest required approval count and whether
+/// pushes and merges into it are admin-only.
+async fn protection_for(repository_id: u64, branch: &str) -> laravel::Result<(u32, bool)> {
+    let protections = BranchProtection::query()
+        .filter(BranchProtection::repository_id.eq(repository_id))
+        .get()
+        .await?;
+    let mut required_approvals = 0;
+    let mut restricted = false;
+    for protection in protections.iter().filter(|rule| rule.applies(branch)) {
+        required_approvals = required_approvals.max(protection.required_approvals);
+        restricted |= protection.restrict_pushes;
+    }
+
+    Ok((required_approvals, restricted))
 }
 
 /// Archived repositories are read-only.

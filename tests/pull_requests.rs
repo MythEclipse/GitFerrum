@@ -5,8 +5,8 @@ use serde_json::json;
 
 use app::git::{browse, engine, storage};
 use app::models::{
-    CollaboratorRole, PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository,
-    RepositoryCollaborator, ReviewState, User, Visibility,
+    BranchProtection, CollaboratorRole, PullRequest, PullRequestComment, PullRequestReview, PullRequestState,
+    Repository, RepositoryCollaborator, ReviewState, User, Visibility,
 };
 
 fn signature() -> gix::actor::Signature {
@@ -909,6 +909,216 @@ async fn reviews_need_an_open_pull_request_and_a_known_verdict(app: Application)
         .form([("state", "approved")])
         .await
         .assert_redirect_contains("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn protected_branches_require_approvals_before_merging(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let author = User::factory().create().await?;
+    let reviewer = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    let base = head(&repository, "main")?.unwrap();
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(base),
+        &[("README.md", "feature\n")],
+        "Feature",
+    )?;
+    let pull = open_pull(&app, &author, &repository).await?;
+    let url = format!("/{}/forge/pulls/1", owner.username);
+    let settings = format!("/{}/forge/settings/branches", owner.username);
+
+    app.post(settings)
+        .acting_as(&owner)
+        .form([("pattern", "main"), ("required_approvals", "1")])
+        .await
+        .assert_redirect();
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("required_approvals", 1)
+        .equals("approvals", 0)
+        .equals("can_merge", false);
+
+    app.post(format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_status(422);
+    assert_eq!(head(&repository, "main")?, Some(base));
+
+    app.post(format!("{url}/reviews"))
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_redirect_to(&url);
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("approvals", 1)
+        .equals("can_merge", true);
+
+    app.post(format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_redirect_to(&url);
+    let merged = PullRequest::first_where(PullRequest::id.eq(pull.id))
+        .await?
+        .expect("the pull request exists");
+    assert_eq!(merged.state, PullRequestState::Merged);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admin_only_protection_limits_merges_to_administrators(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let author = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(head(&repository, "main")?.unwrap()),
+        &[("README.md", "feature\n")],
+        "Feature",
+    )?;
+    let pull = open_pull(&app, &author, &repository).await?;
+    let url = format!("/{}/forge/pulls/1", owner.username);
+
+    app.post(format!("/{}/forge/settings/branches", owner.username))
+        .acting_as(&owner)
+        .form([("pattern", "main"), ("restrict_pushes", "true")])
+        .await
+        .assert_redirect();
+
+    app.get(&url)
+        .acting_as(&author)
+        .await
+        .assert_inertia()
+        .equals("restricted_merge", true)
+        .equals("can_merge", false);
+
+    app.post(format!("{url}/merge"))
+        .acting_as(&author)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_status(422);
+    assert!(
+        PullRequest::first_where(PullRequest::id.eq(pull.id))
+            .await?
+            .expect("the pull request exists")
+            .is_open()
+    );
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("restricted_merge", false)
+        .equals("can_merge", true);
+
+    app.post(format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_redirect_to(&url);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn branch_protection_settings_are_admin_only_and_validated(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    let settings = format!("/{}/forge/settings/branches", owner.username);
+
+    app.get(&settings).acting_as(&other).await.assert_forbidden();
+    app.post(&settings)
+        .acting_as(&other)
+        .json(json!({ "pattern": "main" }))
+        .await
+        .assert_forbidden();
+
+    app.get(&settings)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Repositories/ProtectedBranches")
+        .has_count("protections", 0);
+
+    app.post(&settings)
+        .acting_as(&owner)
+        .from(&settings)
+        .form([("pattern", "bad branch")])
+        .await
+        .assert_redirect_back_with_errors(&["pattern"]);
+    app.post(&settings)
+        .acting_as(&owner)
+        .from(&settings)
+        .form([("pattern", "main"), ("required_approvals", "11")])
+        .await
+        .assert_redirect_back_with_errors(&["required_approvals"]);
+    app.post(&settings)
+        .acting_as(&owner)
+        .form([
+            ("pattern", "release/*"),
+            ("required_approvals", "2"),
+            ("restrict_pushes", "true"),
+        ])
+        .await
+        .assert_redirect();
+    app.post(&settings)
+        .acting_as(&owner)
+        .from(&settings)
+        .form([("pattern", "release/*")])
+        .await
+        .assert_redirect_back_with_errors(&["pattern"]);
+
+    let row = BranchProtection::first_where(BranchProtection::repository_id.eq(repository.id))
+        .await?
+        .expect("the protection exists");
+    assert_eq!(row.pattern, "release/*");
+    assert_eq!(row.required_approvals, 2);
+    assert!(row.restrict_pushes);
+    assert!(!row.allow_deletions);
+    assert!(row.applies("release/1.0"));
+    assert!(!row.applies("main"));
+
+    app.patch(format!("{settings}/{}", row.id))
+        .acting_as(&owner)
+        .json(json!({
+            "pattern": "release/*",
+            "required_approvals": 0,
+            "restrict_pushes": false,
+            "allow_deletions": true,
+        }))
+        .await
+        .assert_redirect();
+    let row = BranchProtection::first_where(BranchProtection::id.eq(row.id))
+        .await?
+        .expect("the protection exists");
+    assert_eq!(row.required_approvals, 0);
+    assert!(!row.restrict_pushes);
+    assert!(row.allow_deletions);
+
+    app.delete(format!("{settings}/{}", row.id))
+        .acting_as(&owner)
+        .await
+        .assert_redirect();
+    assert!(
+        BranchProtection::first_where(BranchProtection::repository_id.eq(repository.id))
+            .await?
+            .is_none()
+    );
 
     Ok(())
 }

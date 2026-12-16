@@ -1,3 +1,4 @@
+mod branch_protection;
 mod issue;
 mod issue_comment;
 mod label;
@@ -11,6 +12,7 @@ mod repository_collaborator;
 mod ssh_key;
 mod user;
 
+pub use branch_protection::{BranchProtection, BranchProtectionFactory};
 pub use issue::{Issue, IssueFactory, IssueState};
 pub use issue_comment::{IssueComment, IssueCommentFactory};
 pub use label::{Label, LabelFactory};

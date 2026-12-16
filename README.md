@@ -76,8 +76,10 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `backup:verify <target>` re-hashes everything and lists missing/changed files; `backup:restore
   <target>` verifies first, copies missing files back into storage, skips identical files and
   refuses to overwrite different ones. Backups cover storage only — the database is not included.
-  `lfs:prune` removes unreferenced LFS objects (see Git LFS). Garbage collection (repacking loose
-  objects) is still not implemented.
+  `lfs:prune` removes unreferenced LFS objects (see Git LFS) and `repo:prune [--repository ID]
+  [--dry-run]` deletes loose Git objects that no reference reaches (packs are left alone; with
+  a dry run nothing is removed and the would-be deletions are listed). Repacking objects into
+  pack files is still not implemented.
 - **Git LFS**: the Git LFS batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`),
   object upload (`PUT .../objects/{oid}`), download (`GET .../objects/{oid}`) and verify
   (`POST .../objects/{oid}/verify`). Oids must be 64 lowercase hex and every upload is checked

@@ -78,6 +78,7 @@ src/
 │   ├── merge.rs              Mergeability, merge commits, squash, commits-between
 │   ├── lfs.rs                LFS object storage: sha256 oids, store/read/remove
 │   ├── maintenance.rs        Read-only reachability walk: refs -> commits/trees/blobs/tags
+│   ├── gc.rs                 Reachable-object set and loose-object prune (repo:prune)
 │   ├── backup.rs             Storage backup: copy, sha256 manifest, verify, restore
 │   ├── transport/
 │   │   ├── pktline.rs        pkt-line framing
@@ -89,7 +90,7 @@ src/
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
-├── console/maintenance.rs    integrity:check, backup:*, lfs:prune commands
+├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/mentions.rs       @name / #123 token scanning (skips code, emails)
 ├── support/references.rs     Builds link targets for a page's mentions and references

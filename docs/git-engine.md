@@ -101,6 +101,20 @@ looks the repository up by `owner` username and repository name.
   objects whose oid no pointer references — both the file under `storage/lfs/` and the
   `lfs_objects` row. `--dry-run` lists them instead.
 
+## Loose-object pruning
+
+`repo:prune [--repository ID] [--dry-run]` (console) deletes loose object files that no
+reference reaches:
+
+- `gc::reachable_objects` walks every reference (peeling annotated tags) through commits,
+  parents, trees and nested entries; the set is the keep list.
+- Loose objects are enumerated from `objects/xx/yyyy…` on disk; each unreachable one is deleted
+  and its empty fan-out directory removed. Objects that live in pack files are never touched —
+  there is nothing to delete in a pack, so an unreachable packed object simply stays (repacking
+  is not implemented yet).
+- A dry run lists the unreachable objects (`would remove <oid> from #<id> <name>`) without
+  changing anything; a real run reports `removed N unreachable loose object(s) (B bytes)`.
+
 ## Integrity checks, backups and restore
 
 - `integrity:check [--repository ID]` (`git::maintenance::check`) resolves every reference and

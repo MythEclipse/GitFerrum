@@ -18,6 +18,7 @@ interface Props {
         | 'wiki'
         | 'discussions'
         | 'packages'
+        | 'actions'
         | 'settings';
     canAdmin?: boolean;
 }
@@ -35,6 +36,7 @@ export default function RepoHeader({ owner, repository, active, canAdmin = false
         { key: 'wiki', label: 'Wiki', href: `${base}/wiki` },
         { key: 'discussions', label: 'Discussions', href: `${base}/discussions` },
         { key: 'packages', label: 'Packages', href: `${base}/packages` },
+        { key: 'actions', label: 'Actions', href: `${base}/actions` },
         { key: 'settings', label: 'Settings', href: `${base}/settings`, show: canAdmin },
     ];
 

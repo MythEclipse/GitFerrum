@@ -10,6 +10,7 @@ pub mod storage;
 pub mod summary;
 pub mod templates;
 pub mod transport;
+pub mod workflows;
 
 pub use error::GitError;
 

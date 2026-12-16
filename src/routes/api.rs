@@ -2,7 +2,7 @@ use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{api, packages};
+use crate::http::handlers::{api, packages, workflows};
 
 pub fn routes(route: &mut Router) {
     route.middleware(Throttle::per_minute(60).bucket("api")).group(|route| {
@@ -35,6 +35,15 @@ pub fn routes(route: &mut Router) {
             "/repositories/{owner}/{repository}/packages/{package}/{version}",
             packages::destroy,
         );
+        route.get("/repositories/{owner}/{repository}/runners", workflows::list_runners);
+        route.post("/repositories/{owner}/{repository}/runners", workflows::register_runner);
+        route.delete(
+            "/repositories/{owner}/{repository}/runners/{runner}",
+            workflows::revoke_runner,
+        );
+        route.post("/runner/jobs/claim", workflows::claim_job);
+        route.post("/runner/jobs/{job}/logs", workflows::post_logs);
+        route.post("/runner/jobs/{job}/complete", workflows::complete_job);
         route.get("/openapi.json", api::openapi);
     });
 }

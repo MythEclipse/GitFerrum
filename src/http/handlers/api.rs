@@ -392,6 +392,16 @@ pub async fn openapi() -> Json<serde_json::Value> {
             "/api/repositories/{owner}/{repository}/commits/{sha}/statuses": {
                 "get": { "summary": "Combined commit state and the individual statuses for a commit" }
             },
+            "/api/repositories/{owner}/{repository}/runners": {
+                "get": { "summary": "List runners (write access required)", "security": [{ "bearerAuth": [] }] },
+                "post": { "summary": "Register a runner, returning its token once (write access required)", "security": [{ "bearerAuth": [] }] }
+            },
+            "/api/repositories/{owner}/{repository}/runners/{runner}": {
+                "delete": { "summary": "Revoke a runner (write access required)", "security": [{ "bearerAuth": [] }] }
+            },
+            "/api/runner/jobs/claim": { "post": { "summary": "Runner agent: claim the oldest queued job (204 when none)" } },
+            "/api/runner/jobs/{job}/logs": { "post": { "summary": "Runner agent: append a log chunk to a running job" } },
+            "/api/runner/jobs/{job}/complete": { "post": { "summary": "Runner agent: report a job result (success or failure)" } },
             "/api/repositories/{owner}/{repository}/packages": {
                 "get": { "summary": "Packages with their versions" }
             },

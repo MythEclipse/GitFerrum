@@ -7,7 +7,7 @@ use crate::http::handlers::{
     notifications, organization_invitations, organizations, packages, personal_access_tokens, profiles,
     pull_request_comments, pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests,
     reactions, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams,
-    webhooks, welcome, wiki,
+    webhooks, welcome, wiki, workflows,
 };
 
 pub fn routes(route: &mut Router) {
@@ -111,6 +111,10 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/milestones", milestones::index);
     route.get("/{username}/{repository}/releases", releases::index);
     route.get("/{username}/{repository}/packages", packages::page);
+    route.get("/{username}/{repository}/actions", workflows::index);
+    route.post("/{username}/{repository}/actions/runs", workflows::store);
+    route.get("/{username}/{repository}/actions/runs/{run}", workflows::show);
+    route.post("/{username}/{repository}/actions/runs/{run}/cancel", workflows::cancel);
     route.get("/{username}/{repository}/releases/{release}", releases::show);
 
     route.get("/{username}/{repository}/pulls", pull_requests::index);

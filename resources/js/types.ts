@@ -344,6 +344,45 @@ export interface PullRequestView {
     reactions: ReactionChip[];
 }
 
+export type WorkflowStatus = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled';
+
+export interface WorkflowJobRow {
+    id: number;
+    name: string;
+    status: WorkflowStatus;
+    status_label: string;
+    runner: string | null;
+    started_at: string | null;
+    completed_at: string | null;
+}
+
+export interface WorkflowRunRow {
+    id: number;
+    workflow_name: string;
+    workflow_path: string;
+    event: string;
+    reference: string;
+    sha: string;
+    status: WorkflowStatus;
+    status_label: string;
+    actor: string | null;
+    created_at: string;
+    jobs: WorkflowJobRow[];
+}
+
+export interface WorkflowDefinitionRow {
+    path: string;
+    name: string;
+    jobs: string[];
+}
+
+export interface RunnerRow {
+    id: number;
+    name: string;
+    token_prefix: string;
+    last_seen_at: string | null;
+}
+
 export interface PackageVersionRow {
     version: string;
     filename: string;

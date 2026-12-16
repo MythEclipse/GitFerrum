@@ -129,7 +129,7 @@ async fn a_repository_serves_an_npm_registry(app: Application) -> laravel::Resul
     // The packument lists every version with its tarball URL, shasum and integrity.
     app.put(format!("{base}/hello-npm"))
         .header("authorization", format!("Bearer {alice_token}"))
-        .json(&publish_document("hello-npm", "1.1.0", b"second tarball", None))
+        .json(publish_document("hello-npm", "1.1.0", b"second tarball", None))
         .await
         .assert_status(201);
     let packument = app.get(format!("{base}/hello-npm")).await;
@@ -163,7 +163,7 @@ async fn a_repository_serves_an_npm_registry(app: Application) -> laravel::Resul
     let private_base = format!("/api/npm/{}/secret", alice.username);
     app.put(format!("{private_base}/hidden-npm"))
         .header("authorization", format!("Bearer {alice_token}"))
-        .json(&publish_document("hidden-npm", "1.0.0", &tarball, None))
+        .json(publish_document("hidden-npm", "1.0.0", &tarball, None))
         .await
         .assert_status(201);
     app.get(format!("{private_base}/hidden-npm")).await.assert_not_found();

@@ -4,10 +4,10 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
-    notifications, organization_invitations, organizations, personal_access_tokens, profiles, pull_request_comments,
-    pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases,
-    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams, webhooks, welcome,
-    wiki,
+    notifications, organization_invitations, organizations, packages, personal_access_tokens, profiles,
+    pull_request_comments, pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests,
+    reactions, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams,
+    webhooks, welcome, wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -110,6 +110,7 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/labels", labels::index);
     route.get("/{username}/{repository}/milestones", milestones::index);
     route.get("/{username}/{repository}/releases", releases::index);
+    route.get("/{username}/{repository}/packages", packages::page);
     route.get("/{username}/{repository}/releases/{release}", releases::show);
 
     route.get("/{username}/{repository}/pulls", pull_requests::index);

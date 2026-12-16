@@ -75,7 +75,7 @@ fn repository_payload(repository: &Repository, owner: &Owner) -> RepositoryPaylo
 }
 
 /// Resolves a personal access token from `Authorization: Bearer`, the API's credential.
-async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
+pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
     let Some(value) = request.header("authorization") else {
         return Ok(None);
     };
@@ -96,15 +96,15 @@ async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
     Ok(Some(user))
 }
 
-fn unauthenticated() -> Response {
+pub(crate) fn unauthenticated() -> Response {
     (StatusCode::UNAUTHORIZED, Json(json!({ "message": "Unauthenticated." }))).into_response()
 }
 
-fn not_found() -> Response {
+pub(crate) fn not_found() -> Response {
     (StatusCode::NOT_FOUND, Json(json!({ "message": "Not found." }))).into_response()
 }
 
-fn forbidden() -> Response {
+pub(crate) fn forbidden() -> Response {
     (StatusCode::FORBIDDEN, Json(json!({ "message": "Forbidden." }))).into_response()
 }
 
@@ -240,7 +240,7 @@ pub async fn user_repositories(Params(username): Params<String>) -> laravel::Res
     Ok(Json(payload).into_response())
 }
 
-async fn visible_repository(
+pub(crate) async fn visible_repository(
     request: &Request,
     owner: &str,
     name: &str,
@@ -391,6 +391,25 @@ pub async fn openapi() -> Json<serde_json::Value> {
             },
             "/api/repositories/{owner}/{repository}/commits/{sha}/statuses": {
                 "get": { "summary": "Combined commit state and the individual statuses for a commit" }
+            },
+            "/api/repositories/{owner}/{repository}/packages": {
+                "get": { "summary": "Packages with their versions" }
+            },
+            "/api/repositories/{owner}/{repository}/packages/{package}/{version}": {
+                "get": { "summary": "Download one package version", "parameters": [
+                    { "name": "package", "in": "path", "schema": { "type": "string" } },
+                    { "name": "version", "in": "path", "schema": { "type": "string" } }
+                ] },
+                "put": {
+                    "summary": "Upload a package version (write access required)",
+                    "security": [{ "bearerAuth": [] }],
+                    "parameters": [
+                        { "name": "package", "in": "path", "schema": { "type": "string" } },
+                        { "name": "version", "in": "path", "schema": { "type": "string" } },
+                        { "name": "filename", "in": "query", "schema": { "type": "string" } }
+                    ]
+                },
+                "delete": { "summary": "Delete a package version (write access required)", "security": [{ "bearerAuth": [] }] }
             },
             "/api/repositories/{owner}/{repository}/statuses/{sha}": {
                 "post": {

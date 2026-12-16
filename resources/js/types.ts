@@ -344,6 +344,19 @@ export interface PullRequestView {
     reactions: ReactionChip[];
 }
 
+export interface PackageVersionRow {
+    version: string;
+    filename: string;
+    size_bytes: number;
+    sha256: string;
+    uploaded_at: string;
+}
+
+export interface PackagePayload {
+    name: string;
+    versions: PackageVersionRow[];
+}
+
 export interface CommitStatusRow {
     context: string;
     state: 'pending' | 'success' | 'failure' | 'error';

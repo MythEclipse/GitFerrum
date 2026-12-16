@@ -1,8 +1,8 @@
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::api;
+use crate::http::handlers::{api, packages};
 
 pub fn routes(route: &mut Router) {
     route.middleware(Throttle::per_minute(60).bucket("api")).group(|route| {
@@ -20,6 +20,21 @@ pub fn routes(route: &mut Router) {
             api::commit_statuses,
         );
         route.post("/repositories/{owner}/{repository}/statuses/{sha}", api::create_status);
+        route.get("/repositories/{owner}/{repository}/packages", packages::index);
+        route
+            .put(
+                "/repositories/{owner}/{repository}/packages/{package}/{version}",
+                packages::upload,
+            )
+            .middleware(LimitBody::megabytes(64));
+        route.get(
+            "/repositories/{owner}/{repository}/packages/{package}/{version}",
+            packages::download,
+        );
+        route.delete(
+            "/repositories/{owner}/{repository}/packages/{package}/{version}",
+            packages::destroy,
+        );
         route.get("/openapi.json", api::openapi);
     });
 }

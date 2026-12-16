@@ -2,12 +2,8 @@ use serde_json::Value;
 use std::fs;
 
 fn read_manifest(path: &str) -> Value {
-    let text = fs::read_to_string(path).unwrap_or_else(|error| {
-        panic!("failed to read {path}: {error}")
-    });
-    serde_json::from_str(&text).unwrap_or_else(|error| {
-        panic!("failed to parse {path}: {error}")
-    })
+    let text = fs::read_to_string(path).unwrap_or_else(|error| panic!("failed to read {path}: {error}"));
+    serde_json::from_str(&text).unwrap_or_else(|error| panic!("failed to parse {path}: {error}"))
 }
 
 fn declared_version(manifest: &Value, dependency: &str) -> String {

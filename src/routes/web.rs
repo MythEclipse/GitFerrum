@@ -4,9 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
-    notifications, personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments,
-    pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases, repositories,
-    repository_collaborators, settings, settings_password, social, ssh_keys, webhooks, welcome, wiki,
+    notifications, organizations, personal_access_tokens, profiles, pull_request_comments,
+    pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases,
+    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, webhooks, welcome, wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -44,7 +44,22 @@ pub fn routes(route: &mut Router) {
 
         route.get("/repositories/create", repositories::create);
         route.post("/repositories", repositories::store);
+
+        route.post("/organizations", organizations::store);
+        route.get("/organizations/{slug}/edit", organizations::edit);
+        route.put("/organizations/{slug}", organizations::update);
+        route.delete("/organizations/{slug}", organizations::destroy);
+        route.post("/organizations/{slug}/members", organizations::add_member);
+        route.put(
+            "/organizations/{slug}/members/{username}",
+            organizations::update_member_role,
+        );
+        route.delete("/organizations/{slug}/members/{username}", organizations::remove_member);
     });
+
+    route.get("/organizations", organizations::index);
+    route.get("/organizations/new", organizations::create);
+    route.get("/organizations/{slug}", organizations::show);
 
     route.get("/users/{username}", profiles::show);
 

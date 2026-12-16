@@ -1,0 +1,153 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+import { Field, Input, SubmitButton } from '../../components/Form';
+import AppLayout from '../../layouts/AppLayout';
+import { OrganizationMemberRow, OrganizationRow, SharedProps } from '../../types';
+
+interface Props extends SharedProps {
+    organization: OrganizationRow;
+    members: OrganizationMemberRow[];
+    can_manage: boolean;
+    viewer_role: 'owner' | 'member' | null;
+    viewer_username: string | null;
+}
+
+export default function OrganizationShow({ organization, members, can_manage, viewer_role, viewer_username }: Props) {
+    const form = useForm({ username: '', role: 'member' });
+
+    function addMember(event: FormEvent) {
+        event.preventDefault();
+        form.post(`/organizations/${organization.slug}/members`, {
+            preserveScroll: true,
+            onSuccess: () => form.reset('username'),
+        });
+    }
+
+    function changeRole(username: string, role: string) {
+        router.put(`/organizations/${organization.slug}/members/${username}`, { role }, { preserveScroll: true });
+    }
+
+    function removeMember(username: string) {
+        if (confirm(`Remove ${username} from ${organization.name}?`)) {
+            router.delete(`/organizations/${organization.slug}/members/${username}`, { preserveScroll: true });
+        }
+    }
+
+    const owners = members.filter((member) => member.role === 'owner').length;
+    const canLeave = viewer_role !== null && !(viewer_role === 'owner' && owners <= 1);
+
+    return (
+        <AppLayout>
+            <Head title={organization.name} />
+            <div className="flex items-start gap-4">
+                {organization.avatar_url ? (
+                    <img src={organization.avatar_url} alt="" className="h-16 w-16 rounded-md object-cover" />
+                ) : (
+                    <span className="flex h-16 w-16 items-center justify-center rounded-md bg-[#f1f1ef] text-2xl font-medium uppercase dark:bg-[#262625]">
+                        {organization.name.slice(0, 1)}
+                    </span>
+                )}
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-lg font-medium">{organization.name}</h1>
+                    <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">@{organization.slug}</p>
+                    {organization.description && (
+                        <p className="mt-2 whitespace-pre-line text-sm">{organization.description}</p>
+                    )}
+                </div>
+                {can_manage && (
+                    <div className="flex shrink-0 items-center gap-3 text-sm">
+                        <Link href={`/organizations/${organization.slug}/edit`} className="hover:underline">
+                            Edit
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (confirm(`Delete ${organization.name}?`)) {
+                                    router.delete(`/organizations/${organization.slug}`);
+                                }
+                            }}
+                            className="text-red-600 hover:underline"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            <h2 className="mt-8 mb-3 text-base font-medium">Members</h2>
+            <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                {members.map((member) => (
+                    <li key={member.id} className="flex items-center gap-3 px-4 py-2">
+                        <Link href={`/users/${member.username}`} className="font-medium hover:underline">
+                            {member.username}
+                        </Link>
+                        {member.username === viewer_username && (
+                            <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">you</span>
+                        )}
+                        <span className="ml-auto flex items-center gap-2">
+                            {can_manage ? (
+                                <select
+                                    value={member.role}
+                                    aria-label={`Role for ${member.username}`}
+                                    onChange={(event) => changeRole(member.username, event.target.value)}
+                                    className="rounded-md border border-[#e3e3e0] bg-white px-2 py-1 text-xs dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                >
+                                    <option value="owner">Owner</option>
+                                    <option value="member">Member</option>
+                                </select>
+                            ) : (
+                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{member.role_label}</span>
+                            )}
+                            {can_manage && (
+                                <button
+                                    type="button"
+                                    onClick={() => removeMember(member.username)}
+                                    className="text-xs text-red-600 hover:underline"
+                                >
+                                    Remove
+                                </button>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+
+            {can_manage && (
+                <form onSubmit={addMember} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
+                    <div className="min-w-48 flex-1">
+                        <Field label="Add member" error={form.errors.username}>
+                            <Input
+                                value={form.data.username}
+                                onChange={(event) => form.setData('username', event.target.value)}
+                                placeholder="username"
+                            />
+                        </Field>
+                    </div>
+                    <select
+                        value={form.data.role}
+                        aria-label="Member role"
+                        onChange={(event) => form.setData('role', event.target.value)}
+                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                    >
+                        <option value="member">Member</option>
+                        <option value="owner">Owner</option>
+                    </select>
+                    <SubmitButton disabled={form.processing}>Add</SubmitButton>
+                </form>
+            )}
+
+            {canLeave && viewer_username && (
+                <p className="mt-6 text-sm">
+                    <button
+                        type="button"
+                        onClick={() => removeMember(viewer_username)}
+                        className="text-red-600 hover:underline"
+                    >
+                        Leave organization
+                    </button>
+                </p>
+            )}
+        </AppLayout>
+    );
+}

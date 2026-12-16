@@ -202,6 +202,20 @@ export interface IssueRow {
     updated_at: string;
 }
 
+export interface OrganizationRow {
+    slug: string;
+    name: string;
+    description: string | null;
+    avatar_url: string | null;
+}
+
+export interface OrganizationMemberRow {
+    id: number;
+    username: string;
+    role: 'owner' | 'member';
+    role_label: string;
+}
+
 export interface InlineCommentView {
     id: number;
     path: string;

@@ -28,6 +28,9 @@ export default function AppLayout({ children, wide = false }: Props) {
                                 <Link href="/repositories/create" className="hover:text-black dark:hover:text-white">
                                     New repository
                                 </Link>
+                                <Link href="/organizations" className="hover:text-black dark:hover:text-white">
+                                    Organizations
+                                </Link>
                                 <Link href="/notifications" className="hover:text-black dark:hover:text-white">
                                     Notifications
                                     {(notifications_unread ?? 0) > 0 ? ` (${notifications_unread})` : ''}

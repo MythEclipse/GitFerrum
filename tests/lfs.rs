@@ -280,7 +280,7 @@ async fn lfs_quota_limits_batch_and_upload(app: Application) -> laravel::Result<
     let big = vec![7u8; 2 * 1024 * 1024];
     let big_oid = lfs_store::oid_of(&big);
     let batch = app
-        .post(&format!("/{}/forge.git/info/lfs/objects/batch", owner.username))
+        .post(format!("/{}/forge.git/info/lfs/objects/batch", owner.username))
         .header("authorization", basic(&owner))
         .json(json!({ "operation": "upload", "objects": [{ "oid": big_oid, "size": big.len() }] }))
         .await;

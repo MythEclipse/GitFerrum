@@ -8,6 +8,7 @@ pub mod maintenance;
 pub mod merge;
 pub mod storage;
 pub mod summary;
+pub mod templates;
 pub mod transport;
 
 pub use error::GitError;

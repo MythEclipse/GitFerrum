@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::git::{blocking, storage, templates};
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
@@ -184,6 +185,10 @@ pub async fn create(auth: Auth<User>, Params((username, name)): Params<(String, 
     }
 
     let labels = labels_for(&view.repository).await?;
+    let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
+    let branch = view.repository.default_branch.clone();
+    let templates =
+        blocking(move || templates::issue_templates(&storage::root(), owner_id, repository_id, &branch)).await?;
 
     Ok(inertia::render(
         "Repositories/IssueCreate",
@@ -191,6 +196,7 @@ pub async fn create(auth: Auth<User>, Params((username, name)): Params<(String, 
             repository => view.repository.clone(),
             owner => Profile::from(&view.owner),
             labels,
+            templates,
             can_admin => view.can_administer(),
         },
     ))

@@ -296,6 +296,13 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface IssueTemplate {
+    id: string;
+    name: string;
+    title: string | null;
+    body: string;
+}
+
 export interface ActivityItem {
     kind: string;
     at: string;

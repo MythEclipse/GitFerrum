@@ -1,22 +1,35 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { Alert, Field, Input, SubmitButton, Textarea } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
-import { LabelChip, Profile, Repository, SharedProps, useShared } from '../../types';
+import { IssueTemplate, LabelChip, Profile, Repository, SharedProps, useShared } from '../../types';
 
 interface Props extends SharedProps {
     repository: Repository;
     owner: Profile;
     labels: LabelChip[];
+    templates: IssueTemplate[];
     can_admin: boolean;
 }
 
-export default function IssueCreate({ repository, owner, labels }: Props) {
+export default function IssueCreate({ repository, owner, labels, templates }: Props) {
     const { auth } = useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
     const form = useForm({ title: '', body: '' });
+    const [templateId, setTemplateId] = useState('');
+
+    function applyTemplate(id: string) {
+        setTemplateId(id);
+        const template = templates.find((candidate) => candidate.id === id);
+        if (!template) return;
+        if (template.title) {
+            form.setData('title', template.title);
+        }
+        form.setData('body', template.body);
+    }
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -38,6 +51,22 @@ export default function IssueCreate({ repository, owner, labels }: Props) {
             ) : (
                 <form onSubmit={submit} className="max-w-3xl space-y-4">
                     <h1 className="text-lg font-medium">New issue</h1>
+                    {templates.length > 0 && (
+                        <Field label="Template">
+                            <select
+                                value={templateId}
+                                onChange={(event) => applyTemplate(event.target.value)}
+                                className="rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                            >
+                                <option value="">Blank issue</option>
+                                {templates.map((template) => (
+                                    <option key={template.id} value={template.id}>
+                                        {template.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                    )}
                     <Field label="Title" error={form.errors.title}>
                         <Input
                             value={form.data.title}

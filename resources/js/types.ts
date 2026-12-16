@@ -382,6 +382,7 @@ export interface WorkflowDefinitionRow {
     name: string;
     jobs: string[];
     events: string[];
+    schedule: string | null;
 }
 
 export interface RunnerRow {

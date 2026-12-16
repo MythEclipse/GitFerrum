@@ -58,6 +58,7 @@ export default function Actions({ repository, owner, definitions, runs, runners,
                                 <span className="text-xs">jobs: {definition.jobs.join(', ')}</span>{' '}
                                 <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
                                     on: {definition.events.join(', ')}
+                                    {definition.schedule ? ` (${definition.schedule} UTC)` : ''}
                                 </span>
                             </li>
                         ))}

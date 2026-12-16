@@ -59,6 +59,7 @@ pub struct DefinitionView {
     pub name: String,
     pub jobs: Vec<String>,
     pub events: Vec<String>,
+    pub schedule: Option<String>,
 }
 
 async fn runs_for(repository_id: &u64) -> laravel::Result<Vec<RunView>> {
@@ -142,6 +143,7 @@ fn definition_views(definitions: Vec<workflows::WorkflowDefinition>) -> Vec<Defi
             name: definition.name,
             jobs: definition.jobs,
             events: definition.events,
+            schedule: definition.schedule,
         })
         .collect()
 }

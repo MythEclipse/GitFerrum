@@ -3,6 +3,7 @@ mod app;
 pub mod audit;
 pub mod config;
 mod console;
+pub mod cron;
 pub mod events;
 pub mod git;
 pub mod http;

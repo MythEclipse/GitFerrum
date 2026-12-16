@@ -17,8 +17,10 @@ pub struct WorkflowDefinition {
     pub path: String,
     pub name: String,
     pub jobs: Vec<String>,
-    /// Events that start this workflow: `manual` and/or `push`; defaults to `manual`.
+    /// Events that start this workflow: `manual`, `push` and/or `schedule`; defaults to `manual`.
     pub events: Vec<String>,
+    /// Five-field cron expression (UTC) for `schedule`, when present and valid.
+    pub schedule: Option<String>,
 }
 
 /// Reads every JSON workflow definition from the default branch. A missing repository, branch
@@ -79,6 +81,12 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
     if jobs.is_empty() || jobs.len() > 20 {
         return None;
     }
+    let schedule = value
+        .get("schedule")
+        .and_then(|schedule| schedule.as_str())
+        .map(str::trim)
+        .filter(|schedule| crate::cron::valid(schedule))
+        .map(str::to_owned);
     let mut events: Vec<String> = Vec::new();
     match value.get("on") {
         Some(serde_json::Value::String(event)) => events.push(event.clone()),
@@ -91,7 +99,10 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
         }
         _ => {}
     }
-    events.retain(|event| matches!(event.as_str(), "manual" | "push"));
+    events.retain(|event| matches!(event.as_str(), "manual" | "push" | "schedule"));
+    if schedule.is_none() {
+        events.retain(|event| event != "schedule");
+    }
     events.sort();
     events.dedup();
     if events.is_empty() {
@@ -103,6 +114,7 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
         name: name.to_owned(),
         jobs,
         events,
+        schedule,
     })
 }
 
@@ -130,6 +142,7 @@ mod tests {
         assert_eq!(definition.name, "CI");
         assert_eq!(definition.jobs, vec!["build", "test"]);
         assert_eq!(definition.events, vec!["manual", "push"]);
+        assert_eq!(definition.schedule, None);
     }
 
     #[test]

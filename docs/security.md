@@ -154,6 +154,10 @@ Git routes are outside that group on purpose (git clients have no session or tok
   directory keyed by sha256 with a temporary file and rename, capped at 50 MiB with strict
   name/filename validation. Listing and downloading follow repository visibility; deleting
   needs a user token with write access.
+- Push-triggered runs start after a successful receive-pack for each pushed branch ref whose
+  head resolves, for definitions on the default branch whose `on` lists `push`; the run is
+  attributed to the authenticated pusher and only write-access pushes can reach that point.
+  Manual runs require `manual` in `on` (silently refused otherwise).
 - When a run finishes the workflow's combined result is recorded as a commit status named after
   the workflow, which can then satisfy required status checks on protected branches.
 

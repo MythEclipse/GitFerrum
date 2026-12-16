@@ -9,9 +9,10 @@ interface Props extends SharedProps {
     enabled: boolean;
     pending_secret: string | null;
     otpauth_url: string | null;
+    recovery_codes: string[];
 }
 
-export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url }: Props) {
+export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url, recovery_codes }: Props) {
     const start = useForm({});
     const confirmCode = useForm({ code: '' });
     const disable = useForm({ current_password: '' });
@@ -36,6 +37,16 @@ export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url
             <Head title="Two-factor authentication" />
             <div className="max-w-lg space-y-4">
                 <h1 className="text-lg font-medium">Two-factor authentication</h1>
+                {enabled && recovery_codes.length > 0 && (
+                    <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
+                        <p className="mb-2 font-medium">Save these recovery codes now — they are shown only once:</p>
+                        <ul className="grid grid-cols-2 gap-1 font-mono text-xs">
+                            {recovery_codes.map((code) => (
+                                <li key={code}>{code}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
                 {enabled ? (
                     <>
                         <p className="text-sm text-emerald-700 dark:text-emerald-400">

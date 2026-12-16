@@ -2,7 +2,7 @@ use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-use app::models::User;
+use app::models::{TwoFactorRecoveryCode, User};
 use app::two_factor;
 
 async fn enable(user: &User) -> laravel::Result<String> {
@@ -137,6 +137,99 @@ async fn the_challenge_page_redirects_without_a_pending_login(app: Application) 
         .json(json!({ "code": "123456" }))
         .await
         .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recovery_codes_are_shown_once_and_single_use(app: Application) -> laravel::Result<()> {
+    use laravel::model::create;
+
+    let user = User::factory().create().await?;
+    let secret = two_factor::generate_secret();
+    let confirmed: laravel::time::Timestamp = laravel::now().into();
+    let mut row = User::first_where(User::id.eq(user.id)).await?.expect("user");
+    update!(row {
+        two_factor_secret: Some(secret.clone()),
+        two_factor_confirmed_at: Some(confirmed),
+    })
+    .await?;
+    let code = "deadbeef".to_owned() + "cafe";
+    create!(TwoFactorRecoveryCode {
+        user: &row,
+        code_hash: two_factor::hash_recovery_code(&code).as_str(),
+        used_at: None,
+    })
+    .await?;
+
+    // A recovery code signs the user in once.
+    let login = app
+        .post("/login")
+        .form([("email", user.email.clone()), ("password", "password".to_owned())])
+        .await;
+    login.assert_redirect_to("/two-factor-challenge");
+    app.post("/two-factor-challenge")
+        .with_cookies_from(&login)
+        .form([("code", code.clone())])
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&user);
+    let spent = TwoFactorRecoveryCode::query()
+        .filter(TwoFactorRecoveryCode::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("recovery code row");
+    assert!(spent.used_at.is_some());
+
+    // The same recovery code cannot be used again.
+    let second = app
+        .post("/login")
+        .form([("email", user.email.clone()), ("password", "password".to_owned())])
+        .await;
+    second.assert_redirect_to("/two-factor-challenge");
+    app.post("/two-factor-challenge")
+        .with_cookies_from(&second)
+        .from("/two-factor-challenge")
+        .form([("code", code)])
+        .await
+        .assert_redirect_back_with_errors(&["code"])
+        .assert_guest();
+
+    // Confirming a setup generates eight codes and flashes them to the next page once.
+    let other = User::factory().create().await?;
+    let pending_secret = two_factor::generate_secret();
+    let mut pending = User::first_where(User::id.eq(other.id)).await?.expect("user");
+    update!(pending {
+        two_factor_secret: Some(pending_secret.clone())
+    })
+    .await?;
+    let confirm = app
+        .post("/settings/two-factor/confirm")
+        .acting_as(&pending)
+        .json(json!({ "code": two_factor::current_code(&pending_secret).expect("code") }))
+        .await;
+    confirm.assert_redirect_to("/settings/two-factor");
+    assert_eq!(
+        TwoFactorRecoveryCode::query()
+            .filter(TwoFactorRecoveryCode::user_id.eq(other.id))
+            .count()
+            .await?,
+        8
+    );
+    let page = app
+        .get("/settings/two-factor")
+        .acting_as(&pending)
+        .with_cookies_from(&confirm)
+        .await
+        .assert_inertia();
+    page.has_count("recovery_codes", 8);
+    let again = app
+        .get("/settings/two-factor")
+        .acting_as(&pending)
+        .with_cookies_from(&confirm)
+        .await
+        .assert_inertia();
+    again.has_count("recovery_codes", 0);
 
     Ok(())
 }

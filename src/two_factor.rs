@@ -105,3 +105,24 @@ pub fn verify(secret: &str, code: &str) -> bool {
 pub fn otpauth_url(secret: &str, account: &str) -> String {
     format!("otpauth://totp/GitFerrum:{account}?secret={secret}&issuer=GitFerrum&algorithm=SHA1&digits=6&period=30")
 }
+
+/// Eight fresh recovery codes (16 hex characters each), to be shown once and stored hashed.
+pub fn generate_recovery_codes() -> Vec<String> {
+    (0..8)
+        .map(|_| {
+            let mut bytes = [0u8; 8];
+            rand::rng().fill_bytes(&mut bytes);
+            hex::encode(bytes)
+        })
+        .collect()
+}
+
+/// The sha256 hex of a recovery code, the only form kept in the database.
+pub fn hash_recovery_code(code: &str) -> String {
+    use sha2::{Digest, Sha256};
+
+    Sha256::digest(code.trim().to_ascii_lowercase().as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}

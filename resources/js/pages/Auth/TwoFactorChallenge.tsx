@@ -18,7 +18,7 @@ export default function TwoFactorChallenge() {
             <div className="mx-auto max-w-sm">
                 <h1 className="mb-2 text-2xl font-semibold">Two-factor authentication</h1>
                 <p className="mb-4 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                    Enter the 6-digit code from your authenticator app.
+                    Enter the 6-digit code from your authenticator app, or an unused recovery code.
                 </p>
                 <form onSubmit={submit} className="space-y-4">
                     <Field label="Code" error={errors.code}>

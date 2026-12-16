@@ -290,8 +290,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
   repacking loose objects into packs.
 - Review threads with resolution state and organization dashboards beyond the organization page
   (invitations, activity, repositories, members and teams).
-- Cargo, npm, Composer and container registries, scheduled workflow runs, a bundled sandboxed
-  runner, and external integrations.
+- Cargo, npm, Composer and container registries, a bundled sandboxed runner, and external
+  integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.

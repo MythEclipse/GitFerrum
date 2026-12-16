@@ -158,6 +158,10 @@ Git routes are outside that group on purpose (git clients have no session or tok
   head resolves, for definitions on the default branch whose `on` lists `push`; the run is
   attributed to the authenticated pusher and only write-access pushes can reach that point.
   Manual runs require `manual` in `on` (silently refused otherwise).
+- Scheduled runs are created by `workflows:run-due` (run from the scheduler each minute) only for
+  non-archived repositories whose definition lists `schedule` with a valid cron expression
+  matching the current UTC minute; at most one run per repository, workflow and minute exists so
+  a repeated invocation never duplicates them, and the run has no actor.
 - When a run finishes the workflow's combined result is recorded as a commit status named after
   the workflow, which can then satisfy required status checks on protected branches.
 

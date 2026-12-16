@@ -147,10 +147,11 @@ not publish it. `/up` is the liveness endpoint for load balancers and monitors.
 
 ## Background work
 
-Nothing in GitFerrum needs a queue worker or the scheduler: notifications are database rows,
-webhooks are delivered inline with a 5 second timeout, and the only scheduled task is the
-starter kit's sample `inspire` entry. If you later add queued jobs, run `./target/release/GitFerrum
-queue:work` under the process manager and restart it on every deploy, and add one cron entry:
+Nothing in GitFerrum needs a queue worker: notifications are database rows and webhooks are
+delivered inline with a 5 second timeout. The scheduler does matter for scheduled workflows: it
+runs `workflows:run-due` every minute (plus the starter kit's sample `inspire` entry), which
+starts the workflows whose `schedule` cron expression matches the current UTC minute. Add one
+cron entry so due workflows start:
 
 ```cron
 * * * * * cd /srv/gitferrum && ./GitFerrum schedule:run >> /dev/null 2>&1

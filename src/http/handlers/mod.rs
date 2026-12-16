@@ -7,6 +7,7 @@ pub mod browser;
 pub mod comments;
 pub mod crates;
 pub mod dashboard;
+pub mod deploy_keys;
 pub mod discussions;
 pub mod email_verification;
 pub mod git;

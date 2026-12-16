@@ -6,6 +6,15 @@ import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { BranchRef, CollaboratorRow, Profile, Repository, SharedProps, useShared } from '../../types';
 
+interface DeployKeyRow {
+    id: number;
+    title: string;
+    fingerprint: string;
+    can_write: boolean;
+    last_used_at: string | null;
+    created_at: string;
+}
+
 interface Props extends SharedProps {
     repository: Repository;
     owner: Profile;
@@ -16,6 +25,7 @@ interface Props extends SharedProps {
     lfs_usage_bytes: number;
     lfs_quota_bytes: number | null;
     organizations: string[];
+    deploy_keys: DeployKeyRow[];
 }
 
 function formatBytes(bytes: number): string {
@@ -35,6 +45,7 @@ export default function RepositorySettings({
     lfs_usage_bytes,
     lfs_quota_bytes,
     organizations,
+    deploy_keys,
 }: Props) {
     useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
@@ -51,6 +62,7 @@ export default function RepositorySettings({
     const transferForm = useForm({ username: '' });
     const orgTransferForm = useForm({ organization: '' });
     const quotaForm = useForm({ quota_mb: lfs_quota_bytes === null ? '' : String(lfs_quota_bytes / (1024 * 1024)) });
+    const deployKeyForm = useForm({ title: '', public_key: '', can_write: false });
 
     function saveQuota(event: FormEvent) {
         event.preventDefault();
@@ -333,6 +345,78 @@ export default function RepositorySettings({
             </section>
 
             <section className="rounded-lg border border-red-200 p-4 dark:border-red-900">
+                <h2 className="mb-3 text-lg font-medium">Deploy keys</h2>
+                <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                    SSH keys attached to this repository instead of an account. Read-only unless write access is
+                    checked.
+                </p>
+                {deploy_keys.length > 0 && (
+                    <ul className="mb-4 divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] dark:divide-[#3E3E3A] dark:border-[#3E3E3A]">
+                        {deploy_keys.map((key) => (
+                            <li key={key.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                <div>
+                                    <div className="font-medium">
+                                        {key.title}{' '}
+                                        <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                            ({key.can_write ? 'read/write' : 'read-only'})
+                                        </span>
+                                    </div>
+                                    <div className="font-mono text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                        {key.fingerprint}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="text-sm text-red-700 hover:underline dark:text-red-300"
+                                    onClick={() =>
+                                        router.delete(`${base}/deploy-keys/${key.id}`, { preserveScroll: true })
+                                    }
+                                >
+                                    Remove
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <form
+                    className="max-w-xl space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        deployKeyForm.post(`${base}/deploy-keys`, {
+                            preserveScroll: true,
+                            onSuccess: () => deployKeyForm.reset(),
+                        });
+                    }}
+                >
+                    <Field label="Title" error={deployKeyForm.errors.title}>
+                        <Input
+                            value={deployKeyForm.data.title}
+                            onChange={(event) => deployKeyForm.setData('title', event.target.value)}
+                            placeholder="Deployment server"
+                        />
+                    </Field>
+                    <Field
+                        label="Public key"
+                        error={deployKeyForm.errors.public_key}
+                        hint="ssh-ed25519 or ssh-rsa single-line public key."
+                    >
+                        <Textarea
+                            rows={2}
+                            value={deployKeyForm.data.public_key}
+                            onChange={(event) => deployKeyForm.setData('public_key', event.target.value)}
+                        />
+                    </Field>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={deployKeyForm.data.can_write}
+                            onChange={(event) => deployKeyForm.setData('can_write', event.target.checked)}
+                        />
+                        Allow write access
+                    </label>
+                    <SubmitButton disabled={deployKeyForm.processing}>Add deploy key</SubmitButton>
+                </form>
+
                 <h2 className="mb-1 text-base font-medium text-red-700 dark:text-red-300">Danger zone</h2>
                 <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                     Deleting the repository removes its Git storage and collaborators permanently.

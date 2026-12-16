@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, branch_protections, browser, dashboard, discussions, email_verification, issue_comments, issues,
-    labels, milestones, notifications, organization_invitations, organizations, packages, password_reset,
+    admin, auth, branch_protections, browser, dashboard, deploy_keys, discussions, email_verification, issue_comments,
+    issues, labels, milestones, notifications, organization_invitations, organizations, packages, password_reset,
     personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments, pull_request_reviewers,
     pull_request_reviews, pull_requests, reactions, releases, repositories, repository_collaborators, settings,
     settings_password, social, ssh_keys, teams, two_factor, webhooks, welcome, wiki, workflows,
@@ -201,6 +201,11 @@ pub fn routes(route: &mut Router) {
         route.patch("/notifications/{notification}", notifications::mark_read);
 
         route.get("/{username}/{repository}/settings", repositories::edit);
+        route.post("/{username}/{repository}/deploy-keys", deploy_keys::store);
+        route.delete(
+            "/{username}/{repository}/deploy-keys/{deploy_key}",
+            deploy_keys::destroy,
+        );
         route.patch("/{username}/{repository}/settings", repositories::update);
         route.patch("/{username}/{repository}/rename", repositories::rename);
         route.patch("/{username}/{repository}/lfs-quota", repositories::update_lfs_quota);

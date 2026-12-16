@@ -159,6 +159,21 @@ pub async fn edit(
     let branches = load_snapshot(&repository).await?.branches;
     let topics = topics_for(&repository).await?;
     let is_owner = repository.role_for(Some(&user)).await? == Some(RepositoryRole::Owner);
+    let deploy_keys: Vec<DeployKeyRow> = crate::models::RepositoryDeployKey::query()
+        .filter(crate::models::RepositoryDeployKey::repository_id.eq(repository.id))
+        .order_by(crate::models::RepositoryDeployKey::id)
+        .get()
+        .await?
+        .into_iter()
+        .map(|row| DeployKeyRow {
+            id: row.id,
+            title: row.title,
+            fingerprint: row.fingerprint,
+            can_write: row.can_write,
+            last_used_at: row.last_used_at,
+            created_at: row.created_at,
+        })
+        .collect();
     let lfs_usage_bytes = crate::lfs::usage_bytes(repository.id).await?;
     let lfs_quota_bytes = crate::lfs::quota_bytes(repository.id).await?;
     let mut organizations: Vec<String> = Vec::new();
@@ -185,8 +200,19 @@ pub async fn edit(
             lfs_usage_bytes,
             lfs_quota_bytes,
             organizations,
+            deploy_keys,
         },
     ))
+}
+
+#[derive(serde::Serialize)]
+pub struct DeployKeyRow {
+    pub id: u64,
+    pub title: String,
+    pub fingerprint: String,
+    pub can_write: bool,
+    pub last_used_at: Option<Timestamp>,
+    pub created_at: Timestamp,
 }
 
 #[derive(serde::Serialize)]

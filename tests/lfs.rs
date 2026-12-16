@@ -266,7 +266,7 @@ async fn lfs_quota_limits_batch_and_upload(app: Application) -> laravel::Result<
 
     let small = b"small payload";
     let small_oid = lfs_store::oid_of(small);
-    app.put(&format!("/{}/forge.git/info/lfs/objects/{small_oid}", owner.username))
+    app.put(format!("/{}/forge.git/info/lfs/objects/{small_oid}", owner.username))
         .header("authorization", basic(&owner))
         .body(small.to_vec())
         .await
@@ -294,7 +294,7 @@ async fn lfs_quota_limits_batch_and_upload(app: Application) -> laravel::Result<
     );
     assert!(body["objects"][0].get("actions").is_none());
 
-    app.put(&format!("/{}/forge.git/info/lfs/objects/{big_oid}", owner.username))
+    app.put(format!("/{}/forge.git/info/lfs/objects/{big_oid}", owner.username))
         .header("authorization", basic(&owner))
         .body(big.clone())
         .await
@@ -316,7 +316,7 @@ async fn lfs_quota_limits_batch_and_upload(app: Application) -> laravel::Result<
             .await?
             .is_none()
     );
-    app.put(&format!("/{}/forge.git/info/lfs/objects/{big_oid}", owner.username))
+    app.put(format!("/{}/forge.git/info/lfs/objects/{big_oid}", owner.username))
         .header("authorization", basic(&owner))
         .body(big)
         .await

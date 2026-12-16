@@ -384,7 +384,8 @@ export interface NotificationRow {
         | 'pull_request_commented'
         | 'pull_request_reviewed'
         | 'pull_request_merged'
-        | 'pull_request_closed';
+        | 'pull_request_closed'
+        | 'mention';
     actor: Profile;
     subject: string;
     url: string;

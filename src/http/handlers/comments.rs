@@ -3,7 +3,6 @@ use serde::Serialize;
 
 use crate::http::handlers::profiles::Profile;
 use crate::models::User;
-use crate::support::markdown;
 
 /// One rendered comment as the issue and pull request pages hand it to React.
 #[derive(Serialize)]
@@ -16,11 +15,11 @@ pub struct CommentView {
 }
 
 impl CommentView {
-    pub fn new(id: u64, author: &User, body: &str, created_at: Timestamp, can_delete: bool) -> Self {
+    pub fn new(id: u64, author: &User, body_html: String, created_at: Timestamp, can_delete: bool) -> Self {
         Self {
             id,
             author: Profile::from(author),
-            body_html: markdown::render(body),
+            body_html,
             created_at,
             can_delete,
         }

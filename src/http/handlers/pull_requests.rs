@@ -21,7 +21,7 @@ use crate::models::{
     Repository, ReviewState, User,
 };
 use crate::notifications;
-use crate::support::markdown;
+use crate::support::references::References;
 use crate::webhooks;
 
 const PER_PAGE: usize = 25;
@@ -261,6 +261,14 @@ pub async fn store(
         &notifications::path(&view.owner, repository, "pulls", pull.number),
     )
     .await?;
+    notifications::send_mentions(
+        repository,
+        view.signed_in(),
+        form.body.as_deref().unwrap_or_default(),
+        &pull.title,
+        &notifications::path(&view.owner, repository, "pulls", pull.number),
+    )
+    .await?;
     webhooks::dispatch(
         repository,
         view.signed_in(),
@@ -295,13 +303,37 @@ pub async fn show(
         .await?
         .expect("the pull request was just found");
 
-    let comments: Vec<CommentView> = PullRequestComment::query()
+    let comment_rows = PullRequestComment::query()
         .filter(PullRequestComment::pull_request_id.eq(pull.id))
         .with(PullRequestComment::user)
         .order_by(PullRequestComment::created_at)
         .order_by(PullRequestComment::id)
         .get()
-        .await?
+        .await?;
+    let review_rows = PullRequestReview::query()
+        .filter(PullRequestReview::pull_request_id.eq(pull.id))
+        .with(PullRequestReview::user)
+        .with(PullRequestReview::dismissed_by)
+        .order_by(PullRequestReview::created_at)
+        .order_by(PullRequestReview::id)
+        .get()
+        .await?;
+
+    let mut sources: Vec<&str> = Vec::new();
+    if let Some(body) = pull.body.as_deref() {
+        sources.push(body);
+    }
+    for comment in &comment_rows {
+        sources.push(&comment.body);
+    }
+    for review in &review_rows {
+        if let Some(body) = review.body.as_deref() {
+            sources.push(body);
+        }
+    }
+    let references = References::build(&view.owner, &view.repository, &sources).await?;
+
+    let comments: Vec<CommentView> = comment_rows
         .iter()
         .map(|comment| {
             let author = comment.user.try_loaded().expect("comments load their user");
@@ -309,24 +341,23 @@ pub async fn show(
                 .user
                 .as_ref()
                 .is_some_and(|user| comment.can_delete(user, view.can_write()));
-            CommentView::new(comment.id, author, &comment.body, comment.created_at, can_delete)
+            CommentView::new(
+                comment.id,
+                author,
+                references.render(&comment.body),
+                comment.created_at,
+                can_delete,
+            )
         })
         .collect();
 
-    let reviews: Vec<ReviewView> = PullRequestReview::query()
-        .filter(PullRequestReview::pull_request_id.eq(pull.id))
-        .with(PullRequestReview::user)
-        .with(PullRequestReview::dismissed_by)
-        .order_by(PullRequestReview::created_at)
-        .order_by(PullRequestReview::id)
-        .get()
-        .await?
+    let reviews: Vec<ReviewView> = review_rows
         .iter()
         .map(|review| ReviewView {
             id: review.id,
             reviewer: Profile::from(review.user.try_loaded().expect("reviews load their user")),
             state: review.state,
-            body_html: review.body.as_deref().map(markdown::render),
+            body_html: review.body.as_deref().map(|body| references.render(body)),
             submitted_at: review.updated_at,
             dismissed: !review.is_active(),
             dismissed_by: review
@@ -378,7 +409,7 @@ pub async fn show(
         number: pull.number,
         title: pull.title.clone(),
         state: pull.state,
-        body_html: pull.body.as_deref().map(markdown::render),
+        body_html: pull.body.as_deref().map(|body| references.render(body)),
         author: Profile::from(pull.author.try_loaded().expect("pull requests load their author")),
         source_branch: pull.source_branch.clone(),
         target_branch: pull.target_branch.clone(),

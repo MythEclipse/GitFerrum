@@ -18,6 +18,7 @@ const phrases: Record<NotificationRow['kind'], string> = {
     pull_request_reviewed: 'reviewed pull request',
     pull_request_merged: 'merged pull request',
     pull_request_closed: 'closed pull request',
+    mention: 'mentioned you on',
 };
 
 export default function NotificationsIndex({ notifications, unread_count }: Props) {

@@ -41,6 +41,41 @@ pub async fn send(
     Ok(())
 }
 
+/// Notifies the users mentioned as `@name` in `source` (except the actor). Mentions of accounts
+/// that don't exist are ignored, and each mentioned user is notified once.
+pub async fn send_mentions(
+    repository: &Repository,
+    actor: &User,
+    source: &str,
+    subject: &str,
+    url: &str,
+) -> laravel::Result<()> {
+    let mut seen = HashSet::new();
+    for name in crate::support::mentions::usernames(source) {
+        if name == actor.username {
+            continue;
+        }
+        let Some(user) = User::first_where(User::username.eq(&name)).await? else {
+            continue;
+        };
+        if user.id == actor.id || !seen.insert(user.id) {
+            continue;
+        }
+        create!(Notification {
+            user: &user,
+            actor: actor,
+            repository: repository,
+            kind: NotificationKind::Mention,
+            subject: subject,
+            url: url,
+            read_at: None,
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
 /// The page path for an issue or pull request inside a repository.
 pub fn path(owner: &User, repository: &Repository, section: &str, number: i64) -> String {
     format!("/{}/{}/{section}/{number}", owner.username, repository.name)

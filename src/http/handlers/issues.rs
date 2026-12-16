@@ -11,7 +11,7 @@ use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, NotificationKind, Repository, User};
 use crate::notifications;
-use crate::support::markdown;
+use crate::support::references::References;
 use crate::webhooks;
 
 const PER_PAGE: usize = 25;
@@ -269,6 +269,14 @@ pub async fn store(
         &notifications::path(&view.owner, repository, "issues", issue.number),
     )
     .await?;
+    notifications::send_mentions(
+        repository,
+        view.signed_in(),
+        form.body.as_deref().unwrap_or_default(),
+        &issue.title,
+        &notifications::path(&view.owner, repository, "issues", issue.number),
+    )
+    .await?;
     webhooks::dispatch(
         repository,
         view.signed_in(),
@@ -307,13 +315,28 @@ pub async fn show(
     let can_write = view.can_write();
     let signed_in = view.user.as_ref();
 
+    let mut sources: Vec<&str> = Vec::new();
+    if let Some(body) = issue.body.as_deref() {
+        sources.push(body);
+    }
+    for comment in issue.comments.iter() {
+        sources.push(&comment.body);
+    }
+    let references = References::build(&view.owner, &view.repository, &sources).await?;
+
     let comments: Vec<CommentView> = issue
         .comments
         .iter()
         .map(|comment| {
             let author = comment.user.try_loaded().expect("comments load their user");
             let can_delete = signed_in.is_some_and(|user| comment.can_delete(user, can_write));
-            CommentView::new(comment.id, author, &comment.body, comment.created_at, can_delete)
+            CommentView::new(
+                comment.id,
+                author,
+                references.render(&comment.body),
+                comment.created_at,
+                can_delete,
+            )
         })
         .collect();
 
@@ -321,7 +344,7 @@ pub async fn show(
         number: issue.number,
         title: issue.title.clone(),
         state: issue.state,
-        body_html: issue.body.as_deref().map(markdown::render),
+        body_html: issue.body.as_deref().map(|body| references.render(body)),
         author: Profile::from(issue.author.try_loaded().expect("issues load their author")),
         labels: issue.labels.iter().map(LabelChip::from).collect(),
         assignees: issue.assignees.iter().map(Profile::from).collect(),

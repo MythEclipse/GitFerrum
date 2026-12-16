@@ -52,6 +52,14 @@ pub async fn store(
         &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
     )
     .await?;
+    notifications::send_mentions(
+        &view.repository,
+        view.signed_in(),
+        &form.body,
+        &pull.title,
+        &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+    )
+    .await?;
     webhooks::dispatch(
         &view.repository,
         view.signed_in(),

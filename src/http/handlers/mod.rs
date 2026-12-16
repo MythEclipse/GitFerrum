@@ -17,6 +17,7 @@ pub mod labels;
 pub mod lfs;
 pub mod metrics;
 pub mod milestones;
+pub mod mirror;
 pub mod notifications;
 pub mod npm;
 pub mod organization_invitations;

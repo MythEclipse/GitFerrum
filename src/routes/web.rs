@@ -4,10 +4,11 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, deploy_keys, discussions, email_verification, issue_comments,
-    issues, labels, milestones, notifications, organization_invitations, organizations, packages, password_reset,
-    personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments, pull_request_reviewers,
-    pull_request_reviews, pull_requests, reactions, releases, repositories, repository_collaborators, settings,
-    settings_password, social, ssh_keys, teams, two_factor, webhooks, welcome, wiki, workflows,
+    issues, labels, milestones, mirror, notifications, organization_invitations, organizations, packages,
+    password_reset, personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments,
+    pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases, repositories,
+    repository_collaborators, settings, settings_password, social, ssh_keys, teams, two_factor, webhooks, welcome,
+    wiki, workflows,
 };
 
 pub fn routes(route: &mut Router) {
@@ -202,6 +203,9 @@ pub fn routes(route: &mut Router) {
         route.patch("/notifications/{notification}", notifications::mark_read);
 
         route.get("/{username}/{repository}/settings", repositories::edit);
+        route.patch("/{username}/{repository}/mirror", mirror::update);
+        route.post("/{username}/{repository}/mirror/sync", mirror::sync);
+        route.delete("/{username}/{repository}/mirror", mirror::destroy);
         route.post("/{username}/{repository}/deploy-keys", deploy_keys::store);
         route.delete(
             "/{username}/{repository}/deploy-keys/{deploy_key}",

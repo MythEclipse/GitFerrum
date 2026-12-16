@@ -6,6 +6,7 @@ pub mod gc;
 pub mod lfs;
 pub mod maintenance;
 pub mod merge;
+pub mod mirror;
 pub mod storage;
 pub mod summary;
 pub mod templates;

@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import { Field, Input, SecondaryButton, SubmitButton, Textarea } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { BranchRef, CollaboratorRow, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -15,6 +15,12 @@ interface DeployKeyRow {
     created_at: string;
 }
 
+interface MirrorRow {
+    source_path: string;
+    last_synced_at: string | null;
+    last_error: string | null;
+}
+
 interface Props extends SharedProps {
     repository: Repository;
     owner: Profile;
@@ -26,6 +32,7 @@ interface Props extends SharedProps {
     lfs_quota_bytes: number | null;
     organizations: string[];
     deploy_keys: DeployKeyRow[];
+    mirror: MirrorRow | null;
 }
 
 function formatBytes(bytes: number): string {
@@ -46,6 +53,7 @@ export default function RepositorySettings({
     lfs_quota_bytes,
     organizations,
     deploy_keys,
+    mirror,
 }: Props) {
     useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
@@ -63,6 +71,7 @@ export default function RepositorySettings({
     const orgTransferForm = useForm({ organization: '' });
     const quotaForm = useForm({ quota_mb: lfs_quota_bytes === null ? '' : String(lfs_quota_bytes / (1024 * 1024)) });
     const deployKeyForm = useForm({ title: '', public_key: '', can_write: false });
+    const mirrorForm = useForm({ source_path: mirror?.source_path ?? '' });
 
     function saveQuota(event: FormEvent) {
         event.preventDefault();
@@ -345,6 +354,64 @@ export default function RepositorySettings({
             </section>
 
             <section className="rounded-lg border border-red-200 p-4 dark:border-red-900">
+                <h2 className="mb-3 text-lg font-medium">Mirroring</h2>
+                <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                    Pull branches and tags from a local bare repository (for example one kept in sync by a job on the
+                    host) when you click Sync now.
+                </p>
+                {mirror && (
+                    <p className="mb-3 text-sm">
+                        {mirror.last_synced_at
+                            ? `Last synced ${new Date(mirror.last_synced_at).toLocaleString()}`
+                            : 'Never synced.'}
+                        {mirror.last_error && (
+                            <span className="block text-red-700 dark:text-red-300">
+                                Last error: {mirror.last_error}
+                            </span>
+                        )}
+                    </p>
+                )}
+                <form
+                    className="max-w-xl space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        mirrorForm.patch(`${base}/mirror`, { preserveScroll: true });
+                    }}
+                >
+                    <Field
+                        label="Source path"
+                        error={mirrorForm.errors.source_path}
+                        hint="Path on the server to a bare Git repository."
+                    >
+                        <Input
+                            value={mirrorForm.data.source_path}
+                            onChange={(event) => mirrorForm.setData('source_path', event.target.value)}
+                            placeholder="/srv/upstream/project.git"
+                        />
+                    </Field>
+                    <div className="flex gap-2">
+                        <SubmitButton disabled={mirrorForm.processing}>Save mirror</SubmitButton>
+                        {mirror && (
+                            <SecondaryButton
+                                type="button"
+                                disabled={mirrorForm.processing}
+                                onClick={() => router.post(`${base}/mirror/sync`, {}, { preserveScroll: true })}
+                            >
+                                Sync now
+                            </SecondaryButton>
+                        )}
+                        {mirror && (
+                            <SecondaryButton
+                                type="button"
+                                disabled={mirrorForm.processing}
+                                onClick={() => router.delete(`${base}/mirror`, { preserveScroll: true })}
+                            >
+                                Remove mirror
+                            </SecondaryButton>
+                        )}
+                    </div>
+                </form>
+
                 <h2 className="mb-3 text-lg font-medium">Deploy keys</h2>
                 <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
                     SSH keys attached to this repository instead of an account. Read-only unless write access is

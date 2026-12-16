@@ -159,6 +159,14 @@ pub async fn edit(
     let branches = load_snapshot(&repository).await?.branches;
     let topics = topics_for(&repository).await?;
     let is_owner = repository.role_for(Some(&user)).await? == Some(RepositoryRole::Owner);
+    let mirror =
+        crate::models::RepositoryMirror::first_where(crate::models::RepositoryMirror::repository_id.eq(repository.id))
+            .await?
+            .map(|row| crate::http::handlers::mirror::MirrorRow {
+                source_path: row.source_path,
+                last_synced_at: row.last_synced_at,
+                last_error: row.last_error,
+            });
     let deploy_keys: Vec<DeployKeyRow> = crate::models::RepositoryDeployKey::query()
         .filter(crate::models::RepositoryDeployKey::repository_id.eq(repository.id))
         .order_by(crate::models::RepositoryDeployKey::id)
@@ -201,6 +209,7 @@ pub async fn edit(
             lfs_quota_bytes,
             organizations,
             deploy_keys,
+            mirror,
         },
     ))
 }

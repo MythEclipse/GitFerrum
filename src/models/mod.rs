@@ -32,6 +32,8 @@ mod repository;
 mod repository_collaborator;
 mod repository_deploy_key;
 pub use repository_deploy_key::RepositoryDeployKey;
+mod repository_mirror;
+pub use repository_mirror::RepositoryMirror;
 mod repository_fork;
 mod repository_star;
 mod repository_topic;

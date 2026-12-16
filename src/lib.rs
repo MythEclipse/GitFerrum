@@ -5,6 +5,7 @@ mod console;
 pub mod events;
 pub mod git;
 pub mod http;
+pub mod lfs;
 pub mod listeners;
 pub mod models;
 pub mod notifications;

@@ -12,7 +12,8 @@ use crate::git::storage::RepositoryLock;
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
-    Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic, RepositoryWatch, User, Visibility,
+    LfsQuota, Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic, RepositoryWatch, User,
+    Visibility,
 };
 
 #[laravel::input(fills = Repository)]
@@ -156,6 +157,8 @@ pub async fn edit(
     let branches = load_snapshot(&repository).await?.branches;
     let topics = topics_for(&repository).await?;
     let is_owner = repository.role_for(Some(&user)).await? == Some(RepositoryRole::Owner);
+    let lfs_usage_bytes = crate::lfs::usage_bytes(repository.id).await?;
+    let lfs_quota_bytes = crate::lfs::quota_bytes(repository.id).await?;
 
     Ok(inertia::render(
         "Repositories/Settings",
@@ -166,6 +169,8 @@ pub async fn edit(
             branches,
             topics,
             is_owner,
+            lfs_usage_bytes,
+            lfs_quota_bytes,
         },
     ))
 }
@@ -257,6 +262,66 @@ async fn default_branch_exists(repository: &Repository, branch: &str) -> laravel
         Ok(branches.is_empty() || branches.iter().any(|reference| reference.short_name == branch))
     })
     .await?)
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct LfsQuotaInput {
+    /// Quota in megabytes; leave blank for unlimited.
+    #[serde(default)]
+    pub quota_mb: Option<i64>,
+}
+
+/// `PATCH /{owner}/{repo}/lfs-quota`: sets (or clears) the repository's Git LFS storage quota.
+pub async fn update_lfs_quota(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name)): Params<(String, String)>,
+    Valid(form): Valid<LfsQuotaInput>,
+) -> laravel::Result<Redirect> {
+    let (repository, owner) = Repository::find_administered(&username, &name, &user).await?;
+    if form.quota_mb.is_some_and(|mb| !(0..=1_048_576).contains(&mb)) {
+        invalid!(quota_mb => "Use a quota between 0 and 1,048,576 MB (1 TB).");
+    }
+    let existing = LfsQuota::first_where(LfsQuota::repository_id.eq(repository.id)).await?;
+    match form.quota_mb {
+        Some(mb) => {
+            let quota_bytes = mb.saturating_mul(1024 * 1024);
+            match existing {
+                Some(mut row) => {
+                    update!(row {
+                        quota_bytes: quota_bytes
+                    })
+                    .await?
+                }
+                None => {
+                    create!(LfsQuota {
+                        repository: &repository,
+                        quota_bytes: quota_bytes,
+                    })
+                    .await?;
+                }
+            }
+            audit::record(
+                &user,
+                "repository.lfs_quota_updated",
+                format!("Set the LFS quota of {}/{} to {mb} MB", owner.username, repository.name),
+            )
+            .await?;
+        }
+        None => {
+            if let Some(row) = existing {
+                row.delete().await?;
+                audit::record(
+                    &user,
+                    "repository.lfs_quota_updated",
+                    format!("Removed the LFS quota of {}/{}", owner.username, repository.name),
+                )
+                .await?;
+            }
+        }
+    }
+
+    Ok(Redirect::back().with("status", "LFS quota updated."))
 }
 
 #[laravel::input]

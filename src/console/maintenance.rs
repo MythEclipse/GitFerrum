@@ -3,8 +3,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::console::{Console, command};
 
-use crate::git::{backup, blocking, maintenance, storage};
-use crate::models::Repository;
+use crate::git::{backup, blocking, engine, lfs as lfs_store, maintenance, storage};
+use crate::models::{LfsObject, Repository};
 
 /// Check that every reference resolves and every reachable object reads and parses cleanly.
 /// Read-only: nothing is written to the repositories.
@@ -134,6 +134,79 @@ async fn backup_restore(target: String, console: &mut Console) -> laravel::Resul
         "Restored {} files, skipped {} already present.",
         report.files_restored, report.files_skipped
     ));
+
+    Ok(())
+}
+
+/// Delete stored LFS objects that no reachable Git LFS pointer references, optionally for a
+/// single repository. `--dry-run` only lists what would be removed.
+#[command("lfs:prune")]
+async fn lfs_prune(
+    /// Prune only this repository id.
+    #[arg(long)]
+    repository: Option<u64>,
+    /// List unreferenced objects without deleting anything.
+    #[arg(long)]
+    dry_run: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let mut query = Repository::query();
+    if let Some(id) = repository {
+        query = query.filter(Repository::id.eq(id));
+    }
+    let rows = query.order_by(Repository::id).get().await?;
+    let root = storage::root();
+    for row in rows {
+        let (owner_id, id) = (row.owner_id, row.id);
+        let root_clone = root.clone();
+        let referenced = blocking(move || {
+            let repo = engine::open(&root_clone, owner_id, id)?;
+            lfs_store::referenced_oids(&repo)
+        })
+        .await?;
+        let objects = LfsObject::query()
+            .filter(LfsObject::repository_id.eq(id))
+            .order_by(LfsObject::id)
+            .get()
+            .await?;
+        let unreferenced: Vec<LfsObject> = objects
+            .into_iter()
+            .filter(|object| !referenced.contains(&object.oid))
+            .collect();
+        if unreferenced.is_empty() {
+            console.info(format!("#{} {}: no unreferenced LFS objects", id, row.name));
+            continue;
+        }
+        if dry_run {
+            for object in &unreferenced {
+                console.line(format!(
+                    "would remove {} ({} bytes) from #{} {}",
+                    object.oid, object.size, id, row.name
+                ));
+            }
+            console.info(format!(
+                "#{} {}: {} unreferenced object(s) would be removed",
+                id,
+                row.name,
+                unreferenced.len()
+            ));
+            continue;
+        }
+        let count = unreferenced.len();
+        let mut bytes = 0i64;
+        for object in unreferenced {
+            let size = object.size;
+            let oid = object.oid.clone();
+            let root_clone = root.clone();
+            blocking(move || lfs_store::remove_object(&root_clone, id, &oid)).await?;
+            object.delete().await?;
+            bytes += size;
+        }
+        console.success(format!(
+            "#{} {}: removed {count} unreferenced object(s) ({bytes} bytes)",
+            id, row.name
+        ));
+    }
 
     Ok(())
 }

@@ -13,9 +13,27 @@ interface Props extends SharedProps {
     branches: BranchRef[];
     topics: string[];
     is_owner: boolean;
+    lfs_usage_bytes: number;
+    lfs_quota_bytes: number | null;
 }
 
-export default function RepositorySettings({ repository, owner, collaborators, branches, topics, is_owner }: Props) {
+function formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export default function RepositorySettings({
+    repository,
+    owner,
+    collaborators,
+    branches,
+    topics,
+    is_owner,
+    lfs_usage_bytes,
+    lfs_quota_bytes,
+}: Props) {
     useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
 
@@ -29,6 +47,15 @@ export default function RepositorySettings({ repository, owner, collaborators, b
     const collaboratorForm = useForm({ username: '', role: 'read' });
     const renameForm = useForm({ name: repository.name });
     const transferForm = useForm({ username: '' });
+    const quotaForm = useForm({ quota_mb: lfs_quota_bytes === null ? '' : String(lfs_quota_bytes / (1024 * 1024)) });
+
+    function saveQuota(event: FormEvent) {
+        event.preventDefault();
+        quotaForm.transform((data) => ({
+            quota_mb: data.quota_mb.trim() === '' ? null : Number(data.quota_mb),
+        }));
+        quotaForm.patch(`${base}/lfs-quota`, { preserveScroll: true });
+    }
 
     function rename(event: FormEvent) {
         event.preventDefault();
@@ -143,6 +170,29 @@ export default function RepositorySettings({ repository, owner, collaborators, b
                     <SubmitButton type="submit" disabled={settings.processing}>
                         Save settings
                     </SubmitButton>
+                </form>
+            </section>
+
+            <section className="mb-8">
+                <h2 className="mb-3 text-lg font-medium">Git LFS</h2>
+                <p className="mb-2 max-w-xl text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                    Using {formatBytes(lfs_usage_bytes)} of storage
+                    {lfs_quota_bytes === null ? ' (no quota)' : ` (quota ${formatBytes(lfs_quota_bytes)})`}. Leave the
+                    quota blank for unlimited.
+                </p>
+                <form onSubmit={saveQuota} className="flex max-w-xl items-end gap-3">
+                    <div className="w-48">
+                        <Field label="Quota (MB)" error={quotaForm.errors.quota_mb}>
+                            <Input
+                                value={quotaForm.data.quota_mb}
+                                onChange={(event) => quotaForm.setData('quota_mb', event.target.value)}
+                                placeholder="unlimited"
+                            />
+                        </Field>
+                    </div>
+                    <div className="pb-1">
+                        <SubmitButton disabled={quotaForm.processing}>Save quota</SubmitButton>
+                    </div>
                 </form>
             </section>
 

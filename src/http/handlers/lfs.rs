@@ -43,6 +43,16 @@ pub async fn batch(
     }
 
     let root = storage::root();
+    let quota = if operation == "upload" {
+        crate::lfs::quota_bytes(row.id).await?
+    } else {
+        None
+    };
+    let mut projected = if quota.is_some() {
+        crate::lfs::usage_bytes(row.id).await?
+    } else {
+        0
+    };
     let mut objects = Vec::new();
     for object in payload["objects"].as_array().into_iter().flatten() {
         let oid = object["oid"].as_str().unwrap_or_default();
@@ -56,6 +66,18 @@ pub async fn batch(
         let present = lfs_store::exists(&root, row.id, oid);
         if operation == "upload" {
             if !present {
+                if !crate::lfs::fits(quota, projected, 0, size.max(0)) {
+                    entry["error"] = json!({
+                        "code": 422,
+                        "message": format!(
+                            "LFS storage quota exceeded: the repository stores {projected} of {} bytes",
+                            quota.unwrap_or(0)
+                        ),
+                    });
+                    objects.push(entry);
+                    continue;
+                }
+                projected += size.max(0);
                 entry["authenticated"] = json!(true);
                 entry["actions"] = json!({
                     "upload": { "href": format!("{base}/{oid}"), "header": auth_headers(&authorization) },
@@ -98,6 +120,20 @@ pub async fn upload(
     }
 
     let body = read_body(request).await?;
+    if let Some(limit) = crate::lfs::quota_bytes(row.id).await? {
+        let usage = crate::lfs::usage_bytes(row.id).await?;
+        let replacing =
+            match LfsObject::first_where(LfsObject::repository_id.eq(row.id) & LfsObject::oid.eq(&oid)).await? {
+                Some(existing) => existing.size,
+                None => 0,
+            };
+        if !crate::lfs::fits(Some(limit), usage, replacing, body.len() as i64) {
+            return Ok(error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                &format!("LFS storage quota exceeded: {usage} of {limit} bytes used"),
+            ));
+        }
+    }
     let root = storage::root();
     let repository_id = row.id;
     let object_id = oid.clone();

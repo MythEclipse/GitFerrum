@@ -87,6 +87,7 @@ pub fn routes(route: &mut Router) {
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
         route.patch("/{username}/{repository}/rename", repositories::rename);
+        route.patch("/{username}/{repository}/lfs-quota", repositories::update_lfs_quota);
         route.post("/{username}/{repository}/fork", repositories::fork);
         route.post("/{username}/{repository}/transfer", repositories::transfer);
         route.delete("/{username}/{repository}", repositories::destroy);

@@ -1,6 +1,9 @@
+use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gix::hash::ObjectId;
+use gix::object::Kind;
 use sha2::{Digest, Sha256};
 
 use super::error::GitError;
@@ -71,6 +74,101 @@ pub fn exists(root: &Path, repository_id: u64, oid: &str) -> bool {
     valid_oid(oid) && object_path(root, repository_id, oid).is_file()
 }
 
+/// Removes one stored object file. Returns whether a file was there to remove.
+pub fn remove_object(root: &Path, repository_id: u64, oid: &str) -> Result<bool, GitError> {
+    if !valid_oid(oid) {
+        return Ok(false);
+    }
+    let path = object_path(root, repository_id, oid);
+    if !path.is_file() {
+        return Ok(false);
+    }
+    std::fs::remove_file(path)?;
+
+    Ok(true)
+}
+
+/// Parses a Git LFS pointer blob (`version`, `oid sha256:...`, `size ...`) and returns the oid.
+pub fn parse_pointer(data: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(data).ok()?;
+    let mut lines = text.lines();
+    if lines.next()? != "version https://git-lfs.github.com/spec/v1" {
+        return None;
+    }
+    let mut oid: Option<String> = None;
+    let mut has_size = false;
+    for line in lines {
+        if let Some(value) = line.strip_prefix("oid sha256:") {
+            if !valid_oid(value) {
+                return None;
+            }
+            oid = Some(value.to_owned());
+        } else if line
+            .strip_prefix("size ")
+            .is_some_and(|value| value.parse::<u64>().is_ok())
+        {
+            has_size = true;
+        }
+    }
+
+    if has_size { oid } else { None }
+}
+
+/// Every LFS oid referenced by a pointer blob among the objects reachable from the repository's
+/// references.
+pub fn referenced_oids(repo: &gix::Repository) -> Result<HashSet<String>, GitError> {
+    let mut pending: Vec<ObjectId> = Vec::new();
+    for reference in repo.references()?.all()? {
+        let mut reference = reference?;
+        match reference.target().try_id() {
+            Some(id) => pending.push(id.to_owned()),
+            None => pending.push(reference.peel_to_id()?.detach()),
+        }
+    }
+
+    let mut seen: HashSet<ObjectId> = HashSet::new();
+    let mut referenced: HashSet<String> = HashSet::new();
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        let Ok(object) = repo.find_object(id) else {
+            continue;
+        };
+        match object.kind {
+            Kind::Commit => {
+                if let Ok(commit) = object.try_into_commit() {
+                    pending.extend(commit.parent_ids().map(|parent| parent.detach()));
+                    if let Ok(tree) = commit.tree_id() {
+                        pending.push(tree.detach());
+                    }
+                }
+            }
+            Kind::Tree => {
+                if let Ok(tree) = object.try_into_tree() {
+                    for entry in tree.iter().flatten() {
+                        pending.push(entry.id().detach());
+                    }
+                }
+            }
+            Kind::Blob => {
+                if let Ok(blob) = object.try_into_blob()
+                    && let Some(oid) = parse_pointer(&blob.data)
+                {
+                    referenced.insert(oid);
+                }
+            }
+            Kind::Tag => {
+                if let Ok(target) = object.try_into_tag().and_then(|tag| tag.target_id()) {
+                    pending.push(target.detach());
+                }
+            }
+        }
+    }
+
+    Ok(referenced)
+}
+
 /// Removes every LFS object stored for a repository (used when the repository is deleted).
 pub fn remove(root: &Path, repository_id: u64) -> Result<(), GitError> {
     let directory = root.join("lfs").join(repository_id.to_string());
@@ -83,7 +181,19 @@ pub fn remove(root: &Path, repository_id: u64) -> Result<(), GitError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{oid_of, valid_oid};
+    use super::{oid_of, parse_pointer, valid_oid};
+
+    #[test]
+    fn pointers_need_a_version_an_oid_and_a_size() {
+        let oid = oid_of(b"hello");
+        let pointer = format!("version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 5\n");
+        assert_eq!(parse_pointer(pointer.as_bytes()), Some(oid.clone()));
+        let no_size = format!("version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\n");
+        assert_eq!(parse_pointer(no_size.as_bytes()), None);
+        let bad_version = format!("version https://example.com/v1\noid sha256:{oid}\nsize 5\n");
+        assert_eq!(parse_pointer(bad_version.as_bytes()), None);
+        assert_eq!(parse_pointer(b"just some text\n"), None);
+    }
 
     #[test]
     fn oids_are_sha256_hex() {

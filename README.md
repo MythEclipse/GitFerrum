@@ -188,6 +188,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   line" box for signed-in users) and the pull request author receives a `pull_request_commented`
   notification plus mention notifications. Review threads with resolve state are not implemented
   yet.
+- **Release announcements**: publishing a release (creating a non-draft release or turning a
+  draft into a published release) notifies the repository's watchers and owners with the
+  `release_published` notification kind, subject set to the release name and linking to the
+  release page; the actor never notifies themselves and drafts stay silent. The notifications
+  page renders the new kind as "published release".
 - **Commit statuses**: a token with write access reports statuses for a commit through the JSON
   API (`POST /api/repositories/{owner}/{repo}/statuses/{sha}` with `state` of `pending`,
   `success`, `failure` or `error`, a `context` name and optional `description` and

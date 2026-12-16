@@ -138,6 +138,58 @@ async fn backup_restore(target: String, console: &mut Console) -> laravel::Resul
     Ok(())
 }
 
+/// Prove a backup restores cleanly: verify the backup, restore it into a fresh temporary
+/// directory (never the live storage root) and run the integrity check on every repository in
+/// the manifest. The temporary directory is removed afterwards.
+#[command("backup:exercise")]
+async fn backup_exercise(target: String, console: &mut Console) -> laravel::Result<u8> {
+    let target_path = PathBuf::from(&target);
+    let recovery = std::env::temp_dir().join(format!(
+        "gitferrum-recovery-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or(0)
+    ));
+    let recovery_path = recovery.clone();
+    let result = blocking(move || backup::exercise(&target_path, &recovery_path)).await;
+    let _ = std::fs::remove_dir_all(&recovery);
+    let report = match result {
+        Ok(report) => report,
+        Err(error) => {
+            console.error(format!("{target}: can't exercise the backup: {error}"));
+
+            return Ok(1);
+        }
+    };
+    for repository in &report.repositories {
+        if repository.is_clean() {
+            console.line(format!(
+                "ok      #{} (owner {}): {} refs, {} objects",
+                repository.repository_id, repository.owner_id, repository.refs_checked, repository.objects_checked
+            ));
+        } else {
+            console.line(format!(
+                "broken  #{} (owner {}): {} problem(s)",
+                repository.repository_id,
+                repository.owner_id,
+                repository.problems.len()
+            ));
+            for problem in repository.problems.iter().take(20) {
+                console.error(format!("  {problem}"));
+            }
+        }
+    }
+    console.info(format!(
+        "Restored {} files into a temporary directory and checked {} repositories.",
+        report.files_restored,
+        report.repositories.len()
+    ));
+
+    Ok(if report.is_clean() { 0 } else { 1 })
+}
+
 /// Delete stored LFS objects that no reachable Git LFS pointer references, optionally for a
 /// single repository. `--dry-run` only lists what would be removed.
 #[command("lfs:prune")]

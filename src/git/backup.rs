@@ -170,6 +170,68 @@ pub fn restore(target: &Path, root: &Path) -> Result<RestoreReport, GitError> {
     })
 }
 
+/// One repository restored during a recovery exercise, with what the integrity check found.
+#[derive(Debug, Clone)]
+pub struct ExerciseRepository {
+    pub owner_id: u64,
+    pub repository_id: u64,
+    pub refs_checked: usize,
+    pub objects_checked: usize,
+    pub problems: Vec<String>,
+}
+
+impl ExerciseRepository {
+    pub fn is_clean(&self) -> bool {
+        self.problems.is_empty()
+    }
+}
+
+/// The outcome of restoring a backup into a fresh directory and checking every repository.
+#[derive(Debug, Default, Clone)]
+pub struct ExerciseReport {
+    pub files_restored: usize,
+    pub repositories: Vec<ExerciseRepository>,
+}
+
+impl ExerciseReport {
+    pub fn is_clean(&self) -> bool {
+        self.repositories.iter().all(ExerciseRepository::is_clean)
+    }
+}
+
+/// Proves that a backup restores cleanly without touching the live storage: verifies the
+/// backup, restores it into `recovery_root` (which must be empty or absent), then runs the
+/// integrity check on every repository listed in the manifest inside that directory.
+pub fn exercise(target: &Path, recovery_root: &Path) -> Result<ExerciseReport, GitError> {
+    let manifest = read_manifest(target)?;
+    if recovery_root.exists() && std::fs::read_dir(recovery_root).is_ok_and(|mut entries| entries.next().is_some()) {
+        return Err(GitError::invalid(
+            "the recovery directory must be empty or not exist yet",
+        ));
+    }
+    let restored = restore(target, recovery_root)?;
+    let mut report = ExerciseReport {
+        files_restored: restored.files_restored,
+        repositories: Vec::new(),
+    };
+    for repository in &manifest.repositories {
+        let outcome = super::maintenance::check(recovery_root, repository.owner_id, repository.id);
+        let (refs_checked, objects_checked, problems) = match outcome {
+            Ok(integrity) => (integrity.refs_checked, integrity.objects_checked, integrity.problems),
+            Err(error) => (0, 0, vec![format!("can't open the restored repository: {error}")]),
+        };
+        report.repositories.push(ExerciseRepository {
+            owner_id: repository.owner_id,
+            repository_id: repository.id,
+            refs_checked,
+            objects_checked,
+            problems,
+        });
+    }
+
+    Ok(report)
+}
+
 pub fn read_manifest(target: &Path) -> Result<BackupManifest, GitError> {
     let bytes = std::fs::read(target.join(MANIFEST_NAME))
         .map_err(|error| GitError::invalid(format!("can't read {MANIFEST_NAME} in the backup directory: {error}")))?;

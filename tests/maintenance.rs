@@ -233,3 +233,38 @@ async fn repo_prune_removes_only_unreachable_loose_objects(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn backup_exercise_restores_into_a_temporary_directory_and_checks_every_repository(
+    app: Application,
+) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = bare_repository(&owner, "forge").await?;
+    let (commit_id, _blob) = commit(&repository, "Initial commit")?;
+    let backup = backup_directory(&repository);
+    let backup_text = backup.to_string_lossy().into_owned();
+    app.command(&format!("backup:create {backup_text} --repository {}", repository.id))
+        .await
+        .assert_successful();
+
+    app.command(&format!("backup:exercise {backup_text}"))
+        .await
+        .assert_successful()
+        .assert_output_contains("ok      #")
+        .assert_error_output_contains("Restored ")
+        .assert_error_output_contains("checked 1 repositories.");
+
+    // The exercise restores into its own temporary directory; the live repository is untouched.
+    let live = engine::open(&storage::root(), owner.id, repository.id)?;
+    assert_eq!(engine::resolve_commit(&live, "refs/heads/main")?, Some(commit_id));
+
+    // A tampered backup fails the exercise instead of restoring silently.
+    let head = backup.join(format!("users/{}/{}.git/HEAD", owner.id, repository.id));
+    std::fs::write(&head, b"tampered")?;
+    app.command(&format!("backup:exercise {backup_text}"))
+        .await
+        .assert_failed()
+        .assert_error_output_contains("can't exercise the backup");
+
+    Ok(())
+}

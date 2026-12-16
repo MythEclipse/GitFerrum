@@ -19,6 +19,13 @@ interface Props extends SharedProps {
     invitations: InvitationRow[];
     activity: ActivityItem[];
     repositories: OrganizationRepositoryRow[];
+    stats: {
+        members: number;
+        repositories: number;
+        teams: number;
+        open_issues: number;
+        open_pull_requests: number;
+    };
     can_manage: boolean;
     viewer_role: 'owner' | 'member' | null;
     viewer_username: string | null;
@@ -30,6 +37,7 @@ export default function OrganizationShow({
     invitations,
     activity,
     repositories,
+    stats,
     can_manage,
     viewer_role,
     viewer_username,
@@ -121,6 +129,21 @@ export default function OrganizationShow({
                     )}
                 </div>
             </div>
+
+            <dl className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+                {[
+                    ['Members', stats.members],
+                    ['Repositories', stats.repositories],
+                    ['Teams', stats.teams],
+                    ['Open issues', stats.open_issues],
+                    ['Open pull requests', stats.open_pull_requests],
+                ].map(([label, value]) => (
+                    <div key={label} className="rounded-md border border-[#e3e3e0] px-3 py-2 dark:border-[#3E3E3A]">
+                        <dt className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{label}</dt>
+                        <dd className="text-lg font-semibold">{value}</dd>
+                    </div>
+                ))}
+            </dl>
 
             <h2 className="mt-8 mb-3 text-base font-medium">Repositories</h2>
             {repositories.length === 0 ? (

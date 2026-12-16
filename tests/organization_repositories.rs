@@ -2,7 +2,10 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-use app::models::{AuditLog, Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility};
+use app::models::{
+    AuditLog, Issue, IssueState, Organization, OrganizationMember, OrganizationRole, PullRequest, PullRequestState,
+    Repository, Team, User, Visibility,
+};
 
 async fn organization(owner: &User, slug: &str, name: &str) -> laravel::Result<Organization> {
     let organization = create!(Organization {
@@ -288,6 +291,72 @@ async fn personal_repositories_transfer_to_an_owned_organization(app: Applicatio
         .json(json!({ "username": bob.username.clone() }))
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn organization_page_shows_dashboard_counts(app: Application) -> laravel::Result<()> {
+    let alice = User::factory().create().await?;
+    let organization = organization(&alice, "acme", "Acme").await?;
+    app.post("/organizations/acme/repositories")
+        .acting_as(&alice)
+        .json(json!({ "name": "platform", "description": "Core", "visibility": "public" }))
+        .await
+        .assert_redirect();
+    let repository =
+        Repository::first_where(Repository::organization_id.eq(organization.id) & Repository::name.eq("platform"))
+            .await?
+            .expect("the organization repository exists");
+    create!(Team {
+        organization: &organization,
+        slug: "core",
+        name: "Core",
+        description: None,
+    })
+    .await?;
+    create!(Issue {
+        repository: &repository,
+        number: 1,
+        title: "Open issue",
+        body: None,
+        state: IssueState::Open,
+        author: &alice,
+        closed_at: None,
+    })
+    .await?;
+    create!(Issue {
+        repository: &repository,
+        number: 2,
+        title: "Closed issue",
+        body: None,
+        state: IssueState::Closed,
+        author: &alice,
+        closed_at: None,
+    })
+    .await?;
+    create!(PullRequest {
+        repository: &repository,
+        number: 1,
+        title: "Open pull request",
+        body: None,
+        state: PullRequestState::Open,
+        author: &alice,
+        source_branch: "feature",
+        target_branch: "main",
+        merge_commit: None,
+        merged_at: None,
+        merged_by_id: None,
+    })
+    .await?;
+
+    let page = app.get("/organizations/acme").await.assert_inertia();
+    page.component("Organizations/Show")
+        .equals("stats.members", 1)
+        .equals("stats.repositories", 1)
+        .equals("stats.teams", 1)
+        .equals("stats.open_issues", 1)
+        .equals("stats.open_pull_requests", 1);
 
     Ok(())
 }

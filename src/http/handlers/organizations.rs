@@ -10,7 +10,8 @@ use crate::audit;
 use crate::git::{blocking, engine, storage};
 use crate::http::handlers::organization_invitations;
 use crate::models::{
-    Organization, OrganizationMember, OrganizationRole, Repository, Team, TeamMember, User, Visibility, slugify,
+    Issue, IssueState, Organization, OrganizationMember, OrganizationRole, PullRequest, PullRequestState, Repository,
+    Team, TeamMember, User, Visibility, slugify,
 };
 
 #[derive(Serialize)]
@@ -49,6 +50,15 @@ pub struct SaveOrganization {
     pub description: Option<String>,
     #[validate(max_length(255))]
     pub avatar_url: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct OrganizationStats {
+    pub members: u64,
+    pub repositories: u64,
+    pub teams: u64,
+    pub open_issues: u64,
+    pub open_pull_requests: u64,
 }
 
 #[derive(Serialize)]
@@ -159,6 +169,7 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
     };
     let can_manage = viewer_role == Some(OrganizationRole::Owner);
     let mut repositories: Vec<OrganizationRepositoryRow> = Vec::new();
+    let mut visible_ids: Vec<u64> = Vec::new();
     for repository in Repository::query()
         .filter(Repository::organization_id.eq(organization.id))
         .order_by(Repository::name)
@@ -166,6 +177,7 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
         .await?
     {
         if repository.can_read(viewer.as_ref()).await? {
+            visible_ids.push(repository.id);
             repositories.push(OrganizationRepositoryRow {
                 url: format!("/{}/{}", organization.slug, repository.name),
                 name: repository.name.clone(),
@@ -174,6 +186,31 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
             });
         }
     }
+    let teams = Team::query()
+        .filter(Team::organization_id.eq(organization.id))
+        .count()
+        .await?;
+    let (open_issues, open_pull_requests) = if visible_ids.is_empty() {
+        (0, 0)
+    } else {
+        (
+            Issue::query()
+                .filter(Issue::repository_id.is_in(&visible_ids) & Issue::state.eq(IssueState::Open))
+                .count()
+                .await?,
+            PullRequest::query()
+                .filter(PullRequest::repository_id.is_in(&visible_ids) & PullRequest::state.eq(PullRequestState::Open))
+                .count()
+                .await?,
+        )
+    };
+    let stats = OrganizationStats {
+        members: members.len() as u64,
+        repositories: repositories.len() as u64,
+        teams,
+        open_issues,
+        open_pull_requests,
+    };
     let viewer_username = viewer.as_ref().map(|user| user.username.clone());
     let invitations = if can_manage {
         organization_invitations::for_organization(&organization).await?
@@ -190,6 +227,7 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
             invitations,
             activity,
             repositories,
+            stats,
             can_manage,
             viewer_role,
             viewer_username,

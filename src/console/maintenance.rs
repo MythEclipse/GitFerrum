@@ -2,9 +2,10 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::console::{Console, command};
+use laravel::model::{create, update};
 
 use crate::git::{backup, blocking, engine, gc, lfs as lfs_store, maintenance, storage};
-use crate::models::{LfsObject, Repository};
+use crate::models::{LfsObject, Repository, User, Visibility};
 
 /// Check that every reference resolves and every reachable object reads and parses cleanly.
 /// Read-only: nothing is written to the repositories.
@@ -319,4 +320,130 @@ async fn repo_prune(
     }
 
     Ok(())
+}
+
+fn copy_tree(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let target = to.join(entry.file_name());
+        if file_type.is_dir() {
+            copy_tree(&entry.path(), &target)?;
+        } else if file_type.is_file() {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Import an existing bare repository from the local filesystem into GitFerrum, creating a
+/// repository for `owner` named `name` and copying every ref, object and pack of `path`.
+#[command("repo:import")]
+async fn repo_import(
+    /// Username of the owning account.
+    owner: String,
+    /// Name of the new GitFerrum repository.
+    name: String,
+    /// Path of the existing bare Git repository to import.
+    path: PathBuf,
+    /// Visibility of the new repository: public (default) or private.
+    #[arg(long, default_value = "public")]
+    visibility: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let visibility = match visibility.as_str() {
+        "public" => Visibility::Public,
+        "private" => Visibility::Private,
+        _ => {
+            console.error("Visibility must be `public` or `private`.");
+
+            return Ok(1);
+        }
+    };
+    let Some(owner_row) = User::first_where(User::username.eq(&owner)).await? else {
+        console.error(format!("No such user: {owner}"));
+
+        return Ok(1);
+    };
+    if !User::is_valid_username(&name) {
+        console.error(format!("Invalid repository name: {name}"));
+
+        return Ok(1);
+    }
+    if Repository::query()
+        .filter(
+            Repository::owner_id.eq(owner_row.id) & Repository::organization_id.is_null() & Repository::name.eq(&name),
+        )
+        .exists()
+        .await?
+    {
+        console.error(format!("{owner} already has a repository named {name}"));
+
+        return Ok(1);
+    }
+    if !path.is_dir() {
+        console.error(format!("{} is not a directory", path.display()));
+
+        return Ok(1);
+    }
+    let source = path.clone();
+    let ok = blocking(move || {
+        let repo = gix::open(&source)?;
+
+        Ok(repo.is_bare())
+    })
+    .await;
+    if !matches!(ok, Ok(true)) {
+        console.error(format!("{} is not a bare Git repository", path.display()));
+
+        return Ok(1);
+    }
+
+    let repository = create!(Repository {
+        owner: &owner_row,
+        name: name.as_str(),
+        description: None,
+        visibility: visibility,
+        default_branch: "main",
+        archived_at: None,
+        pushed_at: None,
+    })
+    .await?;
+    let root = storage::root();
+    let (source_root, owner_id, repository_id) = (root.clone(), owner_row.id, repository.id);
+    let target = storage::repository_path(&source_root, owner_id, repository_id);
+    let source_path = path.clone();
+    let copied = blocking(move || {
+        if target.exists() {
+            return Ok(false);
+        }
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        copy_tree(&source_path, &target)?;
+
+        Ok(true)
+    })
+    .await;
+    if !matches!(copied, Ok(true)) || engine::open(&root, owner_id, repository_id).is_err() {
+        let _ = repository.delete().await;
+        console.error(format!("Could not copy {} into GitFerrum storage.", path.display()));
+
+        return Ok(1);
+    }
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let mut repository = repository;
+    update!(repository { pushed_at: Some(now) }).await?;
+    console.info(format!(
+        "Imported {} as #{} {}/{} ({}); push and clone it from the normal Git URLs.",
+        path.display(),
+        repository.id,
+        owner,
+        name,
+        visibility.label().to_lowercase()
+    ));
+
+    Ok(0)
 }

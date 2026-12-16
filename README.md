@@ -164,17 +164,15 @@ tree/file view, commit list and diff).
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- **SSH transport** (keys are managed, the server isn't).
-- Organizations/teams, inline review comments and approvals, branch protection, required
-  status checks, notifications, issue templates, mentions and cross-references, reactions.
-- Git LFS, mirroring, forks/transfers/rename, backup/restore, garbage collection, integrity
-  checks, repository size reporting.
-- Webhooks, releases, package registries, CI/CD, admin console, audit logs.
+- **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
+  repacking loose objects into packs.
+- Organizations and teams, inline review comments and review threads, required status checks,
+  issue templates, reactions and activity feeds.
+- Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.
-- Production hardening: API/Git rate limits, observability, deployment docs, backup
-  verification.
+- Production hardening still missing: profiling, a security audit and Git/API rate limits.
 
 ## Quick start
 
@@ -211,6 +209,8 @@ workflow.
 - [`docs/api.md`](docs/api.md) — HTTP API
 - [`docs/security.md`](docs/security.md) — authentication, authorization, CSRF, Git hardening
 - [`docs/development.md`](docs/development.md) — configuration, database, acceptance check
+- [`docs/deployment.md`](docs/deployment.md) — building, environment, running, backups, monitoring
+- [`docs/upgrading.md`](docs/upgrading.md) — in-place upgrades, migration behaviour, rollback
 - [`PLAN.md`](PLAN.md) — the development plan and roadmap
 
 ## License

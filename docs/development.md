@@ -56,6 +56,11 @@ the active toolchain.
 | `DATABASE_URL` | — | PostgreSQL DSN |
 | `APP_URL` | `http://localhost:8000` | Base URL used by the framework |
 | `APP_DEBUG` | `false` in production | Full error pages and traces |
+| `LOG_FORMAT` | unset | `json` turns log lines (including the access log) into JSON |
+| `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Listen address of the built server |
+
+See [`deployment.md`](deployment.md) for the full production environment, systemd example,
+reverse-proxy notes, backups and monitoring, and [`upgrading.md`](upgrading.md) for upgrades.
 
 ## Manual HTTP acceptance check
 

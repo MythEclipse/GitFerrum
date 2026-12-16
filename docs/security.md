@@ -177,6 +177,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
   private repositories advertise `auth-required: true` in `config.json` (which stays readable)
   and answer index files and downloads only to a token with read access.
 
+## npm registry
+
+- `npm publish` (PUT `/{package}`) needs a Bearer token with write access to a non-archived
+  repository; read-only tokens get 403, missing tokens 401. Names and versions are validated
+  before use in storage paths, the base64 tarball size is capped like other uploads and its
+  declared shasum must match the decoded bytes.
+- Packument reads and tarball downloads follow repository visibility; private repositories
+  answer only to a token with read access.
+
 ## Packages
 
 - Uploading and deleting a package version need a Bearer token with write access to a

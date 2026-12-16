@@ -217,7 +217,15 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   duplicate versions with cargo's `{ errors: [{ detail }] }` shape, and
   `crates/{crate}/{version}/download` returns the bytes. Point cargo at it with
   `registries.gitferrum.index = "sparse+https://host/api/crates/{owner}/{repo}/index/"` and a
-  credential token. npm, Composer and container registries are not implemented yet.
+  credential token.
+- **npm registry**: each repository exposes an npm registry under `/api/npm/{owner}/{repo}/`:
+  `GET /{package}` returns the packument (every version's metadata plus `dist.tarball` on this
+  host, `shasum` and `integrity`), `GET /{package}/-/{file}.tgz` returns the tarball and
+  `PUT /{package}` accepts `npm publish` documents (write token; the base64 `.tgz` attachment is
+  decoded, the declared shasum checked, duplicate versions refused, and the tarball stored by
+  checksum). Unscoped package names only; private repositories answer the packument and tarballs
+  only with a read token. Point npm at it with `npm publish --registry http://host/api/npm/{owner}/{repo}/`.
+  Composer and container registries are not implemented yet.
 - **Release announcements**: publishing a release (creating a non-draft release or turning a
   draft into a published release) notifies the repository's watchers and owners with the
   `release_published` notification kind, subject set to the release name and linking to the
@@ -306,7 +314,7 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
   repacking loose objects into packs.
 - Review threads with resolution state and organization dashboards beyond the organization page
   (invitations, activity, repositories, members and teams).
-- npm, Composer and container registries, a bundled sandboxed runner, and external integrations.
+- Composer and container registries, a bundled sandboxed runner, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.

@@ -36,6 +36,9 @@ The current document is also served at `GET /api/openapi.json`.
 | GET | `/api/crates/{owner}/{repository}/index/{path}` | optional | Cargo sparse index file for one crate (crate name path like `he/ll/hello-crate`); one JSON line per version with `name`, `vers`, `deps`, `cksum`, `features`, `yanked`, `links`, `v` |
 | PUT | `/api/crates/{owner}/{repository}/api/v1/crates/new` | token, write access | `cargo publish` body (LE u32 metadata length, JSON metadata, LE u32 crate length, `.crate` bytes); answers `{ warnings: { invalid_categories, invalid_badges, other } }` or cargo-style `{ errors: [{ detail }] }` |
 | GET | `/api/crates/{owner}/{repository}/crates/{crate}/{version}/download` | optional | The stored `.crate` bytes |
+| GET | `/api/npm/{owner}/{repository}/{package}` | optional | npm packument: `{ _id, name, "dist-tags": { latest }, versions: { version: { …metadata, dist: { tarball, shasum, integrity } } } }` |
+| PUT | `/api/npm/{owner}/{repository}/{package}` | Bearer, write access | `npm publish` document (`versions` metadata plus `_attachments` with the base64 `.tgz`); verifies the declared shasum, refuses duplicate versions; answers 201 `{ ok: true }` |
+| GET | `/api/npm/{owner}/{repository}/{package}/-/{filename}` | optional | The stored tarball bytes (`application/octet-stream`) |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

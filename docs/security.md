@@ -112,6 +112,17 @@ Git routes are outside that group on purpose (git clients have no session or tok
   requires the caller to be an owner of that organization (403 otherwise), refuses names already
   used inside the organization and leaves the storage namespace unchanged.
 
+## Organization invitations
+
+- Only organization owners send and revoke invitations (403 otherwise); invitations target an
+  existing user who is not a member yet, with a role of `member` or `owner`, and one pending
+  invitation per user and organization.
+- Accept and decline are limited to the invitee: any other account gets a 404 so invitations
+  aren't disclosed. Accepting creates the membership with the invited role (skipping if the user
+  already joined some other way) and removes the invitation; declining just removes it.
+- Organization invitations are pending rows only — no e-mail is sent; the invitee sees them on
+  `/organizations`.
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

@@ -55,7 +55,8 @@ src/
 │   │   ├── pull_request_reviewers.rs  Ask for / drop reviewers on a pull request
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
-│   │   ├── organizations.rs  Organization profiles, owners, members, roles and repositories
+│   │   ├── organizations.rs  Organization profiles, owners, members, roles, repositories and activity
+│   │   ├── organization_invitations.rs  Invitations: send, revoke, accept, decline, listings
 │   │   ├── teams.rs          Organization teams, team members and team repository grants
 │   │   ├── reactions.rs      POST /{owner}/{repo}/reactions toggle handler
 │   │   ├── pull_request_inline_comments.rs  Diff-anchored review comments (store, destroy)

@@ -57,6 +57,14 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         invalid!(email => "This account has been suspended.");
     }
 
+    if user.two_factor_confirmed_at.is_some() && user.two_factor_secret.is_some() {
+        let session = login.request().session()?;
+        session.put("two_factor_user_id", user.id);
+        session.put("two_factor_remember", login.remember);
+        rate_limit::clear(&key).await?;
+
+        return Ok(Redirect::to("/two-factor-challenge"));
+    }
     auth.login(&user).remember(login.remember).await?;
     rate_limit::clear(&key).await?;
 

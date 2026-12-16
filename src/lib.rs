@@ -23,6 +23,7 @@ pub mod settings;
 pub mod statuses;
 pub mod support;
 pub mod testing;
+pub mod two_factor;
 pub mod webhooks;
 
 pub use app::{configure, create};

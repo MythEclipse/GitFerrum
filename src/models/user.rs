@@ -15,6 +15,9 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<String>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
     pub is_admin: bool,
     pub bio: Option<String>,
     pub suspended_at: Option<Timestamp>,

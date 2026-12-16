@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { SecondaryButton, Field, Input, SubmitButton, Textarea } from '../../components/Form';
@@ -7,9 +7,11 @@ import { SharedProps, User, useShared } from '../../types';
 
 interface Props extends SharedProps {
     user: User;
+    two_factor_enabled: boolean;
+    two_factor_pending: boolean;
 }
 
-export default function SettingsProfile({ user }: Props) {
+export default function SettingsProfile({ user, two_factor_enabled, two_factor_pending }: Props) {
     useShared<Props>();
     const profile = useForm({ name: user.name, bio: user.bio ?? '' });
     const password = useForm({ current_password: '', password: '', password_confirmation: '' });
@@ -100,6 +102,20 @@ export default function SettingsProfile({ user }: Props) {
                             Update password
                         </SubmitButton>
                     </form>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-lg font-medium">Two-factor authentication</h2>
+                    <p className="mb-2 text-sm">
+                        {two_factor_enabled
+                            ? 'Enabled: signing in asks for a code from your authenticator app.'
+                            : two_factor_pending
+                              ? 'Setup started: confirm a code to enable it.'
+                              : 'Not enabled.'}{' '}
+                        <Link href="/settings/two-factor" className="underline">
+                            Manage
+                        </Link>
+                    </p>
                 </section>
 
                 <section>

@@ -7,7 +7,7 @@ use crate::http::handlers::{
     labels, milestones, notifications, organization_invitations, organizations, packages, password_reset,
     personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments, pull_request_reviewers,
     pull_request_reviews, pull_requests, reactions, releases, repositories, repository_collaborators, settings,
-    settings_password, social, ssh_keys, teams, webhooks, welcome, wiki, workflows,
+    settings_password, social, ssh_keys, teams, two_factor, webhooks, welcome, wiki, workflows,
 };
 
 pub fn routes(route: &mut Router) {
@@ -19,6 +19,10 @@ pub fn routes(route: &mut Router) {
         route
             .post("/register", auth::register)
             .middleware(Throttle::per_minute(10).bucket("auth"));
+        route.get("/two-factor-challenge", two_factor::show_challenge);
+        route
+            .post("/two-factor-challenge", two_factor::challenge)
+            .middleware(Throttle::per_minute(10).bucket("two-factor"));
         route.get("/forgot-password", password_reset::show_forgot);
         route
             .post("/forgot-password", password_reset::send_link)
@@ -43,6 +47,10 @@ pub fn routes(route: &mut Router) {
             .post("/email/verification-notification", email_verification::send)
             .middleware(Throttle::per_minute(5).bucket("email-verification"));
         route.put("/settings/password", settings_password::update);
+        route.get("/settings/two-factor", two_factor::show);
+        route.post("/settings/two-factor", two_factor::start);
+        route.post("/settings/two-factor/confirm", two_factor::confirm);
+        route.delete("/settings/two-factor", two_factor::disable);
 
         route.get("/settings/tokens", personal_access_tokens::index);
         route.post("/settings/tokens", personal_access_tokens::store);

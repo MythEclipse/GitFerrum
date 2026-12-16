@@ -43,3 +43,5 @@ pub mod webhooks;
 pub mod welcome;
 pub mod wiki;
 pub mod workflows;
+
+pub mod two_factor;

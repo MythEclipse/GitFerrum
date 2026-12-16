@@ -5,7 +5,13 @@ use laravel::prelude::*;
 use crate::models::User;
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render("Settings/Profile", props! { user })
+    let two_factor_enabled = user.two_factor_confirmed_at.is_some() && user.two_factor_secret.is_some();
+    let two_factor_pending = !two_factor_enabled && user.two_factor_secret.is_some();
+
+    inertia::render(
+        "Settings/Profile",
+        props! { user, two_factor_enabled, two_factor_pending },
+    )
 }
 
 #[laravel::input(fills = User)]

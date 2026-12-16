@@ -45,18 +45,20 @@ pub async fn info_refs(
             if !row.can_read(user.as_ref()).await? {
                 return Ok(access_denied(user.is_none()));
             }
-            if !upload_pack::wants_v2(request.header("git-protocol")) {
-                return Ok((
-                    StatusCode::BAD_REQUEST,
-                    "GitFerrum serves Git protocol v2; configure the client with protocol.version=2",
-                )
-                    .into_response());
-            }
+            let wants_v2 = upload_pack::wants_v2(request.header("git-protocol"));
+            let (owner_id, repository_id) = (row.owner_id, row.id);
+            let body = blocking(move || {
+                if wants_v2 {
+                    return Ok(upload_pack::advertise());
+                }
+                let root = storage::root();
+                let repo = engine::open(&root, owner_id, repository_id)?;
 
-            Ok(git_response(
-                "application/x-git-upload-pack-advertisement",
-                upload_pack::advertise(),
-            ))
+                upload_pack::advertise_v1(&repo)
+            })
+            .await?;
+
+            Ok(git_response("application/x-git-upload-pack-advertisement", body))
         }
         RECEIVE_PACK => {
             if user.is_none() {
@@ -104,7 +106,7 @@ pub async fn upload_pack(
         let root = storage::root();
         let repo = engine::open(&root, row.owner_id, row.id)?;
 
-        upload_pack::handle(&repo, &body)
+        upload_pack::handle_any(&repo, &body)
     })
     .await?;
 

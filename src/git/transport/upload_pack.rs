@@ -27,6 +27,120 @@ pub fn advertise() -> Vec<u8> {
     out
 }
 
+/// The protocol v0/v1 reference advertisement (used when the client did not request v2).
+pub fn advertise_v1(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
+    let mut capabilities =
+        format!("multi_ack_detailed thin-pack side-band-64k ofs-delta agent={AGENT} object-format=sha1");
+    if let Some(referent) = repo.head()?.referent_name() {
+        capabilities.push_str(&format!(" symref=HEAD:{referent}"));
+    }
+
+    let mut refs = engine::branches(repo)?;
+    refs.extend(engine::tags(repo)?);
+    refs.sort_by(|a, b| a.name.cmp(&b.name));
+
+    let mut out = Vec::new();
+    out.extend(pktline::line_str("# service=git-upload-pack\n"));
+    out.extend(pktline::flush());
+    if refs.is_empty() {
+        out.extend(pktline::line_str(&format!(
+            "{} capabilities^{{}}\0{capabilities}\n",
+            super::receive_pack::ZERO_ID
+        )));
+    } else {
+        for (index, reference) in refs.iter().enumerate() {
+            let line = if index == 0 {
+                format!("{} {}\0{capabilities}\n", reference.target, reference.name)
+            } else {
+                format!("{} {}\n", reference.target, reference.name)
+            };
+            out.extend(pktline::line_str(&line));
+        }
+    }
+    out.extend(pktline::flush());
+
+    Ok(out)
+}
+
+/// Whether the first pkt-line of a POST body is a protocol v2 command.
+pub fn is_v2_request(body: &[u8]) -> bool {
+    match Reader::new(body).next() {
+        Ok(Some(Packet::Data(payload))) => payload.starts_with(b"command="),
+        _ => false,
+    }
+}
+
+/// Answers either a protocol v2 request (`ls-refs`/`fetch`) or a protocol v0/v1 upload-pack
+/// request (want/have negotiation).
+pub fn handle_any(repo: &gix::Repository, body: &[u8]) -> Result<Vec<u8>, GitError> {
+    if is_v2_request(body) {
+        handle(repo, body)
+    } else {
+        handle_v1(repo, body)
+    }
+}
+
+fn handle_v1(repo: &gix::Repository, body: &[u8]) -> Result<Vec<u8>, GitError> {
+    let mut reader = Reader::new(body);
+    let mut wants: Vec<ObjectId> = Vec::new();
+    let mut haves: Vec<ObjectId> = Vec::new();
+    let mut capabilities = String::new();
+    let mut done = false;
+    while let Some(packet) = reader.next()? {
+        let Packet::Data(payload) = packet else {
+            continue;
+        };
+        let text = pktline::text(payload)?;
+        if let Some(rest) = text.strip_prefix("want ") {
+            let mut parts = rest.split_whitespace();
+            let id = parse_id(parts.next().unwrap_or_default())?;
+            wants.push(id);
+            if capabilities.is_empty() {
+                capabilities = parts.collect::<Vec<_>>().join(" ");
+            }
+        } else if let Some(rest) = text.strip_prefix("have ") {
+            haves.push(parse_id(rest.trim())?);
+        } else if text.trim() == "done" {
+            done = true;
+        }
+    }
+    if wants.is_empty() {
+        return Err(GitError::protocol("upload-pack: no want lines"));
+    }
+    for want in &wants {
+        if repo.try_find_object(*want)?.is_none() {
+            return Err(GitError::protocol(format!("upload-pack: not our ref {want}")));
+        }
+    }
+    let common: Vec<ObjectId> = haves
+        .into_iter()
+        .filter(|id| repo.try_find_object(*id).ok().flatten().is_some())
+        .collect();
+
+    let mut out = Vec::new();
+    if let Some(last) = common.last() {
+        out.extend(pktline::line_str(&format!("ACK {last}\n")));
+    } else {
+        out.extend(pktline::line_str("NAK\n"));
+    }
+    if !done {
+        return Ok(out);
+    }
+    let objects = pack::objects_to_send(repo, &wants, &common, true)?;
+    let pack = pack::build_pack(repo, objects)?;
+    if capabilities
+        .split_whitespace()
+        .any(|capability| capability == "side-band-64k")
+    {
+        pktline::sideband(&mut out, 1, &pack);
+        out.extend(pktline::flush());
+    } else {
+        out.extend_from_slice(&pack);
+    }
+
+    Ok(out)
+}
+
 /// Answers a protocol v2 `POST git-upload-pack` request: either `ls-refs` or `fetch`.
 pub fn handle(repo: &gix::Repository, body: &[u8]) -> Result<Vec<u8>, GitError> {
     let request = Request::parse(body)?;

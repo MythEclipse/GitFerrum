@@ -71,7 +71,14 @@ async fn a_public_repository_advertises_upload_pack_v2(app: Application) -> lara
         .assert_header("content-type", "application/x-git-upload-pack-advertisement")
         .assert_see("version 2");
 
-    app.get(&url).await.assert_status(400);
+    // Without the v2 header the server answers the protocol v0/v1 advertisement.
+    let legacy = app.get(&url).await;
+    legacy
+        .assert_ok()
+        .assert_header("content-type", "application/x-git-upload-pack-advertisement")
+        .assert_see("# service=git-upload-pack")
+        .assert_see("side-band-64k");
+    assert!(!legacy.text().contains("version 2"));
 
     let unknown = format!("/{}/missing.git/info/refs?service=git-upload-pack", user.username);
     app.get(&unknown)
@@ -307,6 +314,54 @@ async fn the_git_routes_ignore_the_web_session_and_csrf(app: Application) -> lar
         .body(Vec::new())
         .await
         .assert_bad_request();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn upload_pack_serves_protocol_v1_fetches(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let repository = bare_repository(&user, "forge", Visibility::Public).await?;
+    let head = commit_readme(&repository, "# Hello\n")?;
+    let url = format!("/{}/{}.git/git-upload-pack", user.username, repository.name);
+
+    let advertisement = app
+        .get(format!(
+            "/{}/{}.git/info/refs?service=git-upload-pack",
+            user.username, repository.name
+        ))
+        .await;
+    advertisement.assert_ok().assert_see(&format!("{head} refs/heads/main"));
+
+    // A v1 fetch with no haves receives NAK and a side-band wrapped packfile.
+    let mut request = Vec::new();
+    request.extend(pktline::line_str(&format!("want {head} side-band-64k ofs-delta\n")));
+    request.extend(pktline::flush());
+    request.extend(pktline::line_str("done\n"));
+    let response = app
+        .post(&url)
+        .header("content-type", "application/x-git-upload-pack-request")
+        .body(request)
+        .await;
+    response
+        .assert_ok()
+        .assert_header("content-type", "application/x-git-upload-pack-result");
+    let text = response.text();
+    assert!(text.contains("NAK"), "unexpected response: {text:?}");
+    assert!(text.contains("PACK"), "the response carries a packfile");
+
+    // Haves that exist are acknowledged before the client says done.
+    let mut negotiation = Vec::new();
+    negotiation.extend(pktline::line_str(&format!("want {head} side-band-64k ofs-delta\n")));
+    negotiation.extend(pktline::flush());
+    negotiation.extend(pktline::line_str(&format!("have {head}\n")));
+    negotiation.extend(pktline::flush());
+    let ack = app
+        .post(&url)
+        .header("content-type", "application/x-git-upload-pack-request")
+        .body(negotiation)
+        .await;
+    ack.assert_ok().assert_see(&format!("ACK {head}"));
 
     Ok(())
 }

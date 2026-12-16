@@ -134,6 +134,24 @@ Git routes are outside that group on purpose (git clients have no session or tok
   branch, checked again at merge time before references are updated. Missing and non-successful
   contexts both block the merge.
 
+## Workflows and runners
+
+- The application never executes repository code. Jobs are queued and handed to external
+  runners; what a runner is allowed to do, and the CPU, memory, disk, time and network limits it
+  runs under, are enforced by the runner environment the operator controls, kept separate from
+  the application and its database credentials.
+- Runner registration, listing and revocation need a user token with write access to the
+  repository (401 without a token, 403 for read-only users). Registering returns the runner
+  token once; only its SHA-256 hash is stored. Runner tokens carry the `gfn_` prefix and are
+  accepted only on the runner agent endpoints (`/api/runner/jobs/…`); user tokens are not
+  accepted there and runner tokens are not accepted as user tokens.
+- A runner can only claim jobs of its own repository, post logs for or complete jobs it claimed
+  while they are running (404 for jobs claimed by another runner or belonging to another
+  repository, 409 when a job is no longer running). Cancelling a run marks queued jobs
+  cancelled so no runner claims them; results of already-claimed jobs do not change the run.
+- When a run finishes the workflow's combined result is recorded as a commit status named after
+  the workflow, which can then satisfy required status checks on protected branches.
+
 ## Packages
 
 - Uploading and deleting a package version need a Bearer token with write access to a

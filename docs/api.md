@@ -22,6 +22,12 @@ The current document is also served at `GET /api/openapi.json`.
 | PUT | `/api/repositories/{owner}/{repository}/packages/{package}/{version}?filename=` | Bearer, write access | Upload (or replace) one generic package version; the raw body is the file (≤ 50 MiB), `filename` defaults to `{package}-{version}.bin`; answers `{ name, version, filename, size_bytes, sha256 }` |
 | GET | `/api/repositories/{owner}/{repository}/packages/{package}/{version}` | optional | The version's bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="…"` |
 | DELETE | `/api/repositories/{owner}/{repository}/packages/{package}/{version}` | Bearer, write access | Deletes one version and its stored bytes: `{ deleted, name, version }` |
+| GET | `/api/repositories/{owner}/{repository}/runners` | Bearer, write access | List of runners: `{ runners: [{ id, name, token_prefix, last_seen_at }] }` |
+| POST | `/api/repositories/{owner}/{repository}/runners` | Bearer, write access | Register a runner (`name` required, unique per repository): `{ id, name, token, token_prefix }` — the `gfn_…` token is shown once |
+| DELETE | `/api/repositories/{owner}/{repository}/runners/{runner}` | Bearer, write access | Revoke a runner: `{ deleted: true }` |
+| POST | `/api/runner/jobs/claim` | runner token | Claim the oldest queued job of the runner's repository: `{ job: { id, name, run_id, workflow_name, workflow_path, ref, sha } }`, or 204 when there is nothing queued |
+| POST | `/api/runner/jobs/{job}/logs` | runner token | Append a build-log chunk (raw body, ≤ 64 KiB) to a job the runner owns and is running: `{ appended }` |
+| POST | `/api/runner/jobs/{job}/complete` | runner token | Finish a running job with `{ "result": "success" \| "failure" }`; the last job sets the run status and records the workflow's commit status |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

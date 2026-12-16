@@ -56,7 +56,7 @@ details for anyone to see.
 | `SERVER_IDLE_TIMEOUT` | `75` | Seconds before an idle connection is closed |
 | `LOG_CHANNEL` / `LOG_LEVEL` | `stderr` / `info` | Where logs go and how much is kept |
 | `LOG_FORMAT=json` | unset | JSON log lines; the access log line carries `method`, `path`, `status`, `duration_ms` |
-| `SESSION_DRIVER` / `CACHE_STORE` | `database` | Session and cache stores (see `.env.example`) |
+| `SESSION_DRIVER` / `CACHE_STORE` | `database` | Session and cache stores (see `.env.example`); rate-limit counters live in the cache store, so use a store shared by every app instance (database or Redis) |
 
 ## Database
 

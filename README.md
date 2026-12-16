@@ -116,6 +116,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Rate limits** (framework `Throttle` middleware, counters in the cache store): login and
+  registration share a `auth` bucket of 10 requests per minute per client (per user id when
+  signed in, otherwise per IP), the JSON API under `/api` allows 60 requests per minute
+  (`api` bucket), and the Git Smart HTTP + LFS endpoints share 120 requests per minute
+  (`git-http` bucket). Exceeding a limit answers `429` with the rate-limit headers.
 - **Reactions**: signed-in readers of a repository can react with the usual eight emoji
   (`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`) to an issue, an issue
   comment, a pull request or a pull request comment (`POST /{owner}/{repo}/reactions` toggles
@@ -190,7 +195,7 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.
-- Production hardening still missing: profiling, a security audit and Git/API rate limits.
+- Production hardening still missing: profiling and an independent security audit.
 
 ## Quick start
 

@@ -79,6 +79,21 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Rate limiting
+
+The framework's `Throttle` middleware guards the abuse-prone entry points; counters live in the
+cache store (the database store by default, so limits are shared across app instances):
+
+- `POST /login` and `POST /register` share the `auth` bucket: 10 requests per minute per client
+  (per user id for signed-in users, per IP for guests) — brute-force protection for credentials.
+- Every `/api` route sits in the `api` bucket: 60 requests per minute per client.
+- Git Smart HTTP and LFS routes (`info/refs`, `git-upload-pack`, `git-receive-pack`, LFS
+  batch/upload/download/verify) share the `git-http` bucket: 120 requests per minute per client
+  (a clone or push is two requests). `/up` and `/metrics` are not throttled.
+
+Over the limit Laravel answers `429 Too Many Requests` with `x-ratelimit-*` headers. Behind a
+reverse proxy, configure trusted proxies so guest limits key on the real client IP.
+
 ## Reactions
 
 - Reacting needs a session (guests get the auth failure) and read access to the repository;

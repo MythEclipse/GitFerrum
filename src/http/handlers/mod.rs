@@ -21,6 +21,7 @@ pub mod pull_request_comments;
 pub mod pull_request_reviewers;
 pub mod pull_request_reviews;
 pub mod pull_requests;
+pub mod reactions;
 pub mod releases;
 pub mod repositories;
 pub mod repository_collaborators;

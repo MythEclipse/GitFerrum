@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
+import Reactions from '../../components/Reactions';
 import Timeline from '../../components/Timeline';
 import { useRef } from 'react';
 import type { FormEvent } from 'react';
@@ -173,6 +174,13 @@ export default function PullRequestShow({
                                 __html: pull.body_html ?? '<p><em>No description provided.</em></p>',
                             }}
                         />
+                        <Reactions
+                            base={base}
+                            target="pull_request"
+                            targetId={pull.id}
+                            chips={pull.reactions}
+                            signedIn={!!auth.user}
+                        />
                     </article>
 
                     {reviews.map((review) => (
@@ -255,6 +263,13 @@ export default function PullRequestShow({
                             <div
                                 className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
                                 dangerouslySetInnerHTML={{ __html: comment.body_html }}
+                            />
+                            <Reactions
+                                base={base}
+                                target="pull_request_comment"
+                                targetId={comment.id}
+                                chips={comment.reactions}
+                                signedIn={!!auth.user}
                             />
                         </article>
                     ))}

@@ -202,7 +202,14 @@ export interface IssueRow {
     updated_at: string;
 }
 
+export interface ReactionChip {
+    reaction: string;
+    count: number;
+    reacted: boolean;
+}
+
 export interface IssueView {
+    id: number;
     number: number;
     title: string;
     state: 'open' | 'closed';
@@ -213,6 +220,7 @@ export interface IssueView {
     milestone: MilestoneChip | null;
     created_at: string;
     closed_at: string | null;
+    reactions: ReactionChip[];
 }
 
 export interface CommentView {
@@ -221,6 +229,7 @@ export interface CommentView {
     body_html: string;
     created_at: string;
     can_delete: boolean;
+    reactions: ReactionChip[];
 }
 
 export interface IssueFilters {
@@ -251,6 +260,7 @@ export interface PullRequestRow {
 }
 
 export interface PullRequestView {
+    id: number;
     number: number;
     title: string;
     state: 'open' | 'closed' | 'merged';
@@ -262,6 +272,7 @@ export interface PullRequestView {
     merged_at: string | null;
     merged_by: Profile | null;
     created_at: string;
+    reactions: ReactionChip[];
 }
 
 export interface BranchProtectionRow {

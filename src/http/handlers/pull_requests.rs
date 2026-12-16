@@ -22,6 +22,7 @@ use crate::models::{
     PullRequestState, Repository, ReviewState, User,
 };
 use crate::notifications;
+use crate::reactions::ReactionChip;
 use crate::support::references::References;
 use crate::webhooks;
 
@@ -50,6 +51,7 @@ pub struct PullRequestRow {
 
 #[derive(Serialize)]
 pub struct PullRequestView {
+    pub id: u64,
     pub number: i64,
     pub title: String,
     pub state: PullRequestState,
@@ -61,6 +63,7 @@ pub struct PullRequestView {
     pub merged_at: Option<Timestamp>,
     pub merged_by: Option<Profile>,
     pub created_at: Timestamp,
+    pub reactions: Vec<ReactionChip>,
 }
 
 #[derive(Serialize)]
@@ -341,6 +344,9 @@ pub async fn show(
     }
     let references = References::build(&view.owner, &view.repository, &sources).await?;
 
+    let comment_ids: Vec<u64> = comment_rows.iter().map(|comment| comment.id).collect();
+    let comment_chips = crate::reactions::chips("pull_request_comment", &comment_ids, view.user.as_ref()).await?;
+    let pull_chips = crate::reactions::chips("pull_request", &[pull.id], view.user.as_ref()).await?;
     let comments: Vec<CommentView> = comment_rows
         .iter()
         .map(|comment| {
@@ -355,6 +361,7 @@ pub async fn show(
                 references.render(&comment.body),
                 comment.created_at,
                 can_delete,
+                crate::reactions::chips_for(&comment_chips, comment.id),
             )
         })
         .collect();
@@ -499,6 +506,7 @@ pub async fn show(
     let timeline = sorted(timeline);
 
     let pull_view = PullRequestView {
+        id: pull.id,
         number: pull.number,
         title: pull.title.clone(),
         state: pull.state,
@@ -514,6 +522,7 @@ pub async fn show(
             .and_then(|user| user.as_ref())
             .map(Profile::from),
         created_at: pull.created_at,
+        reactions: crate::reactions::chips_for(&pull_chips, pull.id),
     };
 
     Ok(inertia::render(

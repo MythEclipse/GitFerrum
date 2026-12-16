@@ -11,6 +11,7 @@ pub mod listeners;
 pub mod metrics;
 pub mod models;
 pub mod notifications;
+pub mod reactions;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;

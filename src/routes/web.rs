@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
     notifications, personal_access_tokens, profiles, pull_request_comments, pull_request_reviewers,
-    pull_request_reviews, pull_requests, releases, repositories, repository_collaborators, settings, settings_password,
-    social, ssh_keys, webhooks, welcome, wiki,
+    pull_request_reviews, pull_requests, reactions, releases, repositories, repository_collaborators, settings,
+    settings_password, social, ssh_keys, webhooks, welcome, wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -67,6 +67,7 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/discussions", discussions::index);
     route.get("/{username}/{repository}/discussions/{number}", discussions::show);
     route.middleware(Authenticate).group(|route| {
+        route.post("/{username}/{repository}/reactions", reactions::toggle);
         route.get("/{username}/{repository}/discussions/new", discussions::create);
         route.post("/{username}/{repository}/discussions", discussions::store);
         route.get("/{username}/{repository}/discussions/{number}/edit", discussions::edit);

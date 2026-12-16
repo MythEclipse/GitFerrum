@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
+import Reactions from '../../components/Reactions';
 import Timeline from '../../components/Timeline';
 import type { FormEvent } from 'react';
 
@@ -98,6 +99,13 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                 __html: issue.body_html ?? '<p><em>No description provided.</em></p>',
                             }}
                         />
+                        <Reactions
+                            base={base}
+                            target="issue"
+                            targetId={issue.id}
+                            chips={issue.reactions}
+                            signedIn={!!auth.user}
+                        />
                     </article>
 
                     {comments.map((comment) => (
@@ -123,6 +131,13 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                             <div
                                 className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
                                 dangerouslySetInnerHTML={{ __html: comment.body_html }}
+                            />
+                            <Reactions
+                                base={base}
+                                target="issue_comment"
+                                targetId={comment.id}
+                                chips={comment.reactions}
+                                signedIn={!!auth.user}
                             />
                         </article>
                     ))}

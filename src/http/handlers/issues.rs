@@ -13,6 +13,7 @@ use crate::http::handlers::profiles::Profile;
 use crate::http::handlers::timeline::{TimelineEntry, sorted};
 use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, NotificationKind, Repository, User};
 use crate::notifications;
+use crate::reactions::ReactionChip;
 use crate::support::references::References;
 use crate::webhooks;
 
@@ -93,6 +94,7 @@ pub struct IssueRow {
 
 #[derive(Serialize)]
 pub struct IssueView {
+    pub id: u64,
     pub number: i64,
     pub title: String,
     pub state: IssueState,
@@ -103,6 +105,7 @@ pub struct IssueView {
     pub milestone: Option<MilestoneChip>,
     pub created_at: Timestamp,
     pub closed_at: Option<Timestamp>,
+    pub reactions: Vec<ReactionChip>,
 }
 
 pub async fn index(
@@ -353,6 +356,9 @@ pub async fn show(
     }
     let timeline = sorted(timeline);
 
+    let comment_ids: Vec<u64> = issue.comments.iter().map(|comment| comment.id).collect();
+    let comment_chips = crate::reactions::chips("issue_comment", &comment_ids, signed_in).await?;
+    let issue_chips = crate::reactions::chips("issue", &[issue.id], signed_in).await?;
     let comments: Vec<CommentView> = issue
         .comments
         .iter()
@@ -365,11 +371,13 @@ pub async fn show(
                 references.render(&comment.body),
                 comment.created_at,
                 can_delete,
+                crate::reactions::chips_for(&comment_chips, comment.id),
             )
         })
         .collect();
 
     let issue_view = IssueView {
+        id: issue.id,
         number: issue.number,
         title: issue.title.clone(),
         state: issue.state,
@@ -384,6 +392,7 @@ pub async fn show(
             .map(MilestoneChip::from),
         created_at: issue.created_at,
         closed_at: issue.closed_at,
+        reactions: crate::reactions::chips_for(&issue_chips, issue.id),
     };
 
     Ok(inertia::render(

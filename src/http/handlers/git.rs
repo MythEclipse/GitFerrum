@@ -170,13 +170,13 @@ pub async fn receive_pack(
     Ok(git_response("application/x-git-receive-pack-result", push.report))
 }
 
-fn repository_name(segment: &str) -> Option<&str> {
+pub(crate) fn repository_name(segment: &str) -> Option<&str> {
     segment
         .strip_suffix(".git")
         .filter(|name| !name.is_empty() && !name.contains('/'))
 }
 
-async fn read_body(mut request: Request) -> laravel::Result<Vec<u8>> {
+pub(crate) async fn read_body(mut request: Request) -> laravel::Result<Vec<u8>> {
     request.load_input().await?;
     let body = request.content().map(|bytes| bytes.to_vec()).unwrap_or_default();
 
@@ -202,7 +202,7 @@ fn decode_body(body: &[u8], encoding: Option<&str>) -> Result<Vec<u8>, GitError>
 
 /// Resolves HTTP Basic credentials to a user: the password may be a personal access token or
 /// the account's own password. Suspended accounts can't authenticate.
-async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
+pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
     let Some(value) = request.header("authorization") else {
         return Ok(None);
     };

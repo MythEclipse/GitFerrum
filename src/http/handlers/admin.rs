@@ -203,7 +203,11 @@ pub async fn destroy_repository(
     let root = git::storage::root();
     let (owner_id, repository_id) = (row.owner_id, row.id);
     row.delete().await?;
-    git::blocking(move || crate::git::engine::remove(&root, owner_id, repository_id)).await?;
+    git::blocking(move || {
+        crate::git::engine::remove(&root, owner_id, repository_id)?;
+        crate::git::lfs::remove(&root, repository_id)
+    })
+    .await?;
     audit::record(&user, "repository.deleted", summary).await?;
 
     Ok(Redirect::back().with("status", "Repository deleted."))

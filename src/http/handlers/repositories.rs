@@ -422,7 +422,11 @@ pub async fn destroy(
 
     let summary = format!("Deleted {}/{}", owner.username, repository.name);
     repository.delete().await?;
-    git::blocking(move || engine::remove(&root, owner_id, repository_id)).await?;
+    git::blocking(move || {
+        engine::remove(&root, owner_id, repository_id)?;
+        crate::git::lfs::remove(&root, repository_id)
+    })
+    .await?;
     audit::record(&user, "repository.deleted", summary).await?;
 
     Ok(redirect!(super::dashboard::show))

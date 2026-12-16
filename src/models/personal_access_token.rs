@@ -1,6 +1,6 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::time::Timestamp;
-use rand::RngCore;
+use rand::Rng;
 use sha2::{Digest, Sha256};
 
 use crate::models::User;

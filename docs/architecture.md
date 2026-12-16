@@ -46,6 +46,7 @@ src/
 │   │   ├── pull_request_comments.rs
 │   │   ├── pull_request_reviews.rs  Approve / request changes / dismiss
 │   │   ├── branch_protections.rs    Protected branches settings (admin only)
+│   │   ├── notifications.rs  Notification inbox, mark read / mark all
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
@@ -54,7 +55,8 @@ src/
 ├── models/                   User, Repository, RepositoryCollaborator,
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
 │                             Label, Milestone, PullRequest, PullRequestComment,
-│                             PullRequestReview, BranchProtection (+ factories, policies)
+│                             PullRequestReview, BranchProtection, Notification
+│                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
 │   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD
@@ -67,6 +69,7 @@ src/
 │   │   ├── upload_pack.rs    Protocol v2: advertisement, ls-refs, fetch
 │   │   └── receive_pack.rs   Advertisement, pack indexing, ref updates, report
 │   └── error.rs              GitError -> HTTP error conversion
+├── notifications.rs          Notification fan-out helper (one row per recipient, never the actor)
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
 ├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)

@@ -50,8 +50,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   push/merge, and a deletion switch. Merges are refused until the approvals are in and by
   non-admins on admin-only branches; pushes to matching branches refuse deletions (unless
   allowed) and non-admin pushes, in both cases reported as a rejected ref in the Git status.
-  Force-pushes are always refused on branches. Inline code comments, review threads, required
-  status checks and reviewer assignment are not implemented yet.
+  Force-pushes are always refused on branches.
+- **Notifications**: issues, comments, closes, pull requests, reviews, merges and closes notify
+  the repository owner, the author and everyone who commented, minus the person who did it.
+  `/notifications` lists them newest first with unread markers, "Mark read" per row and
+  "Mark all as read"; the header shows the unread count. Inline code comments, review threads,
+  required status checks and reviewer assignment are not implemented yet.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).

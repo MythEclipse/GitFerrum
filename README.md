@@ -295,7 +295,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.
-- Production hardening still missing: profiling and an independent security audit.
+- Production hardening still missing: an independent security audit (the profiling workflow is
+  documented in [`docs/profiling.md`](docs/profiling.md) and the `/metrics` latency histogram).
 
 ## Quick start
 
@@ -334,6 +335,7 @@ workflow.
 - [`docs/development.md`](docs/development.md) — configuration, database, acceptance check
 - [`docs/deployment.md`](docs/deployment.md) — building, environment, running, backups, monitoring
 - [`docs/upgrading.md`](docs/upgrading.md) — in-place upgrades, migration behaviour, rollback
+- [`docs/profiling.md`](docs/profiling.md) — latency histogram, perf/flame graphs, database and Git profiling
 - [`PLAN.md`](PLAN.md) — the development plan and roadmap
 
 ## License

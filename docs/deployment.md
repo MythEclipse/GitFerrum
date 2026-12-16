@@ -135,7 +135,8 @@ not publish it. `/up` is the liveness endpoint for load balancers and monitors.
 
 - `GET /up` — `200` once the application has started; point the load balancer's health check
   here.
-- `GET /metrics` — Prometheus text format: `gitferrum_http_requests_total`,
+- `GET /metrics` — Prometheus text format: request latency histogram
+  `gitferrum_http_request_latency_seconds` (buckets, sum, count), `gitferrum_http_requests_total`,
   `gitferrum_http_responses_total{status="2xx|3xx|4xx|5xx|other"}`,
   `gitferrum_http_request_duration_seconds_sum`, `gitferrum_git_upload_pack_total`,
   `gitferrum_git_receive_pack_total`, `gitferrum_lfs_uploads_total`,

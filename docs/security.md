@@ -79,6 +79,14 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Reviewer requests
+
+- Asking for or removing reviewers needs the pull request author or write access; guests get
+  the auth failure, other users 403. Only open pull requests accept requests, the pull request
+  author and unknown usernames are rejected, and a duplicate request is a validation error.
+- The request is recorded in the audit log (`pull_request.reviewer_requested`) and notifies
+  only the requested user.
+
 ## Mentions and references
 
 - Mention and reference links are only created for usernames and issue/PR numbers that exist in

@@ -110,6 +110,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Reviewer requests**: on an open pull request the author or anyone with write access can ask
+  a user to review it (`POST /{owner}/{repo}/pulls/{number}/reviewers`, audited, removes via
+  `DELETE …/reviewers/{username}`). Requested reviewers are listed in the pull request sidebar,
+  the author of the pull request and unknown/already-requested users are rejected with
+  validation errors, the reviewer gets a `review_requested` notification, and submitting a
+  review clears that reviewer's request automatically.
 - **Timelines**: issue and pull request pages end with a timeline of what happened, oldest
   first — opened, commits, comments, reviews, review dismissals, merged and (for issues) closed.
   Commit entries come from the existing commit list while a pull request is open, and after a

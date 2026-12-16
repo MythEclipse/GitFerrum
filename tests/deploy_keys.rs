@@ -25,13 +25,13 @@ async fn repository_admins_manage_deploy_keys(app: Application) -> laravel::Resu
     let outsider = User::factory().create().await?;
 
     // Outsiders cannot reach the deploy key endpoint: the private repository answers 404.
-    app.post(&format!("/{}/forge/deploy-keys", owner.username))
+    app.post(format!("/{}/forge/deploy-keys", owner.username))
         .acting_as(&outsider)
         .form([("title", "CI".to_owned()), ("public_key", KEY.to_owned())])
         .await
         .assert_status(404);
 
-    app.post(&format!("/{}/forge/deploy-keys", owner.username))
+    app.post(format!("/{}/forge/deploy-keys", owner.username))
         .acting_as(&owner)
         .form([
             ("title", "CI".to_owned()),
@@ -49,7 +49,7 @@ async fn repository_admins_manage_deploy_keys(app: Application) -> laravel::Resu
     assert_eq!(key.created_by_id, Some(owner.id));
 
     // The settings page lists it.
-    app.get(&format!("/{}/forge/settings", owner.username))
+    app.get(format!("/{}/forge/settings", owner.username))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -57,7 +57,7 @@ async fn repository_admins_manage_deploy_keys(app: Application) -> laravel::Resu
         .equals("deploy_keys.0.can_write", true);
 
     // A private key is refused.
-    app.post(&format!("/{}/forge/deploy-keys", owner.username))
+    app.post(format!("/{}/forge/deploy-keys", owner.username))
         .from(&format!("/{}/forge/settings", owner.username))
         .acting_as(&owner)
         .form([
@@ -68,7 +68,7 @@ async fn repository_admins_manage_deploy_keys(app: Application) -> laravel::Resu
         .assert_redirect_back_with_errors(&["public_key"]);
 
     // The same key cannot be registered twice.
-    app.post(&format!("/{}/forge/deploy-keys", owner.username))
+    app.post(format!("/{}/forge/deploy-keys", owner.username))
         .from(&format!("/{}/forge/settings", owner.username))
         .acting_as(&owner)
         .form([("title", "again".to_owned()), ("public_key", KEY.to_owned())])
@@ -76,11 +76,11 @@ async fn repository_admins_manage_deploy_keys(app: Application) -> laravel::Resu
         .assert_redirect_back_with_errors(&["public_key"]);
 
     // Writers can delete a key; unknown ids answer 404.
-    app.delete(&format!("/{}/forge/deploy-keys/{}", owner.username, key.id + 500))
+    app.delete(format!("/{}/forge/deploy-keys/{}", owner.username, key.id + 500))
         .acting_as(&owner)
         .await
         .assert_status(404);
-    app.delete(&format!("/{}/forge/deploy-keys/{}", owner.username, key.id))
+    app.delete(format!("/{}/forge/deploy-keys/{}", owner.username, key.id))
         .acting_as(&owner)
         .await
         .assert_redirect();

@@ -56,6 +56,7 @@ src/
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
 │   │   ├── organizations.rs  Organization profiles, owners, members, roles and repositories
+│   │   ├── teams.rs          Organization teams, team members and team repository grants
 │   │   ├── reactions.rs      POST /{owner}/{repo}/reactions toggle handler
 │   │   ├── pull_request_inline_comments.rs  Diff-anchored review comments (store, destroy)
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify

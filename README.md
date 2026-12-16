@@ -145,6 +145,20 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   repository and is keyed by ids, so ownership is purely the `organization_id` column.
   Deleting an organization with repositories is refused; transferring repositories into or out
   of an organization is not implemented yet.
+- **Teams** (third organizations slice): organization owners create teams from
+  `/organizations/{slug}/teams` (name, description; the slug is derived from the name and unique
+  per organization) and the creator joins as a maintainer. `/organizations/{slug}/teams/{team}`
+  lists the team's members and repository grants: organization owners and team maintainers add
+  organization members to the team, change roles (`maintainer` can manage, `member` only
+  belongs) and remove members; any member may leave. Organization owners grant the team
+  `read`, `write` or `admin` on one of the organization's repositories (re-granting updates the
+  roll) and revoke grants. Team grants feed the same centralized role resolution as
+  collaborators and organization ownership, so web pages, the API and Git transport all honor
+  them; the highest grant wins, and losing team membership or a grant removes the access.
+  Removing a user from the organization drops their team memberships there. Only organization
+  owners delete teams; deletion cascades memberships and grants. Audit entries: `team.created`,
+  `team.updated`, `team.deleted`, `team.member_added`, `team.member_role_changed`,
+  `team.member_removed`, `team.repository_granted`, `team.repository_revoked`.
 - **Inline review comments**: on the pull request page each changed line of the diff can carry
   review comments (`POST /{owner}/{repo}/pulls/{number}/inline-comments` with `path`, `line`
   (new-side line number) and `body`; `DELETE …/inline-comments/{comment}` removes one). The
@@ -223,9 +237,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
-- Teams (team membership, team repository access), repository transfer to organizations,
-  organization invitations and activity, review threads with resolution state, required status
-  checks and organization dashboards.
+- Repository transfer to organizations, organization invitations and activity, review threads
+  with resolution state, required status checks and organization dashboards.
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

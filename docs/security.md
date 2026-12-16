@@ -103,6 +103,19 @@ Git routes are outside that group on purpose (git clients have no session or tok
   deleted. Personal repository names are kept unique by application checks (the original
   (owner_id, name) unique index was replaced so both owner kinds can share a name).
 
+## Teams
+
+- Creating teams, deleting them and granting/revoking team repository access require the
+  organization owner role (403 otherwise). Team maintainers and organization owners manage team
+  membership and team details; a plain member may only remove themselves from a team.
+- Team members must be members of the organization; duplicates and unknown usernames are
+  rejected. Adding an existing grant updates its role.
+- Grants accept only repositories owned by the organization (`read`, `write`, `admin`).
+  `Repository::role_for` takes the highest of the collaborator role and every team grant, so
+  team access works the same across web pages, API and Git transport; revoked grants and team
+  memberships remove access immediately, and removing an organization member drops their team
+  memberships in that organization.
+
 ## Inline review comments
 
 - Posting needs a session; the repository must not be archived (403) and the pull request must

@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use crate::http::handlers::access::Access;
 use crate::models::{Issue, IssueComment, NotificationKind, User};
 use crate::notifications;
+use crate::webhooks;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -49,6 +50,20 @@ pub async fn store(
         NotificationKind::IssueCommented,
         &issue.title,
         &notifications::path(&view.owner, &view.repository, "issues", issue.number),
+    )
+    .await?;
+    webhooks::dispatch(
+        &view.repository,
+        view.signed_in(),
+        "issue_commented",
+        serde_json::json!({
+            "issue": {
+                "number": issue.number,
+                "title": issue.title,
+                "url": notifications::path(&view.owner, &view.repository, "issues", issue.number),
+            },
+            "comment": { "body": form.body },
+        }),
     )
     .await?;
 

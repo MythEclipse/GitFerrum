@@ -12,6 +12,7 @@ use crate::http::handlers::profiles::Profile;
 use crate::models::{Issue, IssueComment, IssueState, Label, Milestone, NotificationKind, Repository, User};
 use crate::notifications;
 use crate::support::markdown;
+use crate::webhooks;
 
 const PER_PAGE: usize = 25;
 
@@ -268,6 +269,19 @@ pub async fn store(
         &notifications::path(&view.owner, repository, "issues", issue.number),
     )
     .await?;
+    webhooks::dispatch(
+        repository,
+        view.signed_in(),
+        "issue_opened",
+        serde_json::json!({
+            "issue": {
+                "number": issue.number,
+                "title": issue.title,
+                "url": notifications::path(&view.owner, repository, "issues", issue.number),
+            },
+        }),
+    )
+    .await?;
 
     Ok(redirect!(show, &view.owner.username, &repository.name, issue.number))
 }
@@ -452,6 +466,19 @@ pub async fn update_state(
             NotificationKind::IssueClosed,
             &issue.title,
             &notifications::path(&view.owner, &view.repository, "issues", issue.number),
+        )
+        .await?;
+        webhooks::dispatch(
+            &view.repository,
+            view.signed_in(),
+            "issue_closed",
+            serde_json::json!({
+                "issue": {
+                    "number": issue.number,
+                    "title": issue.title,
+                    "url": notifications::path(&view.owner, &view.repository, "issues", issue.number),
+                },
+            }),
         )
         .await?;
     }

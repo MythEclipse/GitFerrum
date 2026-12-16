@@ -12,6 +12,7 @@ use crate::git::transport::receive_pack::{self, BranchRule, PushPolicy};
 use crate::git::transport::upload_pack;
 use crate::git::{GitError, blocking, engine, storage};
 use crate::models::{BranchProtection, PersonalAccessToken, Repository, RepositoryRole, User};
+use crate::webhooks;
 
 #[laravel::query]
 pub struct ServiceQuery {
@@ -163,6 +164,7 @@ pub async fn receive_pack(
     if !push.updated.is_empty() {
         let now: Timestamp = laravel::now().into();
         update!(row { pushed_at: now }).await?;
+        webhooks::dispatch(&row, &user, "push", serde_json::json!({ "refs": push.updated })).await?;
     }
 
     Ok(git_response("application/x-git-receive-pack-result", push.report))

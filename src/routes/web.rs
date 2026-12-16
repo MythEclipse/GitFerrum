@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
     personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, releases,
-    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, welcome,
+    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, webhooks, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -78,6 +78,14 @@ pub fn routes(route: &mut Router) {
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
         route.delete("/{username}/{repository}", repositories::destroy);
+        route.get("/{username}/{repository}/settings/webhooks", webhooks::index);
+        route.post("/{username}/{repository}/settings/webhooks", webhooks::store);
+        route.patch("/{username}/{repository}/settings/webhooks/{webhook}", webhooks::update);
+        route.delete(
+            "/{username}/{repository}/settings/webhooks/{webhook}",
+            webhooks::destroy,
+        );
+
         route.get("/{username}/{repository}/settings/branches", branch_protections::index);
         route.post("/{username}/{repository}/settings/branches", branch_protections::store);
         route.patch(

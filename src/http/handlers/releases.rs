@@ -11,6 +11,7 @@ use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{Release, Repository, User};
 use crate::support::markdown;
+use crate::webhooks;
 
 #[derive(Serialize)]
 pub struct ReleaseRow {
@@ -130,6 +131,21 @@ pub async fn store(
         published_at: published_at,
     })
     .await?;
+    if !form.draft {
+        webhooks::dispatch(
+            &view.repository,
+            view.signed_in(),
+            "release_published",
+            serde_json::json!({
+                "release": {
+                    "id": release.id,
+                    "tag_name": release.tag_name,
+                    "name": release.name,
+                },
+            }),
+        )
+        .await?;
+    }
 
     Ok(redirect!(show, &view.owner.username, &view.repository.name, release.id))
 }
@@ -235,6 +251,7 @@ pub async fn update(
     } else {
         Some(row.published_at.unwrap_or_else(|| laravel::now().into()))
     };
+    let was_draft = row.draft;
     update!(row {
         tag_name: tag.clone(),
         name: form.name.clone(),
@@ -244,6 +261,21 @@ pub async fn update(
         published_at: published_at,
     })
     .await?;
+    if was_draft && !form.draft {
+        webhooks::dispatch(
+            &view.repository,
+            view.signed_in(),
+            "release_published",
+            serde_json::json!({
+                "release": {
+                    "id": row.id,
+                    "tag_name": row.tag_name,
+                    "name": row.name,
+                },
+            }),
+        )
+        .await?;
+    }
 
     Ok(redirect!(show, &view.owner.username, &view.repository.name, row.id))
 }

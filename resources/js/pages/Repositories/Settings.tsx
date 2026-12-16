@@ -55,6 +55,12 @@ export default function RepositorySettings({ repository, owner, collaborators, b
                 </Link>{' '}
                 — approval rules, admin-only pushes and deletion limits.
             </p>
+            <p className="mb-6 text-sm">
+                <Link href={`${base}/settings/webhooks`} className="underline">
+                    Webhooks
+                </Link>{' '}
+                — POST repository events to an external URL.
+            </p>
 
             <section className="mb-8">
                 <h2 className="mb-3 text-lg font-medium">General</h2>

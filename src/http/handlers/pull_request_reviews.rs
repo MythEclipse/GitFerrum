@@ -6,6 +6,7 @@ use laravel::validation::invalid;
 use crate::http::handlers::access::Access;
 use crate::models::{NotificationKind, PullRequest, PullRequestReview, ReviewState, User};
 use crate::notifications;
+use crate::webhooks;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -70,6 +71,21 @@ pub async fn store(
         )
         .await?;
     }
+
+    webhooks::dispatch(
+        &view.repository,
+        view.signed_in(),
+        "pull_request_reviewed",
+        serde_json::json!({
+            "pull_request": {
+                "number": pull.number,
+                "title": pull.title,
+                "url": notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+            },
+            "review": { "state": form.state },
+        }),
+    )
+    .await?;
 
     Ok(redirect!(
         super::pull_requests::show,

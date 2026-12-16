@@ -22,6 +22,7 @@ use crate::models::{
 };
 use crate::notifications;
 use crate::support::markdown;
+use crate::webhooks;
 
 const PER_PAGE: usize = 25;
 
@@ -260,6 +261,21 @@ pub async fn store(
         &notifications::path(&view.owner, repository, "pulls", pull.number),
     )
     .await?;
+    webhooks::dispatch(
+        repository,
+        view.signed_in(),
+        "pull_request_opened",
+        serde_json::json!({
+            "pull_request": {
+                "number": pull.number,
+                "title": pull.title,
+                "source_branch": pull.source_branch,
+                "target_branch": pull.target_branch,
+                "url": notifications::path(&view.owner, repository, "pulls", pull.number),
+            },
+        }),
+    )
+    .await?;
 
     Ok(redirect!(show, &view.owner.username, &repository.name, pull.number))
 }
@@ -488,6 +504,19 @@ pub async fn update_state(
             &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
         )
         .await?;
+        webhooks::dispatch(
+            &view.repository,
+            view.signed_in(),
+            "pull_request_closed",
+            serde_json::json!({
+                "pull_request": {
+                    "number": pull.number,
+                    "title": pull.title,
+                    "url": notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+                },
+            }),
+        )
+        .await?;
     }
 
     Ok(Redirect::back().with(
@@ -606,6 +635,20 @@ pub async fn merge(
         NotificationKind::PullRequestMerged,
         &pull.title,
         &notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+    )
+    .await?;
+    webhooks::dispatch(
+        &view.repository,
+        view.signed_in(),
+        "pull_request_merged",
+        serde_json::json!({
+            "pull_request": {
+                "number": pull.number,
+                "title": pull.title,
+                "url": notifications::path(&view.owner, &view.repository, "pulls", pull.number),
+            },
+            "merge_commit": outcome.commit.to_string(),
+        }),
     )
     .await?;
 

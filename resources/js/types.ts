@@ -295,6 +295,25 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface WebhookDeliveryRow {
+    id: number;
+    event: string;
+    response_status: number | null;
+    response_body: string | null;
+    error: string | null;
+    delivered_at: string | null;
+    created_at: string;
+}
+
+export interface WebhookRow {
+    id: number;
+    url: string;
+    has_secret: boolean;
+    events: string[];
+    active: boolean;
+    deliveries: WebhookDeliveryRow[];
+}
+
 export interface ReleaseRow {
     id: number;
     tag_name: string;

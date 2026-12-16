@@ -16,6 +16,8 @@ mod repository_star;
 mod repository_watch;
 mod ssh_key;
 mod user;
+mod webhook;
+mod webhook_delivery;
 
 pub use branch_protection::{BranchProtection, BranchProtectionFactory};
 pub use follow::Follow;
@@ -35,3 +37,5 @@ pub use repository_star::RepositoryStar;
 pub use repository_watch::RepositoryWatch;
 pub use ssh_key::{KeyKind, PublicKey, SshKey, SshKeyFactory};
 pub use user::{User, UserFactory};
+pub use webhook::{Webhook, WebhookFactory};
+pub use webhook_delivery::WebhookDelivery;

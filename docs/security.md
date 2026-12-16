@@ -79,6 +79,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Organizations
+
+- Creating an organization needs a session; the derived slug must be free among organizations
+  and among usernames, so an organization page cannot shadow a user path.
+- Only owners may edit, delete, add members, change roles or remove other members; non-owners
+  get 403. Any member may remove themselves (leave). The last owner cannot be demoted or removed
+  (422); deleting the organization removes all memberships through the cascade.
+- Member role changes and removals are audited (`organization.member_*`).
+
 ## Inline review comments
 
 - Posting needs a session; the repository must not be archived (403) and the pull request must

@@ -18,6 +18,10 @@ The current document is also served at `GET /api/openapi.json`.
 | GET | `/api/repositories/{owner}/{repository}/commits?reference=&page=` | optional | `{ commits, page, has_more }` (25 per page; `reference` defaults to the default branch) |
 | GET | `/api/repositories/{owner}/{repository}/commits/{sha}/statuses` | optional | `{ sha, state, state_label, statuses: [{ context, state, state_label, description, target_url }] }` — the combined state (`pending` when nothing is reported) |
 | POST | `/api/repositories/{owner}/{repository}/statuses/{sha}` | Bearer, write access | Report a status for one `context` of a commit: `state` (`pending`, `success`, `failure`, `error`), optional `description` and `target_url`; `sha` must be a full 40-character commit id in the repository. A new report for the same context replaces the old one |
+| GET | `/api/repositories/{owner}/{repository}/packages` | optional | `{ packages: [{ name, versions: [{ version, filename, size_bytes, sha256, uploaded_at }] }] }` |
+| PUT | `/api/repositories/{owner}/{repository}/packages/{package}/{version}?filename=` | Bearer, write access | Upload (or replace) one generic package version; the raw body is the file (≤ 50 MiB), `filename` defaults to `{package}-{version}.bin`; answers `{ name, version, filename, size_bytes, sha256 }` |
+| GET | `/api/repositories/{owner}/{repository}/packages/{package}/{version}` | optional | The version's bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="…"` |
+| DELETE | `/api/repositories/{owner}/{repository}/packages/{package}/{version}` | Bearer, write access | Deletes one version and its stored bytes: `{ deleted, name, version }` |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

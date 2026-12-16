@@ -188,6 +188,16 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   line" box for signed-in users) and the pull request author receives a `pull_request_commented`
   notification plus mention notifications. Review threads with resolve state are not implemented
   yet.
+- **Generic package registry** (first registry slice; the plan allows registries incrementally):
+  repositories can store named packages with versions at
+  `/api/repositories/{owner}/{repo}/packages` (list), `PUT …/packages/{package}/{version}?filename=`
+  (upload or replace; raw body ≤ 50 MiB; Bearer token with write access), `GET
+  …/packages/{package}/{version}` (download with the stored filename; repository read access)
+  and `DELETE` (write access). Names are lowercase letters, digits, `.`, `_`, `-`; versions add
+  `+`; filenames allow letters, digits, `.`, `_`, `-`. The machine-readable payload lives in the
+  packages storage directory keyed by sha256, and a `Packages` tab on the repository page lists
+  packages and versions with download links. Cargo, npm, Composer and container registries are
+  not implemented yet.
 - **Release announcements**: publishing a release (creating a non-draft release or turning a
   draft into a published release) notifies the repository's watchers and owners with the
   `release_published` notification kind, subject set to the release name and linking to the
@@ -276,7 +286,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
   repacking loose objects into packs.
 - Review threads with resolution state and organization dashboards beyond the organization page
   (invitations, activity, repositories, members and teams).
-- Package registries, CI/CD workflows and runners, artifacts, and external integrations.
+- Cargo, npm, Composer and container registries, CI/CD workflows and runners, artifacts, and
+  external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.
 - Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.

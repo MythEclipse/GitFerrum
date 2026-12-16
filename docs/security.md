@@ -134,6 +134,17 @@ Git routes are outside that group on purpose (git clients have no session or tok
   branch, checked again at merge time before references are updated. Missing and non-successful
   contexts both block the merge.
 
+## Packages
+
+- Uploading and deleting a package version need a Bearer token with write access to a
+  non-archived repository (401 without a token, 403 for read-only users or archived
+  repositories); listing and downloading follow repository visibility (private repositories
+  answer 404 to callers who can't read them).
+- Names, versions and filenames are validated against strict character sets before they are
+  used in storage paths or response headers; stored files are named by the sha256 of their
+  bytes, writes go through a temporary file and rename, and the body size is capped at 50 MiB
+  (plus a 64 MiB request body limit on the route).
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

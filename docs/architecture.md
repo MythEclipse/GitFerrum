@@ -56,6 +56,7 @@ src/
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
 │   │   ├── organizations.rs  Organization profiles, owners, members, roles, repositories and activity
+│   │   ├── packages.rs       Packages page and the generic package registry API
 │   │   ├── organization_invitations.rs  Invitations: send, revoke, accept, decline, listings
 │   │   ├── teams.rs          Organization teams, team members and team repository grants
 │   │   ├── reactions.rs      POST /{owner}/{repo}/reactions toggle handler
@@ -97,6 +98,7 @@ src/
 ├── activity.rs               Activity feeds for the dashboard and profiles
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
 ├── metrics.rs                In-memory counters and Prometheus text rendering
+├── packages.rs               Generic package storage under the storage path
 ├── reactions.rs              Reaction set, toggle and grouped chips
 ├── statuses.rs               Commit statuses, combined state and required-check evaluation
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands

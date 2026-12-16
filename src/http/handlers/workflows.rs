@@ -1,5 +1,5 @@
 use laravel::auth::Auth;
-use laravel::http::{Response, StatusCode};
+use laravel::http::{Response, StatusCode, header};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -11,9 +11,12 @@ use serde_json::json;
 use crate::audit;
 use crate::git::{blocking, storage, workflows};
 use crate::http::handlers::access::Access;
-use crate::http::handlers::api::{authenticate, forbidden, not_found, unauthenticated};
+use crate::http::handlers::api::{authenticate, forbidden, not_found, unauthenticated, visible_repository};
 use crate::http::handlers::profiles::Profile;
-use crate::models::{CommitState, Repository, Runner, User, WorkflowJob, WorkflowJobLog, WorkflowRun, WorkflowStatus};
+use crate::models::{
+    CommitState, Repository, Runner, User, WorkflowArtifact, WorkflowJob, WorkflowJobLog, WorkflowRun, WorkflowStatus,
+};
+use crate::packages as store;
 use crate::statuses;
 
 #[derive(Serialize)]
@@ -208,6 +211,8 @@ pub async fn show(
         });
     }
 
+    let artifacts = artifacts_for(&run_view).await?;
+
     Ok(inertia::render(
         "Repositories/ActionRun",
         props! {
@@ -215,6 +220,7 @@ pub async fn show(
             owner => Profile::from(&view.owner),
             run => run_payload,
             logs,
+            artifacts,
             can_write => view.can_write(),
         },
     ))
@@ -384,8 +390,12 @@ pub struct RegisterRunner {
 }
 
 #[laravel::query]
-pub struct RunnerQuery {
-    pub _skip: Option<String>,
+pub struct ArtifactQuery {
+    pub filename: Option<String>,
+}
+
+fn artifacts_root() -> std::path::PathBuf {
+    storage::root().join("workflow-artifacts")
 }
 
 /// `POST /api/repositories/{owner}/{repo}/runners`: registers a repository runner and returns
@@ -700,4 +710,225 @@ pub async fn complete_job(Params(job): Params<u64>, valid: ValidRequest<Complete
             .map(|run| run.status),
     }))
     .into_response())
+}
+
+#[derive(Serialize)]
+pub struct ArtifactView {
+    pub name: String,
+    pub filename: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
+async fn artifacts_for(run: &WorkflowRun) -> laravel::Result<Vec<ArtifactView>> {
+    Ok(WorkflowArtifact::query()
+        .filter(WorkflowArtifact::workflow_run_id.eq(run.id))
+        .order_by(WorkflowArtifact::name)
+        .get()
+        .await?
+        .into_iter()
+        .map(|artifact| ArtifactView {
+            name: artifact.name,
+            filename: artifact.filename,
+            size_bytes: artifact.size_bytes,
+            sha256: artifact.sha256,
+        })
+        .collect())
+}
+
+/// `POST /api/runner/jobs/{job}/artifacts/{name}?filename=`: the runner that owns a running job
+/// uploads a build artifact for the job's run (raw body, at most 50 MiB). A second upload with
+/// the same name replaces the artifact.
+pub async fn upload_artifact(
+    Params((job, name)): Params<(u64, String)>,
+    Query(query): Query<ArtifactQuery>,
+    mut request: Request,
+) -> laravel::Result<Response> {
+    let Some(mut runner) = authenticate_runner(&request).await? else {
+        return Ok(runner_unauthorized());
+    };
+    let Some(row) = WorkflowJob::query().filter(WorkflowJob::id.eq(job)).first().await? else {
+        return Ok(not_found());
+    };
+    if row.runner_id != Some(runner.id) {
+        return Ok(not_found());
+    }
+    if row.status != WorkflowStatus::InProgress {
+        return Ok(conflict("The job is no longer running."));
+    }
+    let Some(run) = WorkflowRun::first_where(WorkflowRun::id.eq(row.workflow_run_id)).await? else {
+        return Ok(not_found());
+    };
+    let artifact_name = name.to_lowercase();
+    if !store::valid_name(&artifact_name) {
+        invalid!(name => "Artifact names use lowercase letters, digits, '.', '_' and '-', starting with a letter or digit.");
+    }
+    let filename = query.filename.clone().unwrap_or_else(|| format!("{artifact_name}.bin"));
+    if !store::valid_filename(&filename) {
+        invalid!(filename => "Filenames use letters, digits, '.', '_' and '-' up to 120 characters.");
+    }
+    request.load_input().await?;
+    let bytes = request.content().map(|content| content.to_vec()).unwrap_or_default();
+    if bytes.is_empty() {
+        invalid!(body => "The artifact is empty.");
+    }
+    if bytes.len() > store::MAX_BYTES {
+        invalid!(body => "Artifacts are limited to 50 MiB.");
+    }
+    let (root, repository_id, run_id) = (artifacts_root(), run.repository_id, run.id);
+    let data = bytes.clone();
+    let sha256 = blocking(move || Ok(store::store(&root, repository_id, run_id, &data)?)).await?;
+    let size_bytes = bytes.len() as u64;
+    let existing = WorkflowArtifact::query()
+        .filter(WorkflowArtifact::workflow_run_id.eq(run.id) & WorkflowArtifact::name.eq(&artifact_name))
+        .first()
+        .await?;
+    match existing {
+        Some(mut artifact) => {
+            let old_sha = artifact.sha256.clone();
+            update!(artifact {
+                workflow_job_id: Some(row.id),
+                filename: filename.clone(),
+                size_bytes: size_bytes,
+                sha256: sha256.clone(),
+                uploaded_by_runner_id: Some(runner.id),
+            })
+            .await?;
+            if old_sha != sha256 {
+                let (root, repository_id, run_id) = (artifacts_root(), run.repository_id, run.id);
+                blocking(move || {
+                    store::remove(&root, repository_id, run_id, &old_sha)?;
+                    Ok(())
+                })
+                .await?;
+            }
+        }
+        None => {
+            create!(WorkflowArtifact {
+                workflow_run_id: run.id,
+                workflow_job_id: Some(row.id),
+                name: artifact_name.as_str(),
+                filename: filename.as_str(),
+                size_bytes: size_bytes,
+                sha256: sha256.as_str(),
+                uploaded_by_runner_id: Some(runner.id),
+            })
+            .await?;
+        }
+    }
+    update!(runner {
+        last_seen_at: Some(laravel::now())
+    })
+    .await?;
+
+    Ok(Json(json!({
+        "name": artifact_name,
+        "filename": filename,
+        "size_bytes": size_bytes,
+        "sha256": sha256,
+    }))
+    .into_response())
+}
+
+/// `GET /api/repositories/{owner}/{repo}/actions/runs/{run}/artifacts`: artifacts of a run.
+pub async fn list_artifacts(
+    Params((owner, name, run)): Params<(String, String, u64)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some((repository, _owner)) = visible_repository(&request, &owner, &name).await? else {
+        return Ok(not_found());
+    };
+    let Some(run) = WorkflowRun::query()
+        .filter(WorkflowRun::id.eq(run) & WorkflowRun::repository_id.eq(repository.id))
+        .first()
+        .await?
+    else {
+        return Ok(not_found());
+    };
+    let artifacts = artifacts_for(&run).await?;
+
+    Ok(Json(json!({ "artifacts": artifacts })).into_response())
+}
+
+/// `GET /api/repositories/{owner}/{repo}/actions/runs/{run}/artifacts/{name}`: downloads an
+/// artifact with its stored filename.
+pub async fn download_artifact(
+    Params((owner, name, run, artifact)): Params<(String, String, u64, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some((repository, _owner)) = visible_repository(&request, &owner, &name).await? else {
+        return Ok(not_found());
+    };
+    let Some(run) = WorkflowRun::query()
+        .filter(WorkflowRun::id.eq(run) & WorkflowRun::repository_id.eq(repository.id))
+        .first()
+        .await?
+    else {
+        return Ok(not_found());
+    };
+    let Some(row) = WorkflowArtifact::query()
+        .filter(WorkflowArtifact::workflow_run_id.eq(run.id) & WorkflowArtifact::name.eq(artifact.to_lowercase()))
+        .first()
+        .await?
+    else {
+        return Ok(not_found());
+    };
+    let (root, repository_id, run_id, sha) = (artifacts_root(), repository.id, run.id, row.sha256.clone());
+    let Some(bytes) = blocking(move || Ok(store::read(&root, repository_id, run_id, &sha))).await? else {
+        return Ok(not_found());
+    };
+    let mut response = bytes.into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        header::HeaderValue::from_static("application/octet-stream"),
+    );
+    if let Ok(value) = header::HeaderValue::from_str(&format!("attachment; filename=\"{}\"", row.filename)) {
+        response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
+    }
+
+    Ok(response)
+}
+
+/// `DELETE /api/repositories/{owner}/{repo}/actions/runs/{run}/artifacts/{name}`: removes an
+/// artifact and its bytes (write access required).
+pub async fn delete_artifact(
+    Params((owner, name, run, artifact)): Params<(String, String, u64, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some(user) = authenticate(&request).await? else {
+        return Ok(unauthenticated());
+    };
+    let Some((repository, _owner)) = Repository::lookup(&owner, &name).await? else {
+        return Ok(not_found());
+    };
+    if repository.is_archived() {
+        return Ok(forbidden());
+    }
+    if !repository.can_write(Some(&user)).await? {
+        return Ok(forbidden());
+    }
+    let Some(run) = WorkflowRun::query()
+        .filter(WorkflowRun::id.eq(run) & WorkflowRun::repository_id.eq(repository.id))
+        .first()
+        .await?
+    else {
+        return Ok(not_found());
+    };
+    let artifact_name = artifact.to_lowercase();
+    let Some(row) = WorkflowArtifact::query()
+        .filter(WorkflowArtifact::workflow_run_id.eq(run.id) & WorkflowArtifact::name.eq(&artifact_name))
+        .first()
+        .await?
+    else {
+        return Ok(not_found());
+    };
+    let (root, repository_id, run_id, sha) = (artifacts_root(), repository.id, run.id, row.sha256.clone());
+    row.delete().await?;
+    blocking(move || {
+        store::remove(&root, repository_id, run_id, &sha)?;
+        Ok(())
+    })
+    .await?;
+
+    Ok(Json(json!({ "deleted": true, "name": artifact_name })).into_response())
 }

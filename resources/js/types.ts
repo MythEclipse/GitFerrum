@@ -370,6 +370,13 @@ export interface WorkflowRunRow {
     jobs: WorkflowJobRow[];
 }
 
+export interface WorkflowArtifactRow {
+    name: string;
+    filename: string;
+    size_bytes: number;
+    sha256: string;
+}
+
 export interface WorkflowDefinitionRow {
     path: string;
     name: string;

@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
-import { Profile, Repository, SharedProps, WorkflowRunRow } from '../../types';
+import { Profile, Repository, SharedProps, WorkflowArtifactRow, WorkflowRunRow } from '../../types';
 
 interface JobLog {
     job: number;
@@ -15,10 +15,11 @@ interface Props extends SharedProps {
     owner: Profile;
     run: WorkflowRunRow;
     logs: JobLog[];
+    artifacts: WorkflowArtifactRow[];
     can_write: boolean;
 }
 
-export default function ActionRun({ repository, owner, run, logs, can_write }: Props) {
+export default function ActionRun({ repository, owner, run, logs, artifacts, can_write }: Props) {
     const base = `/${owner.username}/${repository.name}`;
 
     return (
@@ -70,6 +71,29 @@ export default function ActionRun({ repository, owner, run, logs, can_write }: P
                     </li>
                 ))}
             </ol>
+
+            {artifacts.length > 0 && (
+                <section className="mb-6">
+                    <h2 className="mb-2 text-sm font-medium">Artifacts</h2>
+                    <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                        {artifacts.map((artifact) => (
+                            <li key={artifact.name} className="flex flex-wrap items-center gap-2 px-4 py-2">
+                                <span className="font-medium">{artifact.name}</span>
+                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    {artifact.filename} · {artifact.size_bytes} bytes · sha256{' '}
+                                    <span className="font-mono">{artifact.sha256.slice(0, 12)}</span>
+                                </span>
+                                <a
+                                    href={`/api/repositories/${owner.username}/${repository.name}/actions/runs/${run.id}/artifacts/${artifact.name}`}
+                                    className="ml-auto text-xs underline"
+                                >
+                                    Download
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {logs.map((log) => (
                 <section key={log.job} className="mb-5">

@@ -362,7 +362,7 @@ pub async fn commits(
 }
 
 pub async fn openapi() -> Json<serde_json::Value> {
-    Json(json!({
+    let mut document = json!({
         "openapi": "3.1.0",
         "info": {
             "title": "GitFerrum API",
@@ -445,5 +445,24 @@ pub async fn openapi() -> Json<serde_json::Value> {
                 }
             }
         }
-    }))
+    });
+    if let Some(paths) = document.get_mut("paths").and_then(|value| value.as_object_mut()) {
+        paths.insert(
+            "/api/runner/jobs/{job}/artifacts/{name}".into(),
+            json!({ "post": { "summary": "Runner agent: upload a build artifact for the job's run (?filename=)" } }),
+        );
+        paths.insert(
+            "/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts".into(),
+            json!({ "get": { "summary": "Artifacts of a workflow run" } }),
+        );
+        paths.insert(
+            "/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}".into(),
+            json!({
+                "get": { "summary": "Download a workflow artifact" },
+                "delete": { "summary": "Delete a workflow artifact (write access required)", "security": [{ "bearerAuth": [] }] }
+            }),
+        );
+    }
+
+    Json(document)
 }

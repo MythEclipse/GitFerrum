@@ -44,6 +44,21 @@ pub fn routes(route: &mut Router) {
         route.post("/runner/jobs/claim", workflows::claim_job);
         route.post("/runner/jobs/{job}/logs", workflows::post_logs);
         route.post("/runner/jobs/{job}/complete", workflows::complete_job);
+        route
+            .post("/runner/jobs/{job}/artifacts/{name}", workflows::upload_artifact)
+            .middleware(LimitBody::megabytes(64));
+        route.get(
+            "/repositories/{owner}/{repository}/actions/runs/{run}/artifacts",
+            workflows::list_artifacts,
+        );
+        route.get(
+            "/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}",
+            workflows::download_artifact,
+        );
+        route.delete(
+            "/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}",
+            workflows::delete_artifact,
+        );
         route.get("/openapi.json", api::openapi);
     });
 }

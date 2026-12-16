@@ -227,3 +227,83 @@ async fn failed_deliveries_record_the_error(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test]
+async fn failed_webhook_deliveries_are_retried_up_to_the_attempt_cap(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = public_repository(&owner, "retry-repo").await?;
+    let hook = make_webhook(&repository, "https://retry.example.com/hook", &["push"], true).await?;
+    let _http = http_client::fake().with(
+        "retry.example.com/*",
+        http_client::response().status(200).json(json!({ "ok": true })),
+    );
+    let failed = create!(WebhookDelivery {
+        webhook: &hook,
+        event: "push",
+        payload: "{\"event\":\"push\"}".to_owned(),
+        response_status: Some(500),
+        response_body: Some("boom".to_owned()),
+        error: None,
+        attempts: 1,
+        delivered_at: None,
+    })
+    .await?;
+    let delivered = create!(WebhookDelivery {
+        webhook: &hook,
+        event: "push",
+        payload: "{}".to_owned(),
+        response_status: Some(200),
+        response_body: Some("ok".to_owned()),
+        error: None,
+        attempts: 1,
+        delivered_at: None,
+    })
+    .await?;
+    let capped = create!(WebhookDelivery {
+        webhook: &hook,
+        event: "push",
+        payload: "{}".to_owned(),
+        response_status: None,
+        response_body: None,
+        error: Some("connection failed".to_owned()),
+        attempts: 3,
+        delivered_at: None,
+    })
+    .await?;
+
+    app.command("webhooks:retry")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Retried 1");
+
+    let failed = WebhookDelivery::first_where(WebhookDelivery::id.eq(failed.id))
+        .await?
+        .expect("delivery");
+    assert_eq!(failed.attempts, 2);
+    assert_eq!(failed.response_status, Some(200));
+    assert!(failed.error.is_none());
+    let delivered = WebhookDelivery::first_where(WebhookDelivery::id.eq(delivered.id))
+        .await?
+        .expect("delivery");
+    assert_eq!(delivered.attempts, 1, "successful deliveries are left alone");
+    let capped = WebhookDelivery::first_where(WebhookDelivery::id.eq(capped.id))
+        .await?
+        .expect("delivery");
+    assert_eq!(
+        capped.attempts, 3,
+        "deliveries at the cap wait for a higher --max-attempts"
+    );
+
+    app.command("webhooks:retry --max-attempts 5")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Retried 1");
+    let capped = WebhookDelivery::first_where(WebhookDelivery::id.eq(capped.id))
+        .await?
+        .expect("delivery");
+    assert_eq!(capped.attempts, 4);
+    assert_eq!(capped.response_status, Some(200));
+    assert!(capped.error.is_none());
+
+    Ok(())
+}

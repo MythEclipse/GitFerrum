@@ -160,9 +160,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   POST for chosen events — `push`, issue opened/commented/closed, pull request opened/commented/
   closed/reviewed/merged, release published. Headers carry the event, a delivery id and, when
   a secret is set, `X-GitFerrum-Signature-256` (HMAC-SHA256 of the body). Every attempt is
-  recorded with status and body excerpt (or the connection error) and the page lists the last
-  five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
-  implemented yet; deliveries run inline with a 5 second timeout.
+  recorded with status, body excerpt (or the connection error) and the attempt count, and the
+  page lists the last five deliveries per hook. `webhooks:retry [--max-attempts 3] [--limit 100]`
+  re-sends failed deliveries (no response or a status outside 200–299) of active webhooks, oldest
+  first, stopping at the attempt cap; successful deliveries and inactive hooks are skipped.
+  Manual redelivery and branch/tag-specific events are not implemented yet; deliveries run
+  inline with a 5 second timeout.
 - **Rate limits** (framework `Throttle` middleware, counters in the cache store): login and
   registration share a `auth` bucket of 10 requests per minute per client (per user id when
   signed in, otherwise per IP), the JSON API under `/api` allows 60 requests per minute

@@ -58,7 +58,8 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - When a secret is configured the request carries `X-GitFerrum-Signature-256: sha256=<hex>`,
   the HMAC-SHA256 of the exact body bytes; receivers should verify it before acting.
 - Deliveries run inline with a 5 second timeout; request/response content is recorded in
-  `webhook_deliveries` (response bodies are stored truncated to 2,000 bytes).
+  `webhook_deliveries` (response bodies are stored truncated to 2,000 bytes; the attempt count
+  limits `webhooks:retry` to failed deliveries of active hooks and a cap per delivery).
 
 ## Transport and limits
 

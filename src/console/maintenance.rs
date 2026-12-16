@@ -486,3 +486,22 @@ async fn repo_repack(owner: String, repo: String, console: &mut Console) -> lara
 
     Ok(0)
 }
+
+/// Retry failed webhook deliveries of active webhooks up to a cap of attempts.
+#[command("webhooks:retry")]
+async fn webhooks_retry(
+    /// Maximum total attempts per delivery (default 3).
+    #[arg(long, default_value = "3")]
+    max_attempts: i32,
+    /// Maximum deliveries retried in one run (default 100).
+    #[arg(long, default_value = "100")]
+    limit: u64,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let retried = crate::webhooks::retry_failed(limit, max_attempts).await?;
+    console.info(format!(
+        "Retried {retried} failed webhook deliveries (max {max_attempts} attempts)."
+    ));
+
+    Ok(0)
+}

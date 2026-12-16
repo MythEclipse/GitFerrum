@@ -55,6 +55,7 @@ pub async fn dispatch(repository: &Repository, actor: &User, event: &str, data: 
             response_status: None,
             response_body: None,
             error: None,
+            attempts: 0,
             delivered_at: None,
         })
         .await?;
@@ -96,6 +97,8 @@ async fn deliver(hook: &Webhook, delivery: &WebhookDelivery, body: &str) -> lara
             update!(delivery {
                 response_status: Some(status),
                 response_body: Some(excerpt),
+                error: None::<String>,
+                attempts: delivery.attempts + 1,
                 delivered_at: Some(now),
             })
             .await?;
@@ -103,7 +106,10 @@ async fn deliver(hook: &Webhook, delivery: &WebhookDelivery, body: &str) -> lara
         Err(error) => {
             crate::metrics::get().record_webhook(false);
             update!(delivery {
+                response_status: None::<i32>,
+                response_body: None::<String>,
                 error: Some(error.to_string()),
+                attempts: delivery.attempts + 1,
                 delivered_at: Some(now),
             })
             .await?;
@@ -111,6 +117,36 @@ async fn deliver(hook: &Webhook, delivery: &WebhookDelivery, body: &str) -> lara
     }
 
     Ok(())
+}
+
+/// Retries failed deliveries (no response, or a status outside 200–299) of active webhooks,
+/// oldest first, up to `max_attempts` total attempts each and at most `limit` deliveries per
+/// call. Returns how many were retried.
+pub async fn retry_failed(limit: u64, max_attempts: i32) -> laravel::Result<usize> {
+    use laravel::db::{self, col};
+
+    let deliveries: Vec<WebhookDelivery> = db::table("webhook_deliveries")
+        .filter(
+            col("attempts").lt(max_attempts)
+                & (col("response_status").is_null() | col("response_status").lt(200) | col("response_status").ge(300)),
+        )
+        .order_by(col("id"))
+        .limit(limit)
+        .get()
+        .await?;
+    let mut retried = 0;
+    for delivery in deliveries {
+        let Some(hook) = Webhook::first_where(Webhook::id.eq(delivery.webhook_id)).await? else {
+            continue;
+        };
+        if !hook.active {
+            continue;
+        }
+        deliver(&hook, &delivery, &delivery.payload.clone()).await?;
+        retried += 1;
+    }
+
+    Ok(retried)
 }
 
 fn truncate(text: &str) -> String {

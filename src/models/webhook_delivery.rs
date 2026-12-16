@@ -13,6 +13,7 @@ pub struct WebhookDelivery {
     pub response_status: Option<i32>,
     pub response_body: Option<String>,
     pub error: Option<String>,
+    pub attempts: i32,
     pub delivered_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

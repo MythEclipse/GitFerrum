@@ -20,6 +20,7 @@ pub struct User {
     pub two_factor_confirmed_at: Option<Timestamp>,
     pub is_admin: bool,
     pub bio: Option<String>,
+    pub avatar_url: Option<String>,
     pub suspended_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -56,6 +57,7 @@ impl UserFactory {
             password: "password",
             is_admin: false,
             bio: None,
+            avatar_url: None,
             suspended_at: None,
         })
     }

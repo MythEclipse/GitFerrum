@@ -13,7 +13,7 @@ interface Props extends SharedProps {
 
 export default function SettingsProfile({ user, two_factor_enabled, two_factor_pending }: Props) {
     useShared<Props>();
-    const profile = useForm({ name: user.name, bio: user.bio ?? '' });
+    const profile = useForm({ name: user.name, bio: user.bio ?? '', avatar_url: user.avatar_url ?? '' });
     const password = useForm({ current_password: '', password: '', password_confirmation: '' });
     const verification = useForm({});
 
@@ -53,6 +53,14 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                                 value={profile.data.name}
                                 onChange={(event) => profile.setData('name', event.target.value)}
                                 required
+                            />
+                        </Field>
+                        <Field label="Avatar URL" error={profile.errors.avatar_url}>
+                            <Input
+                                type="url"
+                                value={profile.data.avatar_url}
+                                onChange={(event) => profile.setData('avatar_url', event.target.value)}
+                                placeholder="https://example.com/avatar.png"
                             />
                         </Field>
                         <Field label="Bio" error={profile.errors.bio}>

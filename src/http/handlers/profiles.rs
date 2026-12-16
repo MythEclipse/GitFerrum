@@ -58,6 +58,7 @@ pub struct Profile {
     pub username: String,
     pub name: String,
     pub bio: Option<String>,
+    pub avatar_url: Option<String>,
     pub created_at: laravel::time::Timestamp,
 }
 
@@ -69,6 +70,7 @@ impl From<&Owner> for Profile {
                 username: organization.slug.clone(),
                 name: organization.name.clone(),
                 bio: organization.description.clone(),
+                avatar_url: organization.avatar_url.clone(),
                 created_at: organization.created_at,
             },
         }
@@ -81,6 +83,7 @@ impl From<&User> for Profile {
             username: user.username.clone(),
             name: user.name.clone(),
             bio: user.bio.clone(),
+            avatar_url: user.avatar_url.clone(),
             created_at: user.created_at,
         }
     }

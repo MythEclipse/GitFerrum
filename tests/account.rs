@@ -236,3 +236,51 @@ async fn the_api_publishes_an_openapi_document(app: Application) {
         .assert_ok()
         .assert_json_path("openapi", "3.1.0");
 }
+
+#[laravel::test]
+async fn a_user_sets_and_clears_their_avatar_url(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.patch("/settings/profile")
+        .acting_as(&user)
+        .form([
+            ("name", user.name.clone()),
+            ("bio", user.bio.clone().unwrap_or_default()),
+            ("avatar_url", "https://example.com/ada.png".to_owned()),
+        ])
+        .await
+        .assert_redirect();
+    let updated = User::first_where(User::id.eq(user.id)).await?.expect("user");
+    assert_eq!(updated.avatar_url.as_deref(), Some("https://example.com/ada.png"));
+
+    // The public profile exposes the avatar.
+    app.get(format!("/users/{}", user.username))
+        .await
+        .assert_inertia()
+        .equals("profile.avatar_url", "https://example.com/ada.png");
+
+    // Non-http URLs are refused.
+    app.patch("/settings/profile")
+        .acting_as(&updated)
+        .json(serde_json::json!({
+            "name": updated.name.clone(),
+            "bio": null,
+            "avatar_url": "javascript:alert(1)",
+        }))
+        .await
+        .assert_status(422);
+
+    // An empty value clears the avatar again.
+    app.patch("/settings/profile")
+        .acting_as(&updated)
+        .form([
+            ("name", updated.name.clone()),
+            ("bio", updated.bio.clone().unwrap_or_default()),
+            ("avatar_url", String::new()),
+        ])
+        .await
+        .assert_redirect();
+    let cleared = User::first_where(User::id.eq(user.id)).await?.expect("user");
+    assert!(cleared.avatar_url.is_none());
+
+    Ok(())
+}

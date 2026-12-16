@@ -34,6 +34,17 @@ export default function UserShow({
                     {profile.name.slice(0, 1).toUpperCase()}
                 </div>
                 <div>
+                    {profile.avatar_url ? (
+                        <img
+                            src={profile.avatar_url}
+                            alt=""
+                            className="mb-2 h-16 w-16 rounded-full border border-[#e3e3e0] object-cover dark:border-[#3E3E3A]"
+                        />
+                    ) : (
+                        <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-[#e3e3e0] text-xl font-semibold dark:bg-[#3E3E3A]">
+                            {profile.name.slice(0, 1).toUpperCase()}
+                        </div>
+                    )}
                     <h1 className="text-2xl font-semibold">{profile.name}</h1>
                     <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
                         @{profile.username} · joined {formatDate(profile.created_at)}

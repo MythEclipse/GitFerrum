@@ -296,6 +296,22 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface WikiPageRow {
+    slug: string;
+    title: string;
+    author: Profile;
+    updated_at: string;
+}
+
+export interface WikiPageView {
+    slug: string;
+    title: string;
+    body: string;
+    body_html: string;
+    author: Profile;
+    updated_at: string;
+}
+
 export interface ReviewerRow {
     user: Profile;
     requested_by: Profile;

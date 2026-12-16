@@ -24,6 +24,7 @@ mod ssh_key;
 mod user;
 mod webhook;
 mod webhook_delivery;
+mod wiki_page;
 
 pub use audit_log::AuditLog;
 pub use branch_protection::{BranchProtection, BranchProtectionFactory};
@@ -51,3 +52,4 @@ pub use ssh_key::{KeyKind, PublicKey, SshKey, SshKeyFactory};
 pub use user::{User, UserFactory};
 pub use webhook::{Webhook, WebhookFactory};
 pub use webhook_delivery::WebhookDelivery;
+pub use wiki_page::WikiPage;

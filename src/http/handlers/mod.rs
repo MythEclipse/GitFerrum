@@ -30,3 +30,4 @@ pub mod ssh_keys;
 pub mod timeline;
 pub mod webhooks;
 pub mod welcome;
+pub mod wiki;

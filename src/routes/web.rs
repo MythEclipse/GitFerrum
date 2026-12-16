@@ -5,7 +5,7 @@ use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
     personal_access_tokens, profiles, pull_request_comments, pull_request_reviewers, pull_request_reviews,
     pull_requests, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys,
-    webhooks, welcome,
+    webhooks, welcome, wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -63,6 +63,16 @@ pub fn routes(route: &mut Router) {
 
     route.get("/{username}/{repository}/pulls", pull_requests::index);
     route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
+
+    route.get("/{username}/{repository}/wiki", wiki::index);
+    route.middleware(Authenticate).group(|route| {
+        route.get("/{username}/{repository}/wiki/new", wiki::create);
+        route.post("/{username}/{repository}/wiki", wiki::store);
+        route.get("/{username}/{repository}/wiki/{slug}/edit", wiki::edit);
+        route.patch("/{username}/{repository}/wiki/{slug}", wiki::update);
+        route.delete("/{username}/{repository}/wiki/{slug}", wiki::destroy);
+    });
+    route.get("/{username}/{repository}/wiki/{slug}", wiki::show);
 
     route.middleware(Authenticate).group(|route| {
         route.post("/{username}/{repository}/star", social::star);

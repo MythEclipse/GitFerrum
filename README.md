@@ -58,6 +58,15 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **Git LFS**: the Git LFS batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`),
+  object upload (`PUT .../objects/{oid}`), download (`GET .../objects/{oid}`) and verify
+  (`POST .../objects/{oid}/verify`). Oids must be 64 lowercase hex and every upload is checked
+  against the sha256 of its bytes; objects live under `storage/lfs/{repository_id}/aa/{oid}`
+  and are recorded in `lfs_objects`. Reads need read access (anonymous reads work on public
+  repositories), uploads need write access on a non-archived repository; private repositories
+  answer 404 to outsiders and 401 to anonymous callers. Deleting a repository removes its LFS
+  directory. Works with the real `git lfs` client (push, clone smudge verified). Storage quotas
+  and unreferenced-object cleanup are not implemented yet.
 - **Repository lifecycle**: rename (admins; storage is keyed by ids so nothing moves), fork into
   your account (copies the bare repository on disk and records the source; shown as "forked
   from" on the overview), transfer ownership (owner only; the bare directory moves to the new

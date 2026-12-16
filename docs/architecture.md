@@ -50,6 +50,7 @@ src/
 │   │   ├── social.rs         Stars, watches, follows
 │   │   ├── webhooks.rs       Webhook settings and recent deliveries (admin only)
 │   │   ├── admin.rs          Admin area: counts, users, repositories, audit log
+│   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
@@ -62,7 +63,7 @@ src/
 │                             PullRequestReview, BranchProtection, Notification,
 │                             RepositoryStar, RepositoryWatch, Follow, Release,
 │                             Webhook, WebhookDelivery, RepositoryFork, RepositoryTopic,
-│                             AuditLog
+│                             AuditLog, LfsObject
 │                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
@@ -70,6 +71,7 @@ src/
 │   ├── browse.rs             Commits, trees, blobs, diffs (Myers), blame, history
 │   ├── summary.rs            Repository overview payload
 │   ├── merge.rs              Mergeability, merge commits, squash, commits-between
+│   ├── lfs.rs                LFS object storage: sha256 oids, store/read/remove
 │   ├── transport/
 │   │   ├── pktline.rs        pkt-line framing
 │   │   ├── pack.rs           Reachability, object selection, pack building

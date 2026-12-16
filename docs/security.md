@@ -68,6 +68,17 @@ Git routes are outside that group on purpose (git clients have no session or tok
   (framework defaults).
 - Set `APP_DEBUG=false` in production.
 
+## Git LFS
+
+- LFS endpoints live outside the session/CSRF middleware and authenticate with the same HTTP
+  Basic credentials as Git (token or password), with the same read/write role checks and
+  archived-repository refusal for uploads.
+- Oids are validated (64 lowercase hex) and the uploaded bytes must hash to the oid; the verify
+  endpoint re-checks the stored file's sha256 and declared size. Object paths are built from
+  the validated oid only.
+- Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
+  served as `application/octet-stream`.
+
 ## Administration and audit
 
 - `/admin*` routes check `users.is_admin` on the server; every other signed-in user gets 403

@@ -2,7 +2,9 @@ use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-use app::models::{AuditLog, Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility};
+use app::models::{
+    AuditLog, Organization, OrganizationMember, OrganizationRole, PersonalAccessToken, Repository, User, Visibility,
+};
 
 #[laravel::test]
 async fn admin_settings_close_registration_and_switch_maintenance_mode(app: Application) -> laravel::Result<()> {
@@ -170,6 +172,59 @@ async fn admins_list_and_delete_organizations_without_repositories(app: Applicat
             .await?
     );
     app.delete("/admin/organizations/999999")
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_list_and_revoke_personal_access_tokens(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let user = User::factory().create().await?;
+    let generated = PersonalAccessToken::generate();
+    let token = create!(PersonalAccessToken {
+        user: &user,
+        name: "laptop",
+        token_hash: generated.hash.clone(),
+        token_prefix: generated.prefix.clone(),
+        last_used_at: None,
+        expires_at: None,
+    })
+    .await?;
+
+    app.get("/admin/tokens").acting_as(&user).await.assert_forbidden();
+    app.delete(format!("/admin/tokens/{}", token.id))
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+    app.get("/admin/tokens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Admin/Tokens")
+        .has_count("tokens", 1)
+        .equals("tokens.0.user", user.username.clone())
+        .equals("tokens.0.name", "laptop")
+        .equals("tokens.0.token_prefix", token.token_prefix.clone());
+
+    app.delete(format!("/admin/tokens/{}", token.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert!(
+        PersonalAccessToken::first_where(PersonalAccessToken::id.eq(token.id))
+            .await?
+            .is_none()
+    );
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::action.eq("token.revoked"))
+            .exists()
+            .await?
+    );
+    app.delete("/admin/tokens/999999")
         .acting_as(&admin)
         .await
         .assert_not_found();

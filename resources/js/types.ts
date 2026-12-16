@@ -346,6 +346,16 @@ export interface PullRequestView {
 
 export type WorkflowStatus = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled';
 
+export interface AdminTokenRow {
+    id: number;
+    user: string;
+    name: string;
+    token_prefix: string;
+    created_at: string;
+    last_used_at: string | null;
+    expires_at: string | null;
+}
+
 export interface AdminOrganizationRow {
     id: number;
     slug: string;

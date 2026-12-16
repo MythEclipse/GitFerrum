@@ -8,7 +8,9 @@ use serde::Serialize;
 use crate::audit;
 use crate::git;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{AuditLog, Issue, Organization, OrganizationMember, PullRequest, Repository, User, Visibility};
+use crate::models::{
+    AuditLog, Issue, Organization, OrganizationMember, PersonalAccessToken, PullRequest, Repository, User, Visibility,
+};
 
 const RECENT_AUDIT: u64 = 10;
 const LIST_LIMIT: u64 = 100;
@@ -65,6 +67,17 @@ pub struct UpdateSiteSettings {
     pub registration_enabled: bool,
     #[serde(default)]
     pub maintenance_mode: bool,
+}
+
+#[derive(Serialize)]
+pub struct AdminTokenRow {
+    pub id: u64,
+    pub user: String,
+    pub name: String,
+    pub token_prefix: String,
+    pub created_at: Timestamp,
+    pub last_used_at: Option<Timestamp>,
+    pub expires_at: Option<Timestamp>,
 }
 
 #[derive(Serialize)]
@@ -368,4 +381,53 @@ pub async fn destroy_organization(
     audit::record(&user, "organization.deleted", summary).await?;
 
     Ok(Redirect::back().with("status", "Organization deleted."))
+}
+
+/// `GET /admin/tokens`: every personal access token with its owner, so admins can revoke one.
+pub async fn tokens(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    ensure_admin(&user)?;
+    let mut rows = Vec::new();
+    for token in PersonalAccessToken::query()
+        .with(PersonalAccessToken::user)
+        .order_by(PersonalAccessToken::id.desc())
+        .limit(LIST_LIMIT)
+        .get()
+        .await?
+    {
+        let owner = token.user.try_loaded().expect("tokens load their user");
+        rows.push(AdminTokenRow {
+            id: token.id,
+            user: owner.username.clone(),
+            name: token.name.clone(),
+            token_prefix: token.token_prefix.clone(),
+            created_at: token.created_at,
+            last_used_at: token.last_used_at,
+            expires_at: token.expires_at,
+        });
+    }
+
+    Ok(inertia::render("Admin/Tokens", props! { tokens => rows }))
+}
+
+/// `DELETE /admin/tokens/{token}`: admins revoke a personal access token; the revocation is
+/// audited with the owner and prefix (never the token value).
+pub async fn revoke_token(
+    Authenticated(user): Authenticated<User>,
+    Params((token,)): Params<(u64,)>,
+) -> laravel::Result<Redirect> {
+    ensure_admin(&user)?;
+    let Some(row) = PersonalAccessToken::query()
+        .filter(PersonalAccessToken::id.eq(token))
+        .with(PersonalAccessToken::user)
+        .first()
+        .await?
+    else {
+        laravel::abort!(404);
+    };
+    let owner = row.user.try_loaded().expect("tokens load their user");
+    let summary = format!("Token {} ({}) of {}", row.name, row.token_prefix, owner.username);
+    row.delete().await?;
+    audit::record(&user, "token.revoked", summary).await?;
+
+    Ok(Redirect::back().with("status", "Token revoked."))
 }

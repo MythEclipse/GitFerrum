@@ -29,6 +29,7 @@ impl<'a> Reader<'a> {
         &self.data[self.position..]
     }
 
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Result<Option<Packet<'a>>, GitError> {
         if self.position >= self.data.len() {
             return Ok(None);

@@ -19,10 +19,7 @@ pub struct LabelInput {
     pub description: Option<String>,
 }
 
-pub async fn index(
-    auth: Auth<User>,
-    Params((username, name)): Params<(String, String)>,
-) -> laravel::Result<Page> {
+pub async fn index(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
     let view = Access::load(&auth, &username, &name).await?;
     let labels = labels_for(&view.repository.id).await?;
 
@@ -127,14 +124,10 @@ fn label_color(input: &str) -> laravel::Result<String> {
     Ok(color)
 }
 
-async fn ensure_unique(
-    repository_id: &u64,
-    name: &str,
-    except: Option<u64>,
-) -> laravel::Result<()> {
+async fn ensure_unique(repository_id: &u64, name: &str, except: Option<u64>) -> laravel::Result<()> {
     let mut condition = Label::repository_id.eq(repository_id) & Label::name.eq(name);
     if let Some(except) = except {
-        condition = condition & Label::id.ne(except);
+        condition &= Label::id.ne(except);
     }
     if Label::query().filter(condition).exists().await? {
         invalid!(name => "This repository already has a label with that name.");
@@ -144,9 +137,7 @@ async fn ensure_unique(
 }
 
 async fn find_label(repository_id: &u64, id: u64) -> laravel::Result<Label> {
-    let Some(label) = Label::first_where(Label::id.eq(id) & Label::repository_id.eq(repository_id))
-        .await?
-    else {
+    let Some(label) = Label::first_where(Label::id.eq(id) & Label::repository_id.eq(repository_id)).await? else {
         laravel::abort!(404);
     };
 

@@ -117,6 +117,7 @@ pub fn handle(path: &Path, body: &[u8], log_message: &str) -> Result<Push, GitEr
     Ok(Push { report, updated })
 }
 
+#[allow(clippy::type_complexity)]
 fn parse_commands(body: &[u8]) -> Result<(Vec<Command>, Vec<String>, &[u8]), GitError> {
     let mut reader = Reader::new(body);
     let mut commands = Vec::new();

@@ -243,10 +243,10 @@ fn fetch_sends_a_packfile_with_the_wanted_objects() {
     let mut reader = pktline::Reader::new(&response);
     let mut chunks = Vec::new();
     while let Some(packet) = reader.next().unwrap() {
-        if let pktline::Packet::Data(payload) = packet {
-            if payload.first() == Some(&1) {
-                chunks.extend_from_slice(&payload[1..]);
-            }
+        if let pktline::Packet::Data(payload) = packet
+            && payload.first() == Some(&1)
+        {
+            chunks.extend_from_slice(&payload[1..]);
         }
     }
 

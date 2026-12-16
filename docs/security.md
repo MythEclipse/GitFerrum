@@ -79,6 +79,14 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Wiki
+
+- Reading the wiki follows repository visibility (`Access::load`), so guests see pages of
+  public repositories and never those of private ones.
+- Creating, editing and deleting require write access on a non-archived repository (403 for
+  readers, the login redirect for guests on the write routes). Page bodies are sanitized by
+  the shared Markdown renderer; deletions are recorded in the audit log.
+
 ## Reviewer requests
 
 - Asking for or removing reviewers needs the pull request author or write access; guests get

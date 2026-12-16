@@ -110,6 +110,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Wiki**: every repository has a Wiki tab (`/{owner}/{repo}/wiki`). Pages live in `wiki_pages`
+  (unique per repository slug) and are addressed by a slug derived from the title (lowercased
+  letters, digits, single hyphens; `Hello, World!` → `hello-world`, duplicates are a validation
+  error on the title). Any reader can list and view pages; writing, editing and deleting need
+  write access and a repository that isn't archived. Bodies render through the same Markdown
+  path as issues, including `@mention` and `#123` reference links; deleting a page is audited
+  (`wiki.page_deleted`). Editing a title renames the slug and the old URL 404s.
 - **Reviewer requests**: on an open pull request the author or anyone with write access can ask
   a user to review it (`POST /{owner}/{repo}/pulls/{number}/reviewers`, audited, removes via
   `DELETE …/reviewers/{username}`). Requested reviewers are listed in the pull request sidebar,

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CommitTable from '../../components/CommitTable';
@@ -13,9 +13,21 @@ interface Props extends SharedProps {
     can_admin: boolean;
     can_write: boolean;
     clone_path: string;
+    stars: number;
+    starred: boolean;
+    watching: boolean;
 }
 
-export default function RepositoryShow({ repository, owner, snapshot, can_admin, clone_path }: Props) {
+export default function RepositoryShow({
+    repository,
+    owner,
+    snapshot,
+    can_admin,
+    clone_path,
+    stars,
+    starred,
+    watching,
+}: Props) {
     useShared<Props>();
     const [copied, setCopied] = useState(false);
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -36,6 +48,31 @@ export default function RepositoryShow({ repository, owner, snapshot, can_admin,
         <AppLayout wide>
             <Head title={`${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
+
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                <button
+                    type="button"
+                    onClick={() =>
+                        starred
+                            ? router.delete(`/${owner.username}/${repository.name}/star`, { preserveScroll: true })
+                            : router.post(`/${owner.username}/${repository.name}/star`, {}, { preserveScroll: true })
+                    }
+                    className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                >
+                    {starred ? 'Starred' : 'Star'} · {stars}
+                </button>
+                <button
+                    type="button"
+                    onClick={() =>
+                        watching
+                            ? router.delete(`/${owner.username}/${repository.name}/watch`, { preserveScroll: true })
+                            : router.post(`/${owner.username}/${repository.name}/watch`, {}, { preserveScroll: true })
+                    }
+                    className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                >
+                    {watching ? 'Unwatch' : 'Watch'}
+                </button>
+            </div>
 
             <div className="mb-6 rounded-lg border border-[#e3e3e0] bg-white p-4 dark:border-[#3E3E3A] dark:bg-[#161615]">
                 <div className="mb-1 text-xs font-medium text-[#706f6c] uppercase dark:text-[#A1A09A]">Clone</div>

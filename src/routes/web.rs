@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
     personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, repositories,
-    repository_collaborators, settings, settings_password, ssh_keys, welcome,
+    repository_collaborators, settings, settings_password, social, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -61,6 +61,13 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
 
     route.middleware(Authenticate).group(|route| {
+        route.post("/{username}/{repository}/star", social::star);
+        route.delete("/{username}/{repository}/star", social::unstar);
+        route.post("/{username}/{repository}/watch", social::watch);
+        route.delete("/{username}/{repository}/watch", social::unwatch);
+        route.post("/users/{username}/follow", social::follow);
+        route.delete("/users/{username}/follow", social::unfollow);
+
         route.get("/notifications", notifications::index);
         route.post("/notifications/read-all", notifications::mark_all);
         route.patch("/notifications/{notification}", notifications::mark_read);

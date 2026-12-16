@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 import RepositoryList from '../../components/RepositoryList';
 import AppLayout from '../../layouts/AppLayout';
@@ -7,9 +7,13 @@ import { Profile, Repository, SharedProps, formatDate, useShared } from '../../t
 interface Props extends SharedProps {
     profile: Profile;
     repositories: Repository[];
+    followers: number;
+    following: number;
+    is_following: boolean;
+    can_follow: boolean;
 }
 
-export default function UserShow({ profile, repositories }: Props) {
+export default function UserShow({ profile, repositories, followers, following, is_following, can_follow }: Props) {
     const { auth } = useShared<Props>();
 
     return (
@@ -25,6 +29,22 @@ export default function UserShow({ profile, repositories }: Props) {
                         @{profile.username} · joined {formatDate(profile.created_at)}
                     </p>
                     {profile.bio && <p className="mt-2 text-sm whitespace-pre-line">{profile.bio}</p>}
+                    <p className="mt-2 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        {followers} {followers === 1 ? 'follower' : 'followers'} · following {following}
+                    </p>
+                    {can_follow && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                is_following
+                                    ? router.delete(`/users/${profile.username}/follow`, { preserveScroll: true })
+                                    : router.post(`/users/${profile.username}/follow`, {}, { preserveScroll: true })
+                            }
+                            className="mt-2 rounded-md border border-[#e3e3e0] px-3 py-1.5 text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                        >
+                            {is_following ? 'Unfollow' : 'Follow'}
+                        </button>
+                    )}
                     {auth?.user?.username === profile.username && (
                         <a href="/settings" className="mt-2 inline-block text-sm underline">
                             Edit profile

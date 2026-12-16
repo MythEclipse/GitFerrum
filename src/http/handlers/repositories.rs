@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
-use crate::models::{Repository, RepositoryRole, User, Visibility};
+use crate::models::{Repository, RepositoryRole, RepositoryStar, RepositoryWatch, User, Visibility};
 
 #[laravel::input(fills = Repository)]
 #[validate(authenticated)]
@@ -72,6 +72,28 @@ pub async fn show(auth: Auth<User>, Params((username, name)): Params<(String, St
 
     let snapshot = load_snapshot(&repository).await?;
     let clone_path = format!("/{}/{}.git", owner.username, repository.name);
+    let stars = RepositoryStar::query()
+        .filter(RepositoryStar::repository_id.eq(repository.id))
+        .count()
+        .await?;
+    let starred = match &user {
+        Some(user) => {
+            RepositoryStar::query()
+                .filter(RepositoryStar::user_id.eq(user.id) & RepositoryStar::repository_id.eq(repository.id))
+                .exists()
+                .await?
+        }
+        None => false,
+    };
+    let watching = match &user {
+        Some(user) => {
+            RepositoryWatch::query()
+                .filter(RepositoryWatch::user_id.eq(user.id) & RepositoryWatch::repository_id.eq(repository.id))
+                .exists()
+                .await?
+        }
+        None => false,
+    };
 
     Ok(inertia::render(
         "Repositories/Show",
@@ -82,6 +104,9 @@ pub async fn show(auth: Auth<User>, Params((username, name)): Params<(String, St
             can_admin,
             can_write,
             clone_path,
+            stars,
+            starred,
+            watching,
         },
     ))
 }

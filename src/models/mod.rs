@@ -1,4 +1,5 @@
 mod branch_protection;
+mod follow;
 mod issue;
 mod issue_comment;
 mod label;
@@ -10,10 +11,13 @@ mod pull_request_comment;
 mod pull_request_review;
 mod repository;
 mod repository_collaborator;
+mod repository_star;
+mod repository_watch;
 mod ssh_key;
 mod user;
 
 pub use branch_protection::{BranchProtection, BranchProtectionFactory};
+pub use follow::Follow;
 pub use issue::{Issue, IssueFactory, IssueState};
 pub use issue_comment::{IssueComment, IssueCommentFactory};
 pub use label::{Label, LabelFactory};
@@ -25,5 +29,7 @@ pub use pull_request_comment::{PullRequestComment, PullRequestCommentFactory};
 pub use pull_request_review::{PullRequestReview, PullRequestReviewFactory, ReviewState};
 pub use repository::{Repository, RepositoryFactory, RepositoryPolicy, RepositoryRole, Visibility};
 pub use repository_collaborator::{CollaboratorRole, RepositoryCollaborator, RepositoryCollaboratorFactory};
+pub use repository_star::RepositoryStar;
+pub use repository_watch::RepositoryWatch;
 pub use ssh_key::{KeyKind, PublicKey, SshKey, SshKeyFactory};
 pub use user::{User, UserFactory};

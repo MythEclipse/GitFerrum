@@ -20,5 +20,6 @@ pub mod repositories;
 pub mod repository_collaborators;
 pub mod settings;
 pub mod settings_password;
+pub mod social;
 pub mod ssh_keys;
 pub mod welcome;

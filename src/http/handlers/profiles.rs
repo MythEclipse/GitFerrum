@@ -1,9 +1,11 @@
+use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::models::{Repository, User, Visibility};
+use crate::models::{Follow, Repository, User, Visibility};
 
-pub async fn show(Params(username): Params<String>) -> laravel::Result<Page> {
+pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel::Result<Page> {
+    let viewer = auth.user().await?;
     let Some(user) = User::first_where(User::username.eq(&username)).await? else {
         laravel::abort!(404);
     };
@@ -16,8 +18,30 @@ pub async fn show(Params(username): Params<String>) -> laravel::Result<Page> {
         .await?;
 
     let profile = Profile::from(&user);
+    let followers = Follow::follower_count(user.id).await?;
+    let following = Follow::following_count(user.id).await?;
+    let viewer_is_self = viewer.as_ref().is_some_and(|viewer| viewer.id == user.id);
+    let is_following = match &viewer {
+        Some(viewer) => {
+            Follow::query()
+                .filter(Follow::follower_id.eq(viewer.id) & Follow::followed_id.eq(user.id))
+                .exists()
+                .await?
+        }
+        None => false,
+    };
 
-    Ok(inertia::render("Users/Show", props! { profile, repositories }))
+    Ok(inertia::render(
+        "Users/Show",
+        props! {
+            profile,
+            repositories,
+            followers,
+            following,
+            is_following,
+            can_follow => viewer.is_some() && !viewer_is_self,
+        },
+    ))
 }
 
 /// The public shape of a user. Emails and other private settings never reach another user's page.

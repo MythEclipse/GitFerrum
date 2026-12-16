@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use laravel::model::create;
 
-use crate::models::{Notification, NotificationKind, Repository, User};
+use crate::models::{Notification, NotificationKind, Repository, RepositoryWatch, User};
 
 /// Records one notification per distinct recipient other than the actor who caused the event.
 pub async fn send(
@@ -13,8 +13,16 @@ pub async fn send(
     subject: &str,
     url: &str,
 ) -> laravel::Result<()> {
+    let watchers: Vec<User> = RepositoryWatch::query()
+        .filter(RepositoryWatch::repository_id.eq(repository.id))
+        .with(RepositoryWatch::user)
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|watch| watch.user.try_loaded().cloned())
+        .collect();
     let mut seen = HashSet::new();
-    for recipient in recipients {
+    for recipient in recipients.into_iter().chain(watchers) {
         if recipient.id == actor.id || !seen.insert(recipient.id) {
             continue;
         }

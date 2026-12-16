@@ -87,6 +87,8 @@ src/
 ├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
+├── support/mentions.rs       @name / #123 token scanning (skips code, emails)
+├── support/references.rs     Builds link targets for a page's mentions and references
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
 ├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)

@@ -79,6 +79,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Mentions and references
+
+- Mention and reference links are only created for usernames and issue/PR numbers that exist in
+  the database, and their hrefs are built from stored usernames and ids (never from the raw
+  text). The Markdown renderer keeps dropping raw HTML and neutralizing unsafe URL schemes, so
+  linked text stays sanitized.
+- Notifications for mentions are created server-side (`notifications::send_mentions`) for at
+  most one row per mentioned user, never for the acting user.
+
 ## Metrics
 
 - `GET /metrics` is unauthenticated by design (a scraper needs no session). It exposes only

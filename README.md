@@ -110,6 +110,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Mentions and references**: `@username` and `#123` in issue and pull request bodies, comments
+  and review bodies become links when they resolve (`@name` → `/users/name`, `#123` → the issue
+  page, or the pull request page when no issue has that number). Code spans and code blocks are
+  left alone, as are email addresses and unknown names/numbers. Mentioning a user (on issue or
+  pull request creation and on comments) records a `mention` notification for each mentioned
+  account except the actor; self-mentions and duplicates don't notify. Rendering goes through
+  the same sanitized Markdown path as before.
 - **Notifications**: issues, comments, closes, pull requests, reviews, merges and closes notify
   the repository owner, the author, everyone who commented and the repository's watchers,
   minus the person who did it.

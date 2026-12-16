@@ -140,7 +140,6 @@ async fn pushing_a_branch_starts_the_workflows_that_listen_to_push(app: Applicat
 
     // Build a new commit on top of main without moving any reference yet.
     let readme = repo.write_blob(b"updated\n")?.detach();
-    let readme_tree = write_tree(&repo, vec![("README.md", gix::objs::tree::EntryKind::Blob, readme)])?;
     let blob = repo
         .write_blob(br#"{"name": "CI", "jobs": ["build"], "on": ["push"]}"#)?
         .detach();

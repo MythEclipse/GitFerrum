@@ -33,7 +33,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   closed state, issue counts), assignees limited to the owner and collaborators, list filters
   by state / label / assignee with pagination. Anyone signed in can open an issue; the author
   or a writer edits and closes it; admins delete it; archived repositories are read-only.
-  Issue and comment bodies render Markdown with raw HTML dropped.
+  Issue and comment bodies render Markdown with raw HTML dropped. Issue templates are read
+  from `.github/ISSUE_TEMPLATE/*.md` on the repository's default branch: optional `---` front
+  matter supplies `name` and `title`, the rest of the file is the body, and the new-issue form
+  lists them in a Template picker that fills the title (when given) and the body. The file stem
+  is the template id; files without front matter use the stem as their name.
 - **Pull requests** (second slice of Phase 4): open a request to merge one branch into
   another (one open request per branch pair), see the commits it adds, a three-way diff
   (merge-base..source) and a mergeability verdict (fast-forward, mergeable, conflicting with
@@ -174,7 +178,7 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
 - Organizations and teams, inline review comments and review threads, required status checks,
-  issue templates, reactions and activity feeds.
+  reactions and organization dashboards.
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

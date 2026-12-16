@@ -79,6 +79,7 @@ src/
 │   ├── lfs.rs                LFS object storage: sha256 oids, store/read/remove
 │   ├── maintenance.rs        Read-only reachability walk: refs -> commits/trees/blobs/tags
 │   ├── gc.rs                 Reachable-object set and loose-object prune (repo:prune)
+│   ├── templates.rs          Issue templates read from .github/ISSUE_TEMPLATE on the default branch
 │   ├── backup.rs             Storage backup: copy, sha256 manifest, verify, restore
 │   ├── transport/
 │   │   ├── pktline.rs        pkt-line framing

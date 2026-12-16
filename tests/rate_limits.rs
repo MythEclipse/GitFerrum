@@ -1,0 +1,72 @@
+use laravel::rate_limit::TooManyAttempts;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn login_and_register_share_a_per_client_auth_throttle(app: Application) -> laravel::Result<()> {
+    let ip = [203, 0, 113, 7];
+    let login = [("email", "nobody@example.com"), ("password", "not-the-password")];
+    for _ in 0..10 {
+        app.post("/login").with_ip(ip).form(login).await;
+    }
+
+    app.post("/login")
+        .with_ip(ip)
+        .form(login)
+        .await
+        .assert_status(429)
+        .assert_header("x-ratelimit-remaining", "0")
+        .assert_error::<TooManyAttempts>();
+    // Registration shares the `auth` bucket with login.
+    app.post("/register")
+        .with_ip(ip)
+        .form([
+            ("name", "Throttled Person"),
+            ("username", "throttled"),
+            ("email", "throttled@example.com"),
+            ("password", "correct-horse-battery"),
+            ("password_confirmation", "correct-horse-battery"),
+        ])
+        .await
+        .assert_status(429);
+
+    // Another client still reaches the login handler.
+    app.post("/login")
+        .with_ip([203, 0, 113, 8])
+        .from("/login")
+        .form(login)
+        .await
+        .assert_redirect_back_with_errors(&["email"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_api_and_git_http_endpoints_are_throttled(app: Application) {
+    let api_ip = [203, 0, 113, 20];
+    for _ in 0..60 {
+        app.get("/api/user").with_ip(api_ip).await;
+    }
+    app.get("/api/user")
+        .with_ip(api_ip)
+        .await
+        .assert_status(429)
+        .assert_header("x-ratelimit-remaining", "0")
+        .assert_error::<TooManyAttempts>();
+    app.get("/api/user")
+        .with_ip([203, 0, 113, 21])
+        .await
+        .assert_unauthorized();
+
+    let git_ip = [203, 0, 113, 22];
+    let path = "/somebody/missing.git/info/refs?service=git-upload-pack";
+    for _ in 0..120 {
+        app.get(path).with_ip(git_ip).await;
+    }
+    app.get(path)
+        .with_ip(git_ip)
+        .await
+        .assert_status(429)
+        .assert_error::<TooManyAttempts>();
+    // The git bucket is per client too.
+    app.get(path).with_ip([203, 0, 113, 23]).await.assert_not_found();
+}

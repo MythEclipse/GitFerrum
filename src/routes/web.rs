@@ -1,4 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
@@ -13,9 +14,13 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/register", auth::show_register);
-        route.post("/register", auth::register);
+        route
+            .post("/register", auth::register)
+            .middleware(Throttle::per_minute(10).bucket("auth"));
         route.get("/login", auth::show_login);
-        route.post("/login", auth::login);
+        route
+            .post("/login", auth::login)
+            .middleware(Throttle::per_minute(10).bucket("auth"));
     });
 
     route.middleware(Authenticate).group(|route| {

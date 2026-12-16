@@ -4,6 +4,7 @@ use serde_json::json;
 
 use app::models::{
     AuditLog, Organization, OrganizationMember, OrganizationRole, PersonalAccessToken, Repository, User, Visibility,
+    WorkflowJob, WorkflowRun, WorkflowStatus,
 };
 
 #[laravel::test]
@@ -228,6 +229,58 @@ async fn admins_list_and_revoke_personal_access_tokens(app: Application) -> lara
         .acting_as(&admin)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_monitor_workflow_jobs(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let owner = User::factory().create().await?;
+    let repository = create!(Repository::factory() {
+        owner: &owner,
+        name: "forge",
+        visibility: Visibility::Public,
+    })
+    .await?;
+    let run = create!(WorkflowRun {
+        repository: &repository,
+        workflow_name: "CI",
+        workflow_path: ".gitferrum/workflows/ci.json",
+        event: "manual",
+        reference: "main",
+        sha: "1".repeat(40).as_str(),
+        status: WorkflowStatus::Queued,
+        created_by_id: Some(owner.id),
+    })
+    .await?;
+    for name in ["build", "test"] {
+        create!(WorkflowJob {
+            workflow_run: &run,
+            name: name,
+            status: WorkflowStatus::Queued,
+            runner_id: None,
+            started_at: None,
+            completed_at: None,
+        })
+        .await?;
+    }
+
+    app.get("/admin/jobs").acting_as(&owner).await.assert_forbidden();
+    app.get("/admin/jobs")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("Admin/Jobs")
+        .equals("queued_jobs", 2)
+        .equals("running_jobs", 0)
+        .has_count("runs", 1)
+        .equals("runs.0.repository", "forge")
+        .equals("runs.0.workflow_name", "CI")
+        .equals("runs.0.event", "manual")
+        .equals("runs.0.reference", "main")
+        .equals("runs.0.jobs_total", 2)
+        .equals("runs.0.jobs_done", 0);
 
     Ok(())
 }

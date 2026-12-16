@@ -1,12 +1,13 @@
 import { Link } from '@inertiajs/react';
 
-type Section = 'overview' | 'users' | 'organizations' | 'repositories' | 'tokens' | 'audit' | 'settings';
+type Section = 'overview' | 'users' | 'organizations' | 'repositories' | 'jobs' | 'tokens' | 'audit' | 'settings';
 
 const items: { key: Section; label: string; href: string }[] = [
     { key: 'overview', label: 'Overview', href: '/admin' },
     { key: 'users', label: 'Users', href: '/admin/users' },
     { key: 'organizations', label: 'Organizations', href: '/admin/organizations' },
     { key: 'repositories', label: 'Repositories', href: '/admin/repositories' },
+    { key: 'jobs', label: 'Jobs', href: '/admin/jobs' },
     { key: 'tokens', label: 'Tokens', href: '/admin/tokens' },
     { key: 'audit', label: 'Audit log', href: '/admin/audit' },
     { key: 'settings', label: 'Settings', href: '/admin/settings' },

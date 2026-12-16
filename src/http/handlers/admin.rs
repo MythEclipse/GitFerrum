@@ -10,6 +10,7 @@ use crate::git;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
     AuditLog, Issue, Organization, OrganizationMember, PersonalAccessToken, PullRequest, Repository, User, Visibility,
+    WorkflowJob, WorkflowRun, WorkflowStatus,
 };
 
 const RECENT_AUDIT: u64 = 10;
@@ -67,6 +68,20 @@ pub struct UpdateSiteSettings {
     pub registration_enabled: bool,
     #[serde(default)]
     pub maintenance_mode: bool,
+}
+
+#[derive(Serialize)]
+pub struct AdminJobRunRow {
+    pub id: u64,
+    pub repository: String,
+    pub workflow_name: String,
+    pub event: String,
+    pub reference: String,
+    pub status: WorkflowStatus,
+    pub status_label: String,
+    pub jobs_total: u64,
+    pub jobs_done: u64,
+    pub created_at: Timestamp,
 }
 
 #[derive(Serialize)]
@@ -430,4 +445,59 @@ pub async fn revoke_token(
     audit::record(&user, "token.revoked", summary).await?;
 
     Ok(Redirect::back().with("status", "Token revoked."))
+}
+
+/// `GET /admin/jobs`: background workflow runs across every repository with their job progress,
+/// plus how many jobs are waiting or running right now.
+pub async fn jobs(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    ensure_admin(&user)?;
+    let mut runs = Vec::new();
+    for run in WorkflowRun::query()
+        .with(WorkflowRun::repository)
+        .order_by(WorkflowRun::id.desc())
+        .limit(LIST_LIMIT)
+        .get()
+        .await?
+    {
+        let jobs = WorkflowJob::query()
+            .filter(WorkflowJob::workflow_run_id.eq(run.id))
+            .get()
+            .await?;
+        let total = jobs.len() as u64;
+        let done = jobs.iter().filter(|job| job.status.is_finished()).count() as u64;
+        let repository = run
+            .repository
+            .try_loaded()
+            .map(|repository| repository.name.clone())
+            .unwrap_or_default();
+        runs.push(AdminJobRunRow {
+            id: run.id,
+            repository,
+            workflow_name: run.workflow_name,
+            event: run.event,
+            reference: run.reference,
+            status_label: run.status.label().to_owned(),
+            status: run.status,
+            jobs_total: total,
+            jobs_done: done,
+            created_at: run.created_at,
+        });
+    }
+    let queued_jobs = WorkflowJob::query()
+        .filter(WorkflowJob::status.eq(WorkflowStatus::Queued))
+        .count()
+        .await?;
+    let running_jobs = WorkflowJob::query()
+        .filter(WorkflowJob::status.eq(WorkflowStatus::InProgress))
+        .count()
+        .await?;
+
+    Ok(inertia::render(
+        "Admin/Jobs",
+        props! {
+            runs,
+            queued_jobs,
+            running_jobs,
+        },
+    ))
 }

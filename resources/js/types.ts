@@ -346,6 +346,19 @@ export interface PullRequestView {
 
 export type WorkflowStatus = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled';
 
+export interface AdminJobRunRow {
+    id: number;
+    repository: string;
+    workflow_name: string;
+    event: string;
+    reference: string;
+    status: 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled';
+    status_label: string;
+    jobs_total: number;
+    jobs_done: number;
+    created_at: string;
+}
+
 export interface AdminTokenRow {
     id: number;
     user: string;

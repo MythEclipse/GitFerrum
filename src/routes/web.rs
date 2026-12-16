@@ -167,6 +167,7 @@ pub fn routes(route: &mut Router) {
         route.get("/admin/audit", admin::audit);
         route.get("/admin/organizations", admin::organizations);
         route.delete("/admin/organizations/{organization}", admin::destroy_organization);
+        route.get("/admin/jobs", admin::jobs);
         route.get("/admin/tokens", admin::tokens);
         route.delete("/admin/tokens/{token}", admin::revoke_token);
         route.get("/admin/settings", admin::settings);

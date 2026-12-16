@@ -267,6 +267,14 @@ pub fn routes(route: &mut Router) {
             pull_request_inline_comments::destroy,
         );
         route.post(
+            "/{username}/{repository}/pulls/{number}/inline-comments/{comment}/resolve",
+            pull_request_inline_comments::resolve,
+        );
+        route.delete(
+            "/{username}/{repository}/pulls/{number}/inline-comments/{comment}/resolve",
+            pull_request_inline_comments::reopen,
+        );
+        route.post(
             "/{username}/{repository}/pulls/{number}/reviews",
             pull_request_reviews::store,
         );

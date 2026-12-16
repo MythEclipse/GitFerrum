@@ -13,6 +13,8 @@ pub struct PullRequestInlineComment {
     pub path: String,
     pub line: i64,
     pub body: String,
+    pub resolved_at: Option<Timestamp>,
+    pub resolved_by_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -20,11 +22,22 @@ pub struct PullRequestInlineComment {
     pub pull_request: BelongsTo<PullRequest>,
     #[belongs_to]
     pub user: BelongsTo<User>,
+    #[belongs_to]
+    pub resolved_by: BelongsTo<Option<User>>,
 }
 
 impl PullRequestInlineComment {
     /// The comment author or anyone with write access may delete an inline comment.
     pub fn can_delete(&self, user: &User, can_write: bool) -> bool {
         self.user_id == user.id || can_write
+    }
+
+    /// Anyone with write access or the pull request author may resolve or reopen a thread.
+    pub fn can_resolve(&self, user: &User, can_write: bool, pull_request_author_id: u64) -> bool {
+        can_write || user.id == pull_request_author_id
+    }
+
+    pub fn is_resolved(&self) -> bool {
+        self.resolved_at.is_some()
     }
 }

@@ -46,6 +46,16 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
         }
     }
 
+    function toggleResolved(comment: InlineCommentView) {
+        if (!base || pullNumber === undefined) return;
+        const url = `${base}/pulls/${pullNumber}/inline-comments/${comment.id}/resolve`;
+        if (comment.resolved) {
+            router.delete(url, { preserveScroll: true });
+        } else {
+            router.post(url, {}, { preserveScroll: true });
+        }
+    }
+
     if (changes.length === 0) {
         return <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No changes.</p>;
     }
@@ -108,7 +118,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                         {(lineComments.length > 0 || canAnchor) && (
                                                             <div className="space-y-1 border-y border-[#e3e3e0] bg-white px-4 py-2 dark:border-[#3E3E3A] dark:bg-[#161615]">
                                                                 {lineComments.map((comment) => (
-                                                                    <div key={comment.id} className="text-xs">
+                                                                    <div
+                                                                        key={comment.id}
+                                                                        className={`text-xs ${comment.resolved ? 'opacity-60' : ''}`}
+                                                                    >
                                                                         <div className="flex items-center gap-2 text-[#706f6c] dark:text-[#A1A09A]">
                                                                             <span className="font-medium text-[#1b1b18] dark:text-[#EDEDEC]">
                                                                                 {comment.author.username}
@@ -116,6 +129,24 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                             <span>
                                                                                 {comment.created_at.slice(0, 10)}
                                                                             </span>
+                                                                            {comment.resolved && (
+                                                                                <span className="rounded bg-emerald-100 px-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                                                                    Resolved
+                                                                                </span>
+                                                                            )}
+                                                                            {comment.can_resolve && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        toggleResolved(comment)
+                                                                                    }
+                                                                                    className="hover:text-emerald-700"
+                                                                                >
+                                                                                    {comment.resolved
+                                                                                        ? 'Reopen'
+                                                                                        : 'Resolve'}
+                                                                                </button>
+                                                                            )}
                                                                             {comment.can_delete && (
                                                                                 <button
                                                                                     type="button"

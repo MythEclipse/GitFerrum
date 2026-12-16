@@ -269,6 +269,8 @@ export interface InlineCommentView {
     body_html: string;
     created_at: string;
     can_delete: boolean;
+    resolved: boolean;
+    can_resolve: boolean;
 }
 
 export interface ReactionChip {

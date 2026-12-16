@@ -1,4 +1,4 @@
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
@@ -105,4 +105,70 @@ async fn find_pull_request(repository_id: &u64, number: i64) -> laravel::Result<
     };
 
     Ok(pull)
+}
+
+/// `POST /{owner}/{repo}/pulls/{number}/inline-comments/{comment}/resolve`: marks an inline
+/// review thread resolved (write access or the pull request author).
+pub async fn resolve(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number, comment)): Params<(String, String, i64, u64)>,
+) -> laravel::Result<Redirect> {
+    set_resolved(&user, &username, &name, number, comment, true).await
+}
+
+/// `DELETE /{owner}/{repo}/pulls/{number}/inline-comments/{comment}/resolve`: reopens a resolved
+/// inline review thread.
+pub async fn reopen(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name, number, comment)): Params<(String, String, i64, u64)>,
+) -> laravel::Result<Redirect> {
+    set_resolved(&user, &username, &name, number, comment, false).await
+}
+
+async fn set_resolved(
+    user: &User,
+    username: &str,
+    name: &str,
+    number: i64,
+    comment: u64,
+    resolved: bool,
+) -> laravel::Result<Redirect> {
+    let view = Access::load_for(Some(user.clone()), username, name).await?;
+    if view.repository.is_archived() {
+        laravel::abort!(403);
+    }
+    let pull = find_pull_request(&view.repository.id, number).await?;
+    let Some(mut row) = PullRequestInlineComment::first_where(
+        PullRequestInlineComment::id.eq(comment) & PullRequestInlineComment::pull_request_id.eq(pull.id),
+    )
+    .await?
+    else {
+        laravel::abort!(404);
+    };
+    if !row.can_resolve(user, view.can_write(), pull.author_id) {
+        laravel::abort!(403);
+    }
+    if resolved {
+        let now: laravel::time::Timestamp = laravel::now().into();
+        update!(row {
+            resolved_at: Some(now),
+            resolved_by_id: Some(view.signed_in().id),
+        })
+        .await?;
+    } else {
+        update!(row {
+            resolved_at: None,
+            resolved_by_id: None,
+        })
+        .await?;
+    }
+
+    Ok(Redirect::back().with(
+        "status",
+        if resolved {
+            "Thread resolved."
+        } else {
+            "Thread reopened."
+        },
+    ))
 }

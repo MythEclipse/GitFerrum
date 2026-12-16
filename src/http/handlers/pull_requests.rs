@@ -88,6 +88,8 @@ pub struct InlineCommentView {
     pub body_html: String,
     pub created_at: Timestamp,
     pub can_delete: bool,
+    pub resolved: bool,
+    pub can_resolve: bool,
 }
 
 #[derive(Serialize)]
@@ -381,6 +383,11 @@ pub async fn show(
                 .user
                 .as_ref()
                 .is_some_and(|user| comment.can_delete(user, view.can_write())),
+            resolved: comment.is_resolved(),
+            can_resolve: view
+                .user
+                .as_ref()
+                .is_some_and(|user| comment.can_resolve(user, view.can_write(), pull.author_id)),
         })
         .collect();
     let comments: Vec<CommentView> = comment_rows

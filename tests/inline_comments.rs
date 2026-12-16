@@ -239,3 +239,66 @@ async fn inline_comments_anchor_to_diff_lines_and_ping_mentions(app: Application
 
     Ok(())
 }
+
+#[laravel::test]
+async fn review_threads_can_be_resolved_and_reopened(app: Application) -> laravel::Result<()> {
+    let Fixture {
+        owner,
+        contributor,
+        other,
+        repository: _,
+        pull,
+    } = fixture(&app).await?;
+    let base = format!("/{}/forge", owner.username);
+    app.post(format!("{base}/pulls/1/inline-comments"))
+        .acting_as(&contributor)
+        .json(json!({ "path": "README.md", "line": 2, "body": "nit" }))
+        .await
+        .assert_redirect();
+    let comment = PullRequestInlineComment::query()
+        .filter(PullRequestInlineComment::pull_request_id.eq(pull.id))
+        .first()
+        .await?
+        .expect("the inline comment exists");
+    let url = format!("{base}/pulls/1/inline-comments/{}/resolve", comment.id);
+
+    // A user without write access who did not open the pull request cannot resolve.
+    app.post(&url).acting_as(&other).await.assert_forbidden();
+    app.delete(&url).acting_as(&other).await.assert_forbidden();
+
+    // The pull request author and writers with access can resolve; the page reports it.
+    app.post(&url).acting_as(&contributor).await.assert_redirect();
+    let row = PullRequestInlineComment::first_where(PullRequestInlineComment::id.eq(comment.id))
+        .await?
+        .expect("the inline comment exists");
+    assert!(row.resolved_at.is_some());
+    assert_eq!(row.resolved_by_id, Some(contributor.id));
+    let page = app
+        .get(format!("{base}/pulls/1"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia();
+    page.equals("inline_comments.0.resolved", true)
+        .equals("inline_comments.0.can_resolve", true);
+
+    // Reopening clears the resolution again.
+    app.delete(&url).acting_as(&owner).await.assert_redirect();
+    let row = PullRequestInlineComment::first_where(PullRequestInlineComment::id.eq(comment.id))
+        .await?
+        .expect("the inline comment exists");
+    assert!(row.resolved_at.is_none());
+    assert!(row.resolved_by_id.is_none());
+    app.get(format!("{base}/pulls/1"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("inline_comments.0.resolved", false);
+
+    // Unknown comments are 404.
+    app.delete(format!("{base}/pulls/1/inline-comments/999999/resolve"))
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

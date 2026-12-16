@@ -4,6 +4,7 @@ export interface AuthUser {
     id: number;
     username: string;
     name: string;
+    is_admin?: boolean;
 }
 
 export interface User {
@@ -293,6 +294,33 @@ export interface PullRequestFields {
     number: number;
     title: string;
     body: string | null;
+}
+
+export interface AuditRow {
+    id: number;
+    actor: Profile | null;
+    action: string;
+    summary: string;
+    created_at: string;
+}
+
+export interface AdminUserRow {
+    id: number;
+    username: string;
+    name: string;
+    email: string;
+    is_admin: boolean;
+    suspended: boolean;
+    created_at: string;
+}
+
+export interface AdminRepositoryRow {
+    id: number;
+    owner: string;
+    name: string;
+    visibility: 'public' | 'private';
+    archived: boolean;
+    created_at: string;
 }
 
 export interface WebhookDeliveryRow {

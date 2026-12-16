@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::audit;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{BranchProtection, User};
@@ -57,6 +58,16 @@ pub async fn store(
     })
     .await?;
 
+    audit::record(
+        view.signed_in(),
+        "branch_protection.created",
+        format!(
+            "Protected `{pattern}` in {}/{}",
+            view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
+
     Ok(Redirect::back().with("status", "Branch protection added."))
 }
 
@@ -79,6 +90,16 @@ pub async fn update(
     })
     .await?;
 
+    audit::record(
+        view.signed_in(),
+        "branch_protection.updated",
+        format!(
+            "Updated `{pattern}` in {}/{}",
+            view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
+
     Ok(Redirect::back().with("status", "Branch protection updated."))
 }
 
@@ -89,7 +110,17 @@ pub async fn destroy(
     let view = Access::load_for(Some(user), &username, &name).await?;
     ensure_admin(&view)?;
     let row = find_protection(&view.repository.id, protection).await?;
+    let pattern = row.pattern.clone();
     row.delete().await?;
+    audit::record(
+        view.signed_in(),
+        "branch_protection.deleted",
+        format!(
+            "Removed protection for `{pattern}` in {}/{}",
+            view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
 
     Ok(Redirect::back().with("status", "Branch protection removed."))
 }

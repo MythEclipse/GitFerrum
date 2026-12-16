@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
+    admin, auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
     personal_access_tokens, profiles, pull_request_comments, pull_request_reviews, pull_requests, releases,
     repositories, repository_collaborators, settings, settings_password, social, ssh_keys, webhooks, welcome,
 };
@@ -70,6 +70,15 @@ pub fn routes(route: &mut Router) {
         route.delete("/{username}/{repository}/watch", social::unwatch);
         route.post("/users/{username}/follow", social::follow);
         route.delete("/users/{username}/follow", social::unfollow);
+
+        route.get("/admin", admin::index);
+        route.get("/admin/users", admin::users);
+        route.post("/admin/users/{user}/suspend", admin::suspend);
+        route.post("/admin/users/{user}/unsuspend", admin::unsuspend);
+        route.patch("/admin/users/{user}/admin", admin::set_admin);
+        route.get("/admin/repositories", admin::repositories);
+        route.delete("/admin/repositories/{repository}", admin::destroy_repository);
+        route.get("/admin/audit", admin::audit);
 
         route.get("/notifications", notifications::index);
         route.post("/notifications/read-all", notifications::mark_all);

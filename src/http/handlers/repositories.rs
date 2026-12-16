@@ -7,6 +7,7 @@ use laravel::validation::invalid;
 
 use std::time::Duration;
 
+use crate::audit;
 use crate::git::storage::RepositoryLock;
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
@@ -288,9 +289,16 @@ pub async fn rename(
         invalid!(name => "You already have a repository with that name.");
     }
 
+    let previous = repository.name.clone();
     update!(repository {
         name: form.name.clone()
     })
+    .await?;
+    audit::record(
+        &user,
+        "repository.renamed",
+        format!("Renamed {}/{} to {}", owner.username, previous, repository.name),
+    )
     .await?;
 
     Ok(redirect!(show, &owner.username, &repository.name))
@@ -390,7 +398,15 @@ pub async fn transfer(
         engine::move_repository(&root, from_owner, repository_id, to_owner)
     })
     .await?;
+    let previous_owner = user.username.clone();
+    let repository_name = repository.name.clone();
     update!(repository { owner_id: target.id }).await?;
+    audit::record(
+        &user,
+        "repository.transferred",
+        format!("Transferred {previous_owner}/{repository_name} to {}", target.username),
+    )
+    .await?;
 
     Ok(redirect!(show, &target.username, &repository.name))
 }
@@ -399,13 +415,15 @@ pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     Params((username, name)): Params<(String, String)>,
 ) -> laravel::Result<Redirect> {
-    let (repository, _owner) = Repository::find_administered(&username, &name, &user).await?;
+    let (repository, owner) = Repository::find_administered(&username, &name, &user).await?;
     let root = git::storage::root();
     let owner_id = repository.owner_id;
     let repository_id = repository.id;
 
+    let summary = format!("Deleted {}/{}", owner.username, repository.name);
     repository.delete().await?;
     git::blocking(move || engine::remove(&root, owner_id, repository_id)).await?;
+    audit::record(&user, "repository.deleted", summary).await?;
 
     Ok(redirect!(super::dashboard::show))
 }

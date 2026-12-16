@@ -32,6 +32,11 @@ export default function AppLayout({ children, wide = false }: Props) {
                                     Notifications
                                     {(notifications_unread ?? 0) > 0 ? ` (${notifications_unread})` : ''}
                                 </Link>
+                                {auth.user?.is_admin && (
+                                    <Link href="/admin" className="hover:text-black dark:hover:text-white">
+                                        Admin
+                                    </Link>
+                                )}
                             </nav>
                         )}
                     </div>

@@ -19,6 +19,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "id": user.id,
                 "username": user.username,
                 "name": user.name,
+                "is_admin": user.is_admin,
             })),
         });
 

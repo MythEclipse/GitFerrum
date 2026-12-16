@@ -1,3 +1,4 @@
+mod audit_log;
 mod branch_protection;
 mod follow;
 mod issue;
@@ -21,6 +22,7 @@ mod user;
 mod webhook;
 mod webhook_delivery;
 
+pub use audit_log::AuditLog;
 pub use branch_protection::{BranchProtection, BranchProtectionFactory};
 pub use follow::Follow;
 pub use issue::{Issue, IssueFactory, IssueState};

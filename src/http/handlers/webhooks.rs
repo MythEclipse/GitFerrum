@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::audit;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{User, Webhook, WebhookDelivery};
@@ -115,6 +116,16 @@ pub async fn store(
     })
     .await?;
 
+    audit::record(
+        view.signed_in(),
+        "webhook.created",
+        format!(
+            "Added webhook to {url} in {}/{}",
+            view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
+
     Ok(Redirect::back().with("status", "Webhook added."))
 }
 
@@ -138,6 +149,16 @@ pub async fn update(
     })
     .await?;
 
+    audit::record(
+        view.signed_in(),
+        "webhook.updated",
+        format!(
+            "Updated webhook #{} in {}/{}",
+            row.id, view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
+
     Ok(Redirect::back().with("status", "Webhook updated."))
 }
 
@@ -148,7 +169,17 @@ pub async fn destroy(
     let view = Access::load_for(Some(user), &username, &name).await?;
     ensure_admin(&view)?;
     let row = find_webhook(&view.repository.id, webhook).await?;
+    let url = row.url.clone();
     row.delete().await?;
+    audit::record(
+        view.signed_in(),
+        "webhook.deleted",
+        format!(
+            "Removed webhook to {url} in {}/{}",
+            view.owner.username, view.repository.name
+        ),
+    )
+    .await?;
 
     Ok(Redirect::back().with("status", "Webhook removed."))
 }

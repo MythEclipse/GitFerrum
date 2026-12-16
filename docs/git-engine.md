@@ -97,6 +97,11 @@ looks the repository up by `owner` username and repository name.
   up to date when the source is already contained, unrelated when there is no merge base, and
   otherwise a three-way tree merge (`merge_commits`) reported as `mergeable` or `conflicting`
   with the conflicting paths.
+- **Branch protection** (`PushPolicy` in `src/git/transport/receive_pack.rs`): the push handler
+  builds it from the repository's protection rows and whether the pusher is an administrator;
+  pushes to matching branches are refused per ref (`protected branch: only administrators can
+  push`, `protected branch: deletion is not allowed`) while other refs in the same push may
+  still succeed. Force-pushes to branches are already refused for every branch.
 - **Merge** (`merge`): re-reads both heads under the repository lock, fast-forwards the target
   when it is an ancestor (merge strategy only), otherwise builds the merged tree (or takes the
   source tree for a fast-forward squash) and writes a new commit — two parents for a merge

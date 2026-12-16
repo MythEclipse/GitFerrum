@@ -44,8 +44,14 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 - **Pull request reviews**: anyone signed in except the author can approve or request changes
   (one verdict per reviewer; submitting again replaces it). A standing "changes requested"
   review blocks merging until it is dismissed by someone with write access or the reviewer
-  submits a new verdict. Reviews stay on the page as history when dismissed. Inline code
-  comments, required-approval rules and branch protection are not implemented yet.
+  submits a new verdict. Reviews stay on the page as history when dismissed.
+- **Branch protection** (repository settings → Protected branches): per-pattern rules (branch
+  names or `*` globs like `release/*`) with a required approval count for merges, admin-only
+  push/merge, and a deletion switch. Merges are refused until the approvals are in and by
+  non-admins on admin-only branches; pushes to matching branches refuse deletions (unless
+  allowed) and non-admin pushes, in both cases reported as a rejected ref in the Git status.
+  Force-pushes are always refused on branches. Inline code comments, review threads, required
+  status checks and reviewer assignment are not implemented yet.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
   `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
   (see [`docs/api.md`](docs/api.md)).

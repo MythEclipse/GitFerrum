@@ -45,6 +45,7 @@ src/
 │   │   ├── pull_requests.rs  Pull request list/show/create/edit/state/merge
 │   │   ├── pull_request_comments.rs
 │   │   ├── pull_request_reviews.rs  Approve / request changes / dismiss
+│   │   ├── branch_protections.rs    Protected branches settings (admin only)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
@@ -53,7 +54,7 @@ src/
 ├── models/                   User, Repository, RepositoryCollaborator,
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
 │                             Label, Milestone, PullRequest, PullRequestComment,
-│                             PullRequestReview (+ factories, policies)
+│                             PullRequestReview, BranchProtection (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
 │   ├── engine.rs             init/open/remove, ref listing, revision resolution, HEAD
@@ -67,6 +68,7 @@ src/
 │   │   └── receive_pack.rs   Advertisement, pack indexing, ref updates, report
 │   └── error.rs              GitError -> HTTP error conversion
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
+├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)
 ```
 

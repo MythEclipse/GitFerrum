@@ -505,3 +505,41 @@ async fn webhooks_retry(
 
     Ok(0)
 }
+
+/// Run the SSH Git transport (clone/fetch with registered SSH keys and deploy keys).
+#[command("ssh:serve")]
+async fn ssh_serve(
+    /// Address to listen on.
+    #[arg(long, default_value = "127.0.0.1:2222")]
+    bind: String,
+    /// Path to the OpenSSH private host key.
+    #[arg(long, default_value = "storage/ssh_host_ed25519_key")]
+    host_key: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let key = match russh::keys::load_secret_key(&host_key, None) {
+        Ok(key) => key,
+        Err(error) => {
+            console.error(format!("Could not load SSH host key {host_key}: {error}"));
+
+            return Ok(1);
+        }
+    };
+    let listener = match tokio::net::TcpListener::bind(&bind).await {
+        Ok(listener) => listener,
+        Err(error) => {
+            console.error(format!("Could not bind {bind}: {error}"));
+
+            return Ok(1);
+        }
+    };
+    console.info(format!("SSH Git server listening on {bind}"));
+    match crate::ssh::serve(listener, key).await {
+        Ok(()) => Ok(0),
+        Err(error) => {
+            console.error(format!("SSH server stopped: {error}"));
+
+            Ok(1)
+        }
+    }
+}

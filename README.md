@@ -18,8 +18,19 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   a web middleware, the old profile is 404, and the old email can no longer log in.
 - **Personal access tokens**: create, list, revoke; shown once, stored as SHA-256. Used as the
   password for Git over HTTP and as Bearer tokens for the API.
+- **SSH Git transport (clone/fetch)**: `ssh:serve [--bind 127.0.0.1:2222] [--host-key storage/ssh_host_ed25519_key]`
+  runs a russh server: `ssh://git@host:2222/{owner}/{repo}.git`. Public-key authentication matches
+  the SHA-256 fingerprint against registered account SSH keys (`last_used_at` is updated) or a
+  repository deploy key; the exec request only accepts `git-upload-pack '<owner>/<repo>.git'`
+  (quoted or bare, `.git` optional), checks read access for account keys or repo attachment for
+  deploy keys, answers the v0/v1 advertisement without the HTTP service line, serves the
+  want/have negotiation (ACK/NAK per have batch, side-band-64k pack on done) through the same
+  pack code as HTTP, and exits 0. `git-receive-pack` (push), shell requests and other commands are
+  refused with a channel failure. Requires an OpenSSH host key (`ssh-keygen -t ed25519 -f
+  storage/ssh_host_ed25519_key`).
 - **SSH keys**: register, validate (ed25519, RSA ≥ 2048, ECDSA, security-key types), SHA-256
-  fingerprint, duplicate rejection, revoke. (SSH transport is not wired up yet.)
+  fingerprint, duplicate rejection, revoke. Registered keys and repository deploy keys authenticate the
+  SSH transport (clone/fetch; push over SSH is refused for now).
 - **Mirroring**: repository administrators can point a repository at a local bare Git repository
   path (Settings → Mirroring) and click Sync now. A sync copies missing loose objects and pack
   files from the source, points every `refs/heads/*` and `refs/tags/*` at the source ids (so
@@ -31,7 +42,8 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 - **Deploy keys**: repository administrators attach SSH public keys to one repository (title,
   read-only or read/write) from the repository settings page; keys are validated the same way as
   account SSH keys, fingerprints are unique across deploy keys, private keys are refused, and
-  keys can be removed. They are stored for the SSH transport once it exists.
+  keys can be removed. Deploy keys authenticate read-only Git access over SSH for their one
+  repository.
 - **Repositories**: create (initializes a bare repository), list on the dashboard, public
   profile pages, settings (description, visibility, default branch, archive), collaborators
   (`read` / `write` / `admin`), delete. Private repositories are invisible (`404`) to
@@ -409,7 +421,6 @@ tree/file view, commit list and diff).
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- **SSH transport** (account and deploy keys are managed, the server isn't).
 - A bundled sandboxed runner and external integrations.
 - Account features: none.
 - Syntax highlighting in the file viewer, shallow clones.

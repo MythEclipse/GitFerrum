@@ -430,6 +430,18 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
   repository delete/rename/transfer, and branch-protection and webhook changes. The actor is
   nulled (row kept) when the account is deleted.
 
+## SSH transport
+
+- `ssh:serve` authenticates with public keys only: the presented key's SHA-256 fingerprint must
+  match a registered account SSH key (suspended and deleted accounts are rejected) or a
+  repository deploy key. No password, none, or keyboard-interactive authentication is accepted.
+- The exec command is parsed strictly: only `git-upload-pack '<owner>/<repo>.git'` is accepted;
+  account keys get the same read check as HTTP (`can_read`), deploy keys only reach the one
+  repository they are attached to. `git-receive-pack`, shell requests and unknown commands fail.
+- The server needs the application context to look up keys and repositories; it runs from the
+  `ssh:serve` console command (or `laravel::task::spawn`), so database access stays in the same
+  runtime as the application.
+
 ## Container registry
 
 - Docker clients authenticate with HTTP Basic (`username:<personal access token>`); a missing or
@@ -451,7 +463,8 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
 
 - Admin actions outside audit_logs coverage (token creation, collaborator changes) are not
   audited yet.
-- SSH transport is not wired up; account and deploy keys are stored for it.
+- SSH push (`git-receive-pack`) is not supported: the SSH transport serves clone/fetch only and
+  refuses push with a channel failure.
 - Repository storage is local disk only; choose a filesystem with appropriate permissions and
   backups.
 - The independent security audit in PLAN Phase 7 is outside agent scope.

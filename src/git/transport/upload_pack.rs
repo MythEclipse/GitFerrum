@@ -29,8 +29,18 @@ pub fn advertise() -> Vec<u8> {
 
 /// The protocol v0/v1 reference advertisement (used when the client did not request v2).
 pub fn advertise_v1(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
-    let mut capabilities =
-        format!("multi_ack_detailed thin-pack side-band-64k ofs-delta agent={AGENT} object-format=sha1");
+    let mut out = Vec::new();
+    out.extend(pktline::line_str("# service=git-upload-pack\n"));
+    out.extend(pktline::flush());
+    out.extend(advertise_v1_refs(repo)?);
+
+    Ok(out)
+}
+
+/// The protocol v0/v1 reference list without the HTTP `# service=` header: the SSH transport
+/// sends exactly this after the client runs `git-upload-pack`.
+pub fn advertise_v1_refs(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
+    let mut capabilities = format!("thin-pack side-band-64k ofs-delta agent={AGENT} object-format=sha1");
     if let Some(referent) = repo.head()?.referent_name() {
         capabilities.push_str(&format!(" symref=HEAD:{referent}"));
     }
@@ -40,8 +50,6 @@ pub fn advertise_v1(repo: &gix::Repository) -> Result<Vec<u8>, GitError> {
     refs.sort_by(|a, b| a.name.cmp(&b.name));
 
     let mut out = Vec::new();
-    out.extend(pktline::line_str("# service=git-upload-pack\n"));
-    out.extend(pktline::flush());
     if refs.is_empty() {
         out.extend(pktline::line_str(&format!(
             "{} capabilities^{{}}\0{capabilities}\n",

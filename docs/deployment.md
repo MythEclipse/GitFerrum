@@ -146,6 +146,24 @@ not publish it. `/up` is the liveness endpoint for load balancers and monitors.
 - One structured access log line per request is written through `tracing` (`method`, `path`,
   `status`, `duration_ms`). With `LOG_FORMAT=json` each line is a JSON object.
 
+## SSH transport
+
+Generate a host key once (the default path is `storage/ssh_host_ed25519_key`):
+
+```sh
+ssh-keygen -t ed25519 -N '' -f storage/ssh_host_ed25519_key
+```
+
+Then run the SSH server alongside the web process, for example as a second systemd service:
+
+```sh
+./GitFerrum ssh:serve --bind 0.0.0.0:2222 --host-key storage/ssh_host_ed25519_key
+```
+
+Clients clone with `git clone ssh://git@host:2222/{owner}/{repo}.git` after registering their
+key in Settings → SSH keys (or adding a deploy key in repository settings). Clone and fetch are
+served; push over SSH currently fails with a message to use HTTPS.
+
 ## Background work
 
 Nothing in GitFerrum needs a queue worker: notifications are database rows and webhooks are

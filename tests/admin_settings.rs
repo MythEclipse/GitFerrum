@@ -284,3 +284,36 @@ async fn admins_monitor_workflow_jobs(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn admins_see_system_health_and_storage_usage(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let owner = User::factory().create().await?;
+    let repository = create!(Repository::factory() {
+        owner: &owner,
+        name: "forge",
+        visibility: Visibility::Public,
+    })
+    .await?;
+    app::git::engine::init_bare(&app::git::storage::root(), repository.owner_id, repository.id)?;
+
+    app.get("/admin/health").acting_as(&owner).await.assert_forbidden();
+    let page = app.get("/admin/health").acting_as(&admin).await.assert_inertia();
+    page.component("Admin/Health")
+        .equals("repositories", 1)
+        .has_count("usage", 6)
+        .equals("usage.0.area", "repositories");
+    let usage = page
+        .prop("usage")
+        .and_then(|value| value.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let repositories = usage
+        .iter()
+        .find(|row| row["area"] == "repositories")
+        .expect("repositories row");
+    assert!(repositories["files"].as_u64().unwrap_or(0) > 0);
+    assert!(repositories["bytes"].as_u64().unwrap_or(0) > 0);
+
+    Ok(())
+}

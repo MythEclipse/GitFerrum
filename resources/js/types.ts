@@ -346,6 +346,12 @@ export interface PullRequestView {
 
 export type WorkflowStatus = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled';
 
+export interface StorageUsageRow {
+    area: string;
+    bytes: number;
+    files: number;
+}
+
 export interface AdminJobRunRow {
     id: number;
     repository: string;

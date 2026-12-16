@@ -114,6 +114,10 @@ impl Metrics {
         self.http_requests.load(Ordering::Relaxed)
     }
 
+    pub fn process_started_unix(&self) -> u64 {
+        self.started_unix
+    }
+
     pub fn http_latency_count(&self) -> u64 {
         self.histogram_count.load(Ordering::Relaxed)
     }

@@ -71,6 +71,13 @@ pub struct UpdateSiteSettings {
 }
 
 #[derive(Serialize)]
+pub struct StorageUsageRow {
+    pub area: String,
+    pub bytes: u64,
+    pub files: u64,
+}
+
+#[derive(Serialize)]
 pub struct AdminJobRunRow {
     pub id: u64,
     pub repository: String,
@@ -498,6 +505,76 @@ pub async fn jobs(Authenticated(user): Authenticated<User>) -> laravel::Result<P
             runs,
             queued_jobs,
             running_jobs,
+        },
+    ))
+}
+
+/// Walks a directory summing file sizes; unreadable entries count as zero.
+fn directory_usage(path: &std::path::Path) -> (u64, u64) {
+    let mut bytes = 0u64;
+    let mut files = 0u64;
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return (0, 0);
+    };
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            let (child_bytes, child_files) = directory_usage(&entry.path());
+            bytes += child_bytes;
+            files += child_files;
+        } else if kind.is_file() {
+            bytes += entry.metadata().map(|metadata| metadata.len()).unwrap_or(0);
+            files += 1;
+        }
+    }
+
+    (bytes, files)
+}
+
+/// `GET /admin/health`: storage root and disk usage per area, repository count and how long the
+/// process has been up.
+pub async fn health(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    ensure_admin(&user)?;
+    let root = git::storage::root();
+    let areas = [
+        ("repositories", root.join("users")),
+        ("lfs", root.join("lfs")),
+        ("packages", root.join("packages")),
+        ("crates", root.join("registry")),
+        ("npm", root.join("npm")),
+        ("workflow artifacts", root.join("workflow-artifacts")),
+    ];
+    let computed = root.clone();
+    let usage: Vec<StorageUsageRow> = crate::git::blocking(move || {
+        Ok(areas
+            .iter()
+            .map(|(area, path)| {
+                let (bytes, files) = directory_usage(path);
+                StorageUsageRow {
+                    area: (*area).to_owned(),
+                    bytes,
+                    files,
+                }
+            })
+            .collect::<Vec<_>>())
+    })
+    .await?;
+    let repositories = Repository::query().count().await?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0);
+    let uptime_seconds = now.saturating_sub(crate::metrics::get().process_started_unix());
+
+    Ok(inertia::render(
+        "Admin/Health",
+        props! {
+            storage_root => computed.to_string_lossy().to_string(),
+            repositories,
+            uptime_seconds,
+            usage,
         },
     ))
 }

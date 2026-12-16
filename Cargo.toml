@@ -12,6 +12,7 @@ name = "app"
 [dependencies]
 base64 = "0.23"
 flate2 = "1.1.11"
+crc32fast = "1.5"
 gix = { version = "0.91.0", default-features = false, features = [
     "basic",
     "blob-diff",

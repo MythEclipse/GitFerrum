@@ -447,3 +447,42 @@ async fn repo_import(
 
     Ok(0)
 }
+
+/// Pack every loose object of one repository into a new pack file and remove the loose files.
+#[command("repo:repack")]
+async fn repo_repack(owner: String, repo: String, console: &mut Console) -> laravel::Result<u8> {
+    let Some(owner_row) = User::first_where(User::username.eq(&owner)).await? else {
+        console.error(format!("No such user: {owner}"));
+
+        return Ok(1);
+    };
+    let Some(repository) =
+        Repository::first_where(Repository::owner_id.eq(owner_row.id) & Repository::name.eq(&repo)).await?
+    else {
+        console.error(format!("{owner} has no repository named {repo}"));
+
+        return Ok(1);
+    };
+    let root = storage::root();
+    let (owner_id, repository_id) = (repository.owner_id, repository.id);
+    let report = blocking(move || {
+        let target = engine::open(&root, owner_id, repository_id)?;
+
+        crate::git::repack::repack(&target)
+    })
+    .await
+    .map_err(laravel::Error::from)?;
+    if report.objects == 0 {
+        console.info(format!("{owner}/{repo}: no loose objects to repack."));
+    } else {
+        console.info(format!(
+            "{owner}/{repo}: packed {} objects into {} ({} bytes), removed {} loose files.",
+            report.objects,
+            report.pack_name.as_deref().unwrap_or("?"),
+            report.pack_bytes,
+            report.loose_removed
+        ));
+    }
+
+    Ok(0)
+}

@@ -50,6 +50,7 @@ src/
 │   │   ├── social.rs         Stars, watches, follows
 │   │   ├── webhooks.rs       Webhook settings and recent deliveries (admin only)
 │   │   ├── admin.rs          Admin area: counts, users, repositories, audit log
+│   │   ├── metrics.rs        GET /metrics handler
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
@@ -83,6 +84,7 @@ src/
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
+├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized

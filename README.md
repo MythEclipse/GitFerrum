@@ -59,6 +59,16 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **Observability**: `GET /metrics` returns process counters in Prometheus text format
+  (`gitferrum_http_requests_total`, `gitferrum_http_responses_total{status=...}`,
+  `gitferrum_http_request_duration_seconds_sum`, `gitferrum_git_upload_pack_total`,
+  `gitferrum_git_receive_pack_total`, `gitferrum_lfs_uploads_total`,
+  `gitferrum_lfs_upload_bytes_total`, `gitferrum_webhook_deliveries_total`,
+  `gitferrum_webhook_failures_total`, `gitferrum_process_start_time_seconds`). Counters are
+  in-memory and reset on restart; the endpoint is unauthenticated, so restrict it at the proxy
+  if it shouldn't be public. A global middleware (`record_request_metrics`) counts every request
+  and logs one structured line (`method`, `path`, `status`, `duration_ms`) through `tracing`;
+  set `LOG_FORMAT=json` for JSON logs. `/up` stays the liveness check.
 - **Maintenance commands** (console, see `laravel list`): `integrity:check [--repository ID]`
   walks every reference and every reachable object (read-only) and exits 1 when anything fails
   to resolve or parse; `backup:create <target> [--repository ID]` copies bare Git directories and

@@ -79,6 +79,14 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Metrics
+
+- `GET /metrics` is unauthenticated by design (a scraper needs no session). It exposes only
+  process counters and the start time — no paths, usernames or other per-request data. Restrict
+  it at the reverse proxy if the deployment shouldn't publish it.
+- The access log line written by the global middleware carries method, path, status and
+  duration; it never includes headers, cookies or request bodies.
+
 ## Administration and audit
 
 - `/admin*` routes check `users.is_admin` on the server; every other signed-in user gets 403

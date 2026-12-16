@@ -63,7 +63,7 @@ src/
 │                             PullRequestReview, BranchProtection, Notification,
 │                             RepositoryStar, RepositoryWatch, Follow, Release,
 │                             Webhook, WebhookDelivery, RepositoryFork, RepositoryTopic,
-│                             AuditLog, LfsObject
+│                             AuditLog, LfsObject, LfsQuota
 │                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock
@@ -83,7 +83,8 @@ src/
 ├── notifications.rs          Notification fan-out helper (recipients + watchers, never the actor)
 ├── webhooks.rs               Outbound webhook dispatch: event list, HMAC signing, delivery rows
 ├── audit.rs                  Audit log recorder (actor, action key, summary)
-├── console/maintenance.rs    integrity:check, backup:create/verify/restore commands
+├── console/maintenance.rs    integrity:check, backup:*, lfs:prune commands
+├── lfs.rs                    LFS quota and usage lookups (fits check)
 ├── support/markdown.rs       README rendering, raw HTML dropped, unsafe links neutralized
 ├── support/glob.rs           Branch pattern matching (`release/*`)
 └── config/git.rs             GIT_STORAGE_PATH (default storage/repositories)

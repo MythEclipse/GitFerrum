@@ -89,6 +89,18 @@ looks the repository up by `owner` username and repository name.
 - **Request limits**: 256 MB body limit, 300 s timeout, `Content-Encoding: gzip` supported.
 - **Pushed timestamp**: `repositories.pushed_at` is updated when at least one ref changed.
 
+## Git LFS housekeeping
+
+- Quotas live in `lfs_quotas` (one row per repository, bytes; no row = unlimited) and are edited
+  from the repository settings page in MB (`PATCH /{owner}/{repo}/lfs-quota`, admin only,
+  audited). The batch response marks objects that would exceed the quota with an error entry
+  (code 422) and uploads over it get a 422 without storing anything; an object being replaced
+  frees its own bytes first.
+- `lfs:prune [--repository ID] [--dry-run]` walks every object reachable from a repository's
+  references, reads Git LFS pointer blobs (`version`, `oid sha256:`, `size`), and deletes stored
+  objects whose oid no pointer references — both the file under `storage/lfs/` and the
+  `lfs_objects` row. `--dry-run` lists them instead.
+
 ## Integrity checks, backups and restore
 
 - `integrity:check [--repository ID]` (`git::maintenance::check`) resolves every reference and

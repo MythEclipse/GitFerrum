@@ -66,7 +66,8 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `backup:verify <target>` re-hashes everything and lists missing/changed files; `backup:restore
   <target>` verifies first, copies missing files back into storage, skips identical files and
   refuses to overwrite different ones. Backups cover storage only — the database is not included.
-  Garbage collection (repacking loose objects) is still not implemented.
+  `lfs:prune` removes unreferenced LFS objects (see Git LFS). Garbage collection (repacking loose
+  objects) is still not implemented.
 - **Git LFS**: the Git LFS batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`),
   object upload (`PUT .../objects/{oid}`), download (`GET .../objects/{oid}`) and verify
   (`POST .../objects/{oid}/verify`). Oids must be 64 lowercase hex and every upload is checked
@@ -74,8 +75,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   and are recorded in `lfs_objects`. Reads need read access (anonymous reads work on public
   repositories), uploads need write access on a non-archived repository; private repositories
   answer 404 to outsiders and 401 to anonymous callers. Deleting a repository removes its LFS
-  directory. Works with the real `git lfs` client (push, clone smudge verified). Storage quotas
-  and unreferenced-object cleanup are not implemented yet.
+  directory. Per-repository storage quotas (`lfs_quotas`, set in the settings page's Git LFS
+  section in MB; blank = unlimited) are enforced in the batch response and on upload with a 422
+  and "LFS storage quota exceeded" message. `lfs:prune [--repository ID] [--dry-run]` deletes
+  stored objects that no reachable LFS pointer blob references. Works with the real `git lfs`
+  client (push, clone smudge verified).
 - **Repository lifecycle**: rename (admins; storage is keyed by ids so nothing moves), fork into
   your account (copies the bare repository on disk and records the source; shown as "forked
   from" on the overview), transfer ownership (owner only; the bare directory moves to the new

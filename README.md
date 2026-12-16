@@ -63,6 +63,13 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **Admin organizations and site settings**: `/admin/organizations` lists every organization with
+  member and repository counts and lets an admin delete one that has no repositories (audited as
+  `organization.deleted`); `/admin/settings` edits two site-wide switches stored in the `settings`
+  table: **open registration** (off refuses new accounts with "Registration is closed.") and
+  **maintenance mode** (every request except `/up`, `/metrics`, login/logout and `/admin` gets a
+  plain 503 page, so an administrator can sign in and turn it off; the switch change is audited as
+  `settings.updated`).
 - **Observability**: `GET /metrics` returns process counters in Prometheus text format
   (`gitferrum_http_requests_total`, `gitferrum_http_responses_total{status=...}`,
   `gitferrum_http_request_duration_seconds_sum`, `gitferrum_git_upload_pack_total`,

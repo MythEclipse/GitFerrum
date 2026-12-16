@@ -101,6 +101,7 @@ src/
 ├── metrics.rs                In-memory counters and Prometheus text rendering
 ├── packages.rs               Generic package storage under the storage path
 ├── reactions.rs              Reaction set, toggle and grouped chips
+├── settings.rs               Site-wide key/value settings (registration, maintenance mode)
 ├── statuses.rs               Commit statuses, combined state and required-check evaluation
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)

@@ -176,6 +176,16 @@ Git routes are outside that group on purpose (git clients have no session or tok
   bytes, writes go through a temporary file and rename, and the body size is capped at 50 MiB
   (plus a 64 MiB request body limit on the route).
 
+## Site settings
+
+- Both admin settings pages require an admin account (403 for everyone else, guests are sent to
+  the login page); changing the switches is audited as `settings.updated`.
+- Maintenance mode is a global middleware that reads the setting on each request and answers
+  503 to everything except `/up`, `/metrics`, `/login`, `/logout`, `/admin` and built assets;
+  administrators can therefore always reach `/admin/settings` after signing in and turn it off.
+- With registration closed the registration endpoint rejects new accounts with a validation
+  error before any user row is created.
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

@@ -797,18 +797,18 @@ async fn reviews_can_be_submitted_changed_and_dismissed(app: Application) -> lar
         .equals("changes_requested", true)
         .equals("can_merge", false);
 
-    app.post(&format!("{url}/merge"))
+    app.post(format!("{url}/merge"))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
         .assert_status(422);
     assert_eq!(head(&repository, "main")?, Some(base));
 
-    app.delete(&format!("{reviews_url}/{}", review.id))
+    app.delete(format!("{reviews_url}/{}", review.id))
         .acting_as(&reader)
         .await
         .assert_forbidden();
-    app.delete(&format!("{reviews_url}/{}", review.id))
+    app.delete(format!("{reviews_url}/{}", review.id))
         .acting_as(&owner)
         .await
         .assert_redirect();
@@ -828,7 +828,7 @@ async fn reviews_can_be_submitted_changed_and_dismissed(app: Application) -> lar
         .equals("changes_requested", false)
         .equals("can_merge", true);
 
-    app.post(&format!("{url}/merge"))
+    app.post(format!("{url}/merge"))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
@@ -875,7 +875,7 @@ async fn reviews_need_an_open_pull_request_and_a_known_verdict(app: Application)
         .await
         .assert_status(422);
 
-    app.patch(&format!("{url}/state"))
+    app.patch(format!("{url}/state"))
         .acting_as(&author)
         .json(json!({ "state": "closed" }))
         .await

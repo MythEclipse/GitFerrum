@@ -11,9 +11,11 @@ interface Props extends SharedProps {
     owner: Profile;
     collaborators: CollaboratorRow[];
     branches: BranchRef[];
+    topics: string[];
+    is_owner: boolean;
 }
 
-export default function RepositorySettings({ repository, owner, collaborators, branches }: Props) {
+export default function RepositorySettings({ repository, owner, collaborators, branches, topics, is_owner }: Props) {
     useShared<Props>();
     const base = `/${owner.username}/${repository.name}`;
 
@@ -22,8 +24,23 @@ export default function RepositorySettings({ repository, owner, collaborators, b
         visibility: repository.visibility,
         default_branch: repository.default_branch,
         archived: repository.archived_at !== null,
+        topics: topics,
     });
     const collaboratorForm = useForm({ username: '', role: 'read' });
+    const renameForm = useForm({ name: repository.name });
+    const transferForm = useForm({ username: '' });
+
+    function rename(event: FormEvent) {
+        event.preventDefault();
+        renameForm.patch(`/${owner.username}/${repository.name}/rename`);
+    }
+
+    function transfer(event: FormEvent) {
+        event.preventDefault();
+        if (confirm(`Transfer ${owner.username}/${repository.name} to ${transferForm.data.username}?`)) {
+            transferForm.post(`/${owner.username}/${repository.name}/transfer`);
+        }
+    }
 
     function saveSettings(event: FormEvent) {
         event.preventDefault();
@@ -84,6 +101,17 @@ export default function RepositorySettings({ repository, owner, collaborators, b
                             <option value="private">Private</option>
                         </select>
                     </Field>
+                    <Field
+                        label="Topics"
+                        error={settings.errors.topics}
+                        hint="Comma separated, lowercase letters, digits and hyphens."
+                    >
+                        <Input
+                            value={settings.data.topics.join(', ')}
+                            onChange={(event) => settings.setData('topics', event.target.value.split(','))}
+                            placeholder="rust, self-hosted"
+                        />
+                    </Field>
                     <Field label="Default branch" error={settings.errors.default_branch}>
                         {branches.length > 0 ? (
                             <select
@@ -117,6 +145,46 @@ export default function RepositorySettings({ repository, owner, collaborators, b
                     </SubmitButton>
                 </form>
             </section>
+
+            <section className="mb-8">
+                <h2 className="mb-3 text-lg font-medium">Rename repository</h2>
+                <form onSubmit={rename} className="flex max-w-xl items-end gap-3">
+                    <div className="flex-1">
+                        <Field label="Repository name" error={renameForm.errors.name}>
+                            <Input
+                                value={renameForm.data.name}
+                                onChange={(event) => renameForm.setData('name', event.target.value)}
+                            />
+                        </Field>
+                    </div>
+                    <div className="pb-1">
+                        <SubmitButton disabled={renameForm.processing}>Rename</SubmitButton>
+                    </div>
+                </form>
+            </section>
+
+            {is_owner && (
+                <section className="mb-8">
+                    <h2 className="mb-3 text-lg font-medium">Transfer ownership</h2>
+                    <p className="mb-2 max-w-xl text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        Move this repository to another user's account. Collaborators stay; the new owner gets full
+                        control and can transfer it again.
+                    </p>
+                    <form onSubmit={transfer} className="flex max-w-xl items-end gap-3">
+                        <div className="flex-1">
+                            <Field label="New owner's username" error={transferForm.errors.username}>
+                                <Input
+                                    value={transferForm.data.username}
+                                    onChange={(event) => transferForm.setData('username', event.target.value)}
+                                />
+                            </Field>
+                        </div>
+                        <div className="pb-1">
+                            <SubmitButton disabled={transferForm.processing}>Transfer</SubmitButton>
+                        </div>
+                    </form>
+                </section>
+            )}
 
             <section className="mb-8">
                 <h2 className="mb-3 text-lg font-medium">Collaborators</h2>

@@ -19,8 +19,8 @@ pub fn root() -> PathBuf {
 }
 
 /// Where a repository's bare Git directory lives. The path is built from database ids only, so
-/// no user-controlled text reaches the filesystem layout, and renames or ownership transfers
-/// never move a repository.
+/// no user-controlled text reaches the filesystem layout. Renames never move storage; an
+/// ownership transfer moves the directory to the new owner's id (`engine::move_repository`).
 pub fn repository_path(root: &Path, owner_id: u64, repository_id: u64) -> PathBuf {
     root.join("users")
         .join(owner_id.to_string())

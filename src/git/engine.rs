@@ -25,6 +25,52 @@ pub fn init_bare(root: &Path, owner_id: u64, repository_id: u64) -> Result<(), G
     Ok(())
 }
 
+/// Moves a repository's bare directory into another owner's namespace (ownership transfer).
+pub fn move_repository(root: &Path, from_owner: u64, repository_id: u64, to_owner: u64) -> Result<(), GitError> {
+    let from = storage::repository_path(root, from_owner, repository_id);
+    let to = storage::repository_path(root, to_owner, repository_id);
+    if !from.is_dir() {
+        return Err(GitError::NotFound);
+    }
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if to.exists() {
+        return Err(GitError::invalid("the destination storage already exists"));
+    }
+    std::fs::rename(&from, &to)?;
+
+    Ok(())
+}
+
+/// Copies a repository's bare directory to a new repository's storage (forking).
+pub fn copy_repository(root: &Path, from_owner: u64, from_id: u64, to_owner: u64, to_id: u64) -> Result<(), GitError> {
+    let from = storage::repository_path(root, from_owner, from_id);
+    let to = storage::repository_path(root, to_owner, to_id);
+    if !from.is_dir() {
+        return Err(GitError::NotFound);
+    }
+    copy_directory(&from, &to)?;
+
+    Ok(())
+}
+
+fn copy_directory(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let destination = to.join(entry.file_name());
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            copy_directory(&entry.path(), &destination)?;
+        } else if file_type.is_file() {
+            std::fs::copy(entry.path(), &destination)?;
+        }
+    }
+
+    Ok(())
+}
+
 /// Opens a repository's bare Git directory.
 pub fn open(root: &Path, owner_id: u64, repository_id: u64) -> Result<gix::Repository, GitError> {
     let path = storage::repository_path(root, owner_id, repository_id);

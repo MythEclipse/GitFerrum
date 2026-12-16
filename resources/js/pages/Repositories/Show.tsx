@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CommitTable from '../../components/CommitTable';
@@ -16,6 +16,8 @@ interface Props extends SharedProps {
     stars: number;
     starred: boolean;
     watching: boolean;
+    topics: string[];
+    forked_from: { owner: Profile; name: string; url: string } | null;
 }
 
 export default function RepositoryShow({
@@ -27,8 +29,13 @@ export default function RepositoryShow({
     stars,
     starred,
     watching,
+    topics,
+    forked_from,
 }: Props) {
-    useShared<Props>();
+    const { auth } = useShared<Props>();
+    const forkForm = useForm({});
+    // `invalid!(name => ...)` reports conflicts under `name`, which isn't a field of this form.
+    const forkErrors = forkForm.errors as Record<string, string | undefined>;
     const [copied, setCopied] = useState(false);
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const cloneUrl = `${origin}${clone_path}`;
@@ -72,7 +79,39 @@ export default function RepositoryShow({
                 >
                     {watching ? 'Unwatch' : 'Watch'}
                 </button>
+                {auth.user && (
+                    <button
+                        type="button"
+                        disabled={forkForm.processing}
+                        onClick={() =>
+                            forkForm.post(`/${owner.username}/${repository.name}/fork`, { preserveScroll: true })
+                        }
+                        className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                    >
+                        Fork
+                    </button>
+                )}
+                {forkErrors.name && <span className="text-xs text-red-600 dark:text-red-400">{forkErrors.name}</span>}
             </div>
+
+            {forked_from && (
+                <p className="mb-4 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                    Forked from{' '}
+                    <Link href={forked_from.url} className="underline">
+                        {forked_from.owner.username}/{forked_from.name}
+                    </Link>
+                </p>
+            )}
+
+            {topics.length > 0 && (
+                <div className="mb-4 flex flex-wrap gap-1.5">
+                    {topics.map((topic) => (
+                        <span key={topic} className="rounded-full bg-[#f1f1ef] px-2 py-0.5 text-xs dark:bg-[#262625]">
+                            {topic}
+                        </span>
+                    ))}
+                </div>
+            )}
 
             <div className="mb-6 rounded-lg border border-[#e3e3e0] bg-white p-4 dark:border-[#3E3E3A] dark:bg-[#161615]">
                 <div className="mb-1 text-xs font-medium text-[#706f6c] uppercase dark:text-[#A1A09A]">Clone</div>

@@ -77,6 +77,9 @@ pub fn routes(route: &mut Router) {
 
         route.get("/{username}/{repository}/settings", repositories::edit);
         route.patch("/{username}/{repository}/settings", repositories::update);
+        route.patch("/{username}/{repository}/rename", repositories::rename);
+        route.post("/{username}/{repository}/fork", repositories::fork);
+        route.post("/{username}/{repository}/transfer", repositories::transfer);
         route.delete("/{username}/{repository}", repositories::destroy);
         route.get("/{username}/{repository}/settings/webhooks", webhooks::index);
         route.post("/{username}/{repository}/settings/webhooks", webhooks::store);

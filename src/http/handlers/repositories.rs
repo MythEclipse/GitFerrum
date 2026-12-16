@@ -5,9 +5,14 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
+use std::time::Duration;
+
+use crate::git::storage::RepositoryLock;
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
-use crate::models::{Repository, RepositoryRole, RepositoryStar, RepositoryWatch, User, Visibility};
+use crate::models::{
+    Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic, RepositoryWatch, User, Visibility,
+};
 
 #[laravel::input(fills = Repository)]
 #[validate(authenticated)]
@@ -94,6 +99,8 @@ pub async fn show(auth: Auth<User>, Params((username, name)): Params<(String, St
         }
         None => false,
     };
+    let topics = topics_for(&repository).await?;
+    let forked_from = fork_source(&repository).await?;
 
     Ok(inertia::render(
         "Repositories/Show",
@@ -107,6 +114,8 @@ pub async fn show(auth: Auth<User>, Params((username, name)): Params<(String, St
             stars,
             starred,
             watching,
+            topics,
+            forked_from,
         },
     ))
 }
@@ -144,6 +153,8 @@ pub async fn edit(
         })
         .collect::<Vec<_>>();
     let branches = load_snapshot(&repository).await?.branches;
+    let topics = topics_for(&repository).await?;
+    let is_owner = repository.role_for(Some(&user)).await? == Some(RepositoryRole::Owner);
 
     Ok(inertia::render(
         "Repositories/Settings",
@@ -152,6 +163,8 @@ pub async fn edit(
             owner => Profile::from(&owner),
             collaborators,
             branches,
+            topics,
+            is_owner,
         },
     ))
 }
@@ -175,6 +188,9 @@ pub struct UpdateRepository {
     #[serde(default)]
     #[fill(skip)]
     pub archived: bool,
+    #[serde(default)]
+    #[fill(skip)]
+    pub topics: Option<Vec<String>>,
 }
 
 pub async fn update(
@@ -208,6 +224,10 @@ pub async fn update(
     })
     .await?;
 
+    if let Some(raw) = form.topics.as_deref() {
+        replace_topics(&repository, raw).await?;
+    }
+
     if form.default_branch != old_default {
         let root = git::storage::root();
         let owner_id = repository.owner_id;
@@ -238,6 +258,143 @@ async fn default_branch_exists(repository: &Repository, branch: &str) -> laravel
     .await?)
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct RenameRepository {
+    #[transform(lowercase)]
+    #[validate(required, min_length(1), max_length(100), regex(r"\A[a-z0-9][a-z0-9._-]*\z"))]
+    pub name: String,
+}
+
+/// `PATCH /{owner}/{repo}/rename`: change the repository's name in place; storage is keyed by
+/// ids so nothing moves on disk.
+pub async fn rename(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name)): Params<(String, String)>,
+    Valid(form): Valid<RenameRepository>,
+) -> laravel::Result<Redirect> {
+    let (mut repository, owner) = Repository::find_administered(&username, &name, &user).await?;
+    if form.name.ends_with(".git") {
+        invalid!(name => "Repository names can't end with `.git`.");
+    }
+    if form.name == repository.name {
+        return Ok(redirect!(show, &owner.username, &repository.name));
+    }
+    if Repository::query()
+        .filter(Repository::owner_id.eq(repository.owner_id) & Repository::name.eq(&form.name))
+        .exists()
+        .await?
+    {
+        invalid!(name => "You already have a repository with that name.");
+    }
+
+    update!(repository {
+        name: form.name.clone()
+    })
+    .await?;
+
+    Ok(redirect!(show, &owner.username, &repository.name))
+}
+
+/// `POST /{owner}/{repo}/fork`: copy the repository into the signed-in user's account.
+pub async fn fork(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name)): Params<(String, String)>,
+) -> laravel::Result<Redirect> {
+    let (source, _owner) = Repository::find_visible(&username, &name, Some(&user)).await?;
+    if Repository::query()
+        .filter(Repository::owner_id.eq(user.id) & Repository::name.eq(&source.name))
+        .exists()
+        .await?
+    {
+        invalid!(name => "You already have a repository with that name.");
+    }
+
+    let fork = create!(Repository {
+        owner: &user,
+        name: &source.name,
+        description: source.description.clone(),
+        visibility: source.visibility,
+        default_branch: source.default_branch.clone(),
+        archived_at: None,
+        pushed_at: None,
+    })
+    .await?;
+    match create!(RepositoryFork {
+        repository: &fork,
+        source_repository_id: Some(source.id),
+    })
+    .await
+    {
+        Ok(_) => {}
+        Err(error) => {
+            let _ = fork.delete().await;
+            return Err(error);
+        }
+    }
+
+    let root = git::storage::root();
+    let (from_owner, from_id, to_owner, to_id) = (source.owner_id, source.id, user.id, fork.id);
+    if let Err(error) =
+        git::blocking(move || engine::copy_repository(&root, from_owner, from_id, to_owner, to_id)).await
+    {
+        let _ = fork.delete().await;
+        return Err(error.into());
+    }
+
+    Ok(redirect!(show, &user.username, &fork.name))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct TransferRepository {
+    #[transform(lowercase)]
+    #[validate(required, max_length(100))]
+    pub username: String,
+}
+
+/// `POST /{owner}/{repo}/transfer`: hand ownership to another user. Only the owner may transfer;
+/// the storage directory moves to the new owner's namespace under the repository lock.
+pub async fn transfer(
+    Authenticated(user): Authenticated<User>,
+    Params((username, name)): Params<(String, String)>,
+    Valid(form): Valid<TransferRepository>,
+) -> laravel::Result<Redirect> {
+    let Some((mut repository, _owner)) = Repository::lookup(&username, &name).await? else {
+        laravel::abort!(404);
+    };
+    if repository.role_for(Some(&user)).await? != Some(RepositoryRole::Owner) {
+        laravel::abort!(403);
+    }
+    let Some(target) = User::first_where(User::username.eq(&form.username)).await? else {
+        invalid!(username => "There is no user with that username.");
+    };
+    if target.id == user.id {
+        invalid!(username => "This repository already belongs to you.");
+    }
+    if target.is_suspended() {
+        invalid!(username => "That account is suspended.");
+    }
+    if Repository::query()
+        .filter(Repository::owner_id.eq(target.id) & Repository::name.eq(&repository.name))
+        .exists()
+        .await?
+    {
+        invalid!(username => format!("{} already has a repository named {}.", target.username, repository.name));
+    }
+
+    let root = git::storage::root();
+    let (from_owner, to_owner, repository_id) = (repository.owner_id, target.id, repository.id);
+    git::blocking(move || {
+        let _lock = RepositoryLock::acquire(&root, from_owner, repository_id, Duration::from_secs(10))?;
+        engine::move_repository(&root, from_owner, repository_id, to_owner)
+    })
+    .await?;
+    update!(repository { owner_id: target.id }).await?;
+
+    Ok(redirect!(show, &target.username, &repository.name))
+}
+
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     Params((username, name)): Params<(String, String)>,
@@ -251,4 +408,93 @@ pub async fn destroy(
     git::blocking(move || engine::remove(&root, owner_id, repository_id)).await?;
 
     Ok(redirect!(super::dashboard::show))
+}
+
+#[derive(serde::Serialize)]
+pub struct ForkSource {
+    pub owner: Profile,
+    pub name: String,
+    pub url: String,
+}
+
+async fn fork_source(repository: &Repository) -> laravel::Result<Option<ForkSource>> {
+    let fork = RepositoryFork::query()
+        .filter(RepositoryFork::repository_id.eq(repository.id))
+        .with(RepositoryFork::source_repository)
+        .first()
+        .await?;
+    let Some(source) = fork
+        .and_then(|fork| fork.source_repository.try_loaded().cloned())
+        .flatten()
+    else {
+        return Ok(None);
+    };
+    let Some(owner) = User::first_where(User::id.eq(source.owner_id)).await? else {
+        return Ok(None);
+    };
+
+    Ok(Some(ForkSource {
+        url: format!("/{}/{}", owner.username, source.name),
+        owner: Profile::from(&owner),
+        name: source.name.clone(),
+    }))
+}
+
+async fn topics_for(repository: &Repository) -> laravel::Result<Vec<String>> {
+    Ok(RepositoryTopic::query()
+        .filter(RepositoryTopic::repository_id.eq(repository.id))
+        .order_by(RepositoryTopic::name)
+        .get()
+        .await?
+        .into_iter()
+        .map(|topic| topic.name)
+        .collect())
+}
+
+const MAX_TOPICS: usize = 20;
+
+fn parse_topics(raw: &[String]) -> laravel::Result<Vec<String>> {
+    let mut topics: Vec<String> = Vec::new();
+    for candidate in raw {
+        let topic = candidate.trim().to_ascii_lowercase();
+        if topic.is_empty() {
+            continue;
+        }
+        let valid = topic.len() <= 35
+            && topic.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && topic
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        if !valid {
+            invalid!(topics => format!("`{topic}` isn't a valid topic (lowercase letters, digits and `-`, at most 35 characters)."));
+        }
+        if !topics.contains(&topic) {
+            topics.push(topic);
+        }
+    }
+    if topics.len() > MAX_TOPICS {
+        invalid!(topics => "Use at most 20 topics.");
+    }
+
+    Ok(topics)
+}
+
+async fn replace_topics(repository: &Repository, raw: &[String]) -> laravel::Result<()> {
+    let topics = parse_topics(raw)?;
+    let existing = RepositoryTopic::query()
+        .filter(RepositoryTopic::repository_id.eq(repository.id))
+        .get()
+        .await?;
+    for row in existing {
+        row.delete().await?;
+    }
+    for name in topics {
+        create!(RepositoryTopic {
+            repository: repository,
+            name: &name,
+        })
+        .await?;
+    }
+
+    Ok(())
 }

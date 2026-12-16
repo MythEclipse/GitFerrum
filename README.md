@@ -1,10 +1,10 @@
 # GitFerrum
 
 Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) application:
-Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same server, with
+Inertia/React web UI, a JSON API, Git Smart HTTP and an SSH Git transport on the same server, with
 [gitoxide](https://github.com/GitoxideLabs/gitoxide) (`gix`) as the Git engine.
 
-## What works today (Phases 0–3, plus the issues and pull request slices of Phase 4)
+## What works today (Phases 0–6; the remaining PLAN.md items are listed under "Not implemented yet")
 
 - **Accounts**: register, log in/out, profile settings, password change, suspended accounts
   refused. Usernames are lowercase ASCII and reserved names are blocked.
@@ -47,8 +47,8 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 - **Deploy keys**: repository administrators attach SSH public keys to one repository (title,
   read-only or read/write) from the repository settings page; keys are validated the same way as
   account SSH keys, fingerprints are unique across deploy keys, private keys are refused, and
-  keys can be removed. Deploy keys authenticate read-only Git access over SSH for their one
-  repository.
+  keys can be removed. Deploy keys authenticate Git access over SSH for their one repository;
+  read-only deploy keys can clone and fetch, read/write deploy keys can also push.
 - **Repositories**: create (initializes a bare repository), list on the dashboard, public
   profile pages, settings (description, visibility, default branch, archive), collaborators
   (`read` / `write` / `admin`), delete. Private repositories are invisible (`404`) to
@@ -57,8 +57,8 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   - `GET /{owner}/{repo}.git/info/refs?service=git-upload-pack|git-receive-pack`
   - `POST /{owner}/{repo}.git/git-upload-pack` (protocol v2: `ls-refs`, `fetch` with haves,
     `done`, `include-tag`, side-band pack; also protocol v0/v1: `want`/`have` negotiation with
-    `multi_ack_detailed`, `ACK`/`NAK` lines and an optional `side-band-64k` pack when the client
-    does not send the `Git-Protocol: version=2` header)
+    `thin-pack`, `side-band-64k`, `ofs-delta`, `ACK`/`NAK` lines and a side-band-64k pack when the
+    client does not send the `Git-Protocol: version=2` header)
   - `POST /{owner}/{repo}.git/git-receive-pack` (pack indexing, ref create/update/delete,
     fast-forward and stale-value checks, status report, per-repository lock)
   - HTTP Basic auth with a personal access token or password; `401` challenge, `403` for
@@ -127,7 +127,9 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   if it shouldn't be public. A global middleware (`record_request_metrics`) counts every request
   and logs one structured line (`method`, `path`, `status`, `duration_ms`) through `tracing`;
   set `LOG_FORMAT=json` for JSON logs. `/up` stays the liveness check.
-- **Maintenance commands** (console, see `laravel list`): `integrity:check [--repository ID]`
+- **Maintenance commands** (console, see `laravel list`): `ssh:serve [--bind] [--host-key]`
+  runs the SSH Git transport (see above); `webhooks:retry [--max-attempts 3] [--limit 100]`
+  re-sends failed webhook deliveries; `integrity:check [--repository ID]`
   walks every reference and every reachable object (read-only) and exits 1 when anything fails
   to resolve or parse; `backup:create <target> [--repository ID]` copies bare Git directories and
   LFS objects into an empty directory with a JSON manifest holding each file's size and sha256;
@@ -415,19 +417,23 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   "Mark all as read"; the header shows the unread count. Inline review comments with resolve,
   required status checks and reviewer assignment are documented in their own bullets.
 - **API**: `/api/version`, `/api/user`, `/api/users/{username}[/repositories]`,
-  `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, `/api/openapi.json`
-  (see [`docs/api.md`](docs/api.md)).
+  `/api/repositories/{owner}/{repo}` + `/branches`, `/tags`, `/commits`, commit statuses,
+  packages, crates, npm, Composer registries, `/api/openapi.json` (see
+  [`docs/api.md`](docs/api.md)).
 
-Verified against a running server with the standard `git` client (push, clone, push update,
-fetch, branch push, annotated tag push) and in the browser (login, dashboard, repository,
-tree/file view, commit list and diff).
+Verified against a running server with the standard `git` client over HTTP and SSH (push,
+clone, fetch, push update, branch push, annotated tag push, deploy-key fetch) and in the
+browser (login, dashboard, repository, tree/file view, commit list and diff).
 
 ## Not implemented yet
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- A bundled sandboxed runner and external integrations.
-- Account features: none.
+- A bundled sandboxed runner (workflow definitions list job names only; job execution is by
+  external runners polling the runner API — an in-process/bundled runner needs a workflow
+  step-command schema and an agreed sandbox) and external integrations beyond webhooks.
+- Push over SSH is supported; `git-lfs-authenticate` over SSH is not.
+- Release asset attachments and downloads, e-mail delivery of organization invitations.
 - Syntax highlighting in the file viewer, shallow clones.
 - Production hardening still missing: an independent security audit (the profiling workflow is
   documented in [`docs/profiling.md`](docs/profiling.md) and the `/metrics` latency histogram).

@@ -2,6 +2,7 @@ use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::activity;
 use crate::models::{Follow, Repository, User, Visibility};
 
 pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel::Result<Page> {
@@ -31,11 +32,14 @@ pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel
         None => false,
     };
 
+    let activity = activity::user_feed(viewer.as_ref(), &user, 20).await?;
+
     Ok(inertia::render(
         "Users/Show",
         props! {
             profile,
             repositories,
+            activity,
             followers,
             following,
             is_following,

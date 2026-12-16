@@ -296,6 +296,16 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface ActivityItem {
+    kind: string;
+    at: string;
+    actor: string;
+    action: string;
+    title: string;
+    url: string;
+    repository: string;
+}
+
 export interface DiscussionRow {
     number: number;
     title: string;

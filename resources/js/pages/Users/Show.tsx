@@ -1,8 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 
+import ActivityFeed from '../../components/ActivityFeed';
 import RepositoryList from '../../components/RepositoryList';
 import AppLayout from '../../layouts/AppLayout';
-import { Profile, Repository, SharedProps, formatDate, useShared } from '../../types';
+import { ActivityItem, Profile, Repository, SharedProps, formatDate, useShared } from '../../types';
 
 interface Props extends SharedProps {
     profile: Profile;
@@ -11,9 +12,18 @@ interface Props extends SharedProps {
     following: number;
     is_following: boolean;
     can_follow: boolean;
+    activity: ActivityItem[];
 }
 
-export default function UserShow({ profile, repositories, followers, following, is_following, can_follow }: Props) {
+export default function UserShow({
+    profile,
+    repositories,
+    followers,
+    following,
+    is_following,
+    can_follow,
+    activity,
+}: Props) {
     const { auth } = useShared<Props>();
 
     return (
@@ -54,6 +64,9 @@ export default function UserShow({ profile, repositories, followers, following, 
             </div>
             <h2 className="mb-3 text-lg font-medium">Repositories</h2>
             <RepositoryList repositories={repositories} owner={profile.username} />
+
+            <h2 className="mt-8 mb-3 text-lg font-medium">Activity</h2>
+            <ActivityFeed items={activity} />
         </AppLayout>
     );
 }

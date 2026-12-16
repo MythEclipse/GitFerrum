@@ -1,14 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
 
+import ActivityFeed from '../components/ActivityFeed';
 import RepositoryList from '../components/RepositoryList';
 import AppLayout from '../layouts/AppLayout';
-import { Repository, SharedProps, useShared } from '../types';
+import { ActivityItem, Repository, SharedProps, useShared } from '../types';
 
 interface Props extends SharedProps {
     repositories: Repository[];
+    activity: ActivityItem[];
 }
 
-export default function Dashboard({ repositories }: Props) {
+export default function Dashboard({ repositories, activity }: Props) {
     const { auth } = useShared<Props>();
     const username = auth?.user?.username ?? '';
 
@@ -25,6 +27,9 @@ export default function Dashboard({ repositories }: Props) {
                 </Link>
             </div>
             <RepositoryList repositories={repositories} owner={username} />
+
+            <h2 className="mt-8 mb-3 text-lg font-medium">Recent activity</h2>
+            <ActivityFeed items={activity} />
         </AppLayout>
     );
 }

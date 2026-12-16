@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::activity;
 use crate::models::{Repository, User};
 
 #[laravel::auth::page(home)]
@@ -12,5 +13,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .get()
         .await?;
 
-    Ok(inertia::render("Dashboard", props! { repositories }))
+    let activity = activity::dashboard_feed(&user, 20).await?;
+
+    Ok(inertia::render("Dashboard", props! { repositories, activity }))
 }

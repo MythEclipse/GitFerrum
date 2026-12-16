@@ -110,6 +110,12 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Timelines**: issue and pull request pages end with a timeline of what happened, oldest
+  first — opened, commits, comments, reviews, review dismissals, merged and (for issues) closed.
+  Commit entries come from the existing commit list while a pull request is open, and after a
+  two-parent merge from the merge commit's second parent; squash, rebase and fast-forward
+  merges don't keep a separate commit list, so those timelines show no commit entries. Comment
+  and review bodies in the timeline reuse the mention/reference links.
 - **Mentions and references**: `@username` and `#123` in issue and pull request bodies, comments
   and review bodies become links when they resolve (`@name` → `/users/name`, `#123` → the issue
   page, or the pull request page when no issue has that number). Code spans and code blocks are

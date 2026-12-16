@@ -51,6 +51,7 @@ src/
 │   │   ├── webhooks.rs       Webhook settings and recent deliveries (admin only)
 │   │   ├── admin.rs          Admin area: counts, users, repositories, audit log
 │   │   ├── metrics.rs        GET /metrics handler
+│   │   ├── timeline.rs       TimelineEntry + sort for issue and pull request timelines
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages

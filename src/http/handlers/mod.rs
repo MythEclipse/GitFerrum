@@ -6,6 +6,7 @@ pub mod branch_protections;
 pub mod browser;
 pub mod comments;
 pub mod dashboard;
+pub mod discussions;
 pub mod git;
 pub mod issue_comments;
 pub mod issues;

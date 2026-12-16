@@ -1,5 +1,7 @@
 mod audit_log;
 mod branch_protection;
+mod discussion;
+mod discussion_reply;
 mod follow;
 mod issue;
 mod issue_comment;
@@ -28,6 +30,8 @@ mod wiki_page;
 
 pub use audit_log::AuditLog;
 pub use branch_protection::{BranchProtection, BranchProtectionFactory};
+pub use discussion::Discussion;
+pub use discussion_reply::DiscussionReply;
 pub use follow::Follow;
 pub use issue::{Issue, IssueFactory, IssueState};
 pub use issue_comment::{IssueComment, IssueCommentFactory};

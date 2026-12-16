@@ -296,6 +296,37 @@ export interface PullRequestFields {
     body: string | null;
 }
 
+export interface DiscussionRow {
+    number: number;
+    title: string;
+    author: Profile;
+    reply_count: number;
+    updated_at: string;
+}
+
+export interface DiscussionView {
+    number: number;
+    title: string;
+    body_html: string | null;
+    author: Profile;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface DiscussionReplyView {
+    id: number;
+    author: Profile;
+    body_html: string;
+    created_at: string;
+    can_delete: boolean;
+}
+
+export interface DiscussionEditView {
+    number: number;
+    title: string;
+    body: string | null;
+}
+
 export interface WikiPageRow {
     slug: string;
     title: string;

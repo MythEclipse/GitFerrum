@@ -2,10 +2,10 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, branch_protections, browser, dashboard, issue_comments, issues, labels, milestones, notifications,
-    personal_access_tokens, profiles, pull_request_comments, pull_request_reviewers, pull_request_reviews,
-    pull_requests, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys,
-    webhooks, welcome, wiki,
+    admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
+    notifications, personal_access_tokens, profiles, pull_request_comments, pull_request_reviewers,
+    pull_request_reviews, pull_requests, releases, repositories, repository_collaborators, settings, settings_password,
+    social, ssh_keys, webhooks, welcome, wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -63,6 +63,24 @@ pub fn routes(route: &mut Router) {
 
     route.get("/{username}/{repository}/pulls", pull_requests::index);
     route.get("/{username}/{repository}/pulls/{number}", pull_requests::show);
+
+    route.get("/{username}/{repository}/discussions", discussions::index);
+    route.get("/{username}/{repository}/discussions/{number}", discussions::show);
+    route.middleware(Authenticate).group(|route| {
+        route.get("/{username}/{repository}/discussions/new", discussions::create);
+        route.post("/{username}/{repository}/discussions", discussions::store);
+        route.get("/{username}/{repository}/discussions/{number}/edit", discussions::edit);
+        route.patch("/{username}/{repository}/discussions/{number}", discussions::update);
+        route.delete("/{username}/{repository}/discussions/{number}", discussions::destroy);
+        route.post(
+            "/{username}/{repository}/discussions/{number}/replies",
+            discussions::store_reply,
+        );
+        route.delete(
+            "/{username}/{repository}/discussions/{number}/replies/{reply}",
+            discussions::destroy_reply,
+        );
+    });
 
     route.get("/{username}/{repository}/wiki", wiki::index);
     route.middleware(Authenticate).group(|route| {

@@ -28,6 +28,10 @@ The current document is also served at `GET /api/openapi.json`.
 | POST | `/api/runner/jobs/claim` | runner token | Claim the oldest queued job of the runner's repository: `{ job: { id, name, run_id, workflow_name, workflow_path, ref, sha } }`, or 204 when there is nothing queued |
 | POST | `/api/runner/jobs/{job}/logs` | runner token | Append a build-log chunk (raw body, ≤ 64 KiB) to a job the runner owns and is running: `{ appended }` |
 | POST | `/api/runner/jobs/{job}/complete` | runner token | Finish a running job with `{ "result": "success" \| "failure" }`; the last job sets the run status and records the workflow's commit status |
+| POST | `/api/runner/jobs/{job}/artifacts/{name}?filename=` | runner token | Upload (or replace) a build artifact for the run of a job the runner owns and is running; raw body ≤ 50 MiB, `filename` defaults to `{name}.bin`; answers `{ name, filename, size_bytes, sha256 }` |
+| GET | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts` | optional | `{ artifacts: [{ name, filename, size_bytes, sha256 }] }` |
+| GET | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}` | optional | The artifact bytes with `Content-Disposition: attachment; filename="…"` |
+| DELETE | `/api/repositories/{owner}/{repository}/actions/runs/{run}/artifacts/{name}` | Bearer, write access | Deletes an artifact and its bytes: `{ deleted, name }` |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

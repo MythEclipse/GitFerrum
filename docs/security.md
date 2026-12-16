@@ -149,6 +149,11 @@ Git routes are outside that group on purpose (git clients have no session or tok
   while they are running (404 for jobs claimed by another runner or belonging to another
   repository, 409 when a job is no longer running). Cancelling a run marks queued jobs
   cancelled so no runner claims them; results of already-claimed jobs do not change the run.
+- Artifacts are uploaded by the runner that claimed a running job (runner token; 404 for jobs
+  of other runners, 409 once the job finished), stored under the workflow-artifacts storage
+  directory keyed by sha256 with a temporary file and rename, capped at 50 MiB with strict
+  name/filename validation. Listing and downloading follow repository visibility; deleting
+  needs a user token with write access.
 - When a run finishes the workflow's combined result is recorded as a commit status named after
   the workflow, which can then satisfy required status checks on protected branches.
 

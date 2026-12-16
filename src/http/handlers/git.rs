@@ -253,7 +253,9 @@ pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<Us
         return Ok(Some(user));
     }
 
-    if laravel::hash::check(password, &user.password).await {
+    if let Some(hash) = &user.password
+        && laravel::hash::check(password, hash).await
+    {
         return Ok(Some(user));
     }
 

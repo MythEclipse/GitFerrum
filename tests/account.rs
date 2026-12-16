@@ -39,7 +39,7 @@ async fn a_user_can_change_their_password(app: Application) -> laravel::Result<(
         .assert_redirect();
 
     let updated = User::first_where(User::id.eq(user.id)).await?.expect("user exists");
-    assert!(laravel::hash::check("a-new-password", &updated.password).await);
+    assert!(laravel::hash::check("a-new-password", updated.password.as_ref().expect("password hash")).await);
 
     Ok(())
 }

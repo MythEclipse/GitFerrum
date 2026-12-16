@@ -1,6 +1,6 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 
 use crate::models::User;
 
-const RESERVED_USERNAMES: &[&str] = &[
+pub(crate) const RESERVED_USERNAMES: &[&str] = &[
     "admin",
     "api",
     "dashboard",
@@ -26,7 +26,14 @@ const RESERVED_USERNAMES: &[&str] = &[
 
 #[laravel::auth::page(login)]
 pub async fn show_login() -> Page {
-    inertia::render("Auth/Login", ())
+    let mut social_providers = Vec::new();
+    for (variable, name) in [("GITHUB_CLIENT_ID", "github"), ("GOOGLE_CLIENT_ID", "google")] {
+        if std::env::var(variable).is_ok_and(|value| !value.trim().is_empty()) {
+            social_providers.push(name);
+        }
+    }
+
+    inertia::render("Auth/Login", props! { social_providers })
 }
 
 #[laravel::input]

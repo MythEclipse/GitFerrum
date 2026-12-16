@@ -1,4 +1,6 @@
-use laravel::model::create;
+use laravel::auth::Auth;
+use laravel::auth::social::{self as oauth, Provider};
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
@@ -111,4 +113,136 @@ pub async fn unfollow(
     Follow::unfollow(user.id, target.id).await?;
 
     Ok(Redirect::back())
+}
+
+/// `GET /auth/{provider}/redirect`: sends the visitor to the provider's login page.
+pub async fn redirect(Params(provider): Params<Provider>) -> laravel::Result<Redirect> {
+    oauth::redirect(provider)
+}
+
+/// `GET /auth/{provider}/callback`: verifies the provider response, finds or creates the local
+/// account (linking by verified email when needed) and signs it in.
+pub async fn callback(
+    Params(provider): Params<Provider>,
+    auth: Auth<User>,
+    session: Session,
+) -> laravel::Result<Redirect> {
+    let profile = match oauth::user(provider).await {
+        Ok(profile) => profile,
+        Err(oauth::Error::Denied) => return Ok(Redirect::to("/login")),
+        Err(error) => return Err(error.into()),
+    };
+    let Some(user) = find_or_create(&profile).await? else {
+        return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
+    };
+    if user.is_suspended() {
+        return Ok(Redirect::to("/login").with("status", "This account has been suspended."));
+    }
+    if user.two_factor_confirmed_at.is_some() && user.two_factor_secret.is_some() {
+        session.put("two_factor_user_id", user.id);
+        session.put("two_factor_remember", true);
+
+        return Ok(Redirect::to("/two-factor-challenge"));
+    }
+    auth.login(&user).remember(true).await?;
+
+    Ok(Redirect::intended(super::dashboard::show, ()))
+}
+
+async fn find_or_create(profile: &oauth::User) -> laravel::Result<Option<User>> {
+    if let Some(linked) =
+        User::first_where(User::provider.eq(&profile.provider) & User::provider_id.eq(&profile.id)).await?
+    {
+        return Ok(Some(linked));
+    }
+    let Some(email) = profile.verified_email() else {
+        return Ok(None);
+    };
+    let email = email.to_owned();
+    if let Some(mut user) = User::first_where(User::email.eq(&email)).await? {
+        if user.email_verified_at.is_none() {
+            update!(user {
+                password: None::<laravel::hash::PasswordHash>,
+                email_verified_at: laravel::now(),
+            })
+            .await?;
+        }
+        if user.provider.is_none() {
+            update!(user {
+                provider: Some(profile.provider.clone()),
+                provider_id: Some(profile.id.clone()),
+            })
+            .await?;
+        }
+
+        return Ok(Some(user));
+    }
+    let username = unique_username(profile).await?;
+    let user = create!(User {
+        name: profile.name.clone().unwrap_or_else(|| email.clone()),
+        username: username.as_str(),
+        email: email.as_str(),
+        email_verified_at: laravel::now(),
+        password: None::<laravel::hash::PasswordHash>,
+        provider: Some(profile.provider.clone()),
+        provider_id: Some(profile.id.clone()),
+        avatar_url: profile.avatar.as_deref(),
+        is_admin: false,
+        bio: None,
+        suspended_at: None,
+    })
+    .await?;
+
+    Ok(Some(user))
+}
+
+/// Derives an unused, valid username from the provider nickname (or name, or email local part).
+async fn unique_username(profile: &oauth::User) -> laravel::Result<String> {
+    let source = profile
+        .nickname
+        .clone()
+        .or_else(|| profile.name.clone())
+        .unwrap_or_else(|| profile.id.clone());
+    let mut base: String = source
+        .chars()
+        .flat_map(char::to_lowercase)
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                character
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    while base.ends_with('-') {
+        base.pop();
+    }
+    base = base.trim_start_matches('-').chars().take(24).collect();
+    if base.is_empty()
+        || !base
+            .chars()
+            .next()
+            .is_some_and(|character| character.is_ascii_alphanumeric())
+    {
+        base = format!("user{base}").trim_start_matches('-').to_owned();
+    }
+    let mut candidate = base.clone();
+    let mut suffix = 1u32;
+    loop {
+        let taken = super::auth::RESERVED_USERNAMES.contains(&candidate.as_str())
+            || !User::is_valid_username(&candidate)
+            || User::query().filter(User::username.eq(&candidate)).exists().await?
+            || crate::models::Organization::query()
+                .filter(crate::models::Organization::slug.eq(&candidate))
+                .exists()
+                .await?;
+        if !taken {
+            return Ok(candidate);
+        }
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+        if suffix > 9_999 {
+            invalid!(username => "Could not derive a username.");
+        }
+    }
 }

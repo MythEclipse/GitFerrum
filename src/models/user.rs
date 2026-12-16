@@ -1,3 +1,4 @@
+use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -12,7 +13,7 @@ pub struct User {
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     #[serde(skip)]
@@ -22,6 +23,8 @@ pub struct User {
     pub bio: Option<String>,
     pub avatar_url: Option<String>,
     pub suspended_at: Option<Timestamp>,
+    pub provider: Option<Provider>,
+    pub provider_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -55,6 +58,8 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            provider: None,
+            provider_id: None,
             is_admin: false,
             bio: None,
             avatar_url: None,

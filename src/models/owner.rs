@@ -2,6 +2,7 @@ use super::{Organization, User};
 
 /// The account a repository belongs to: a user (personal repository) or an organization.
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Owner {
     User(User),
     Organization(Organization),

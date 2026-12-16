@@ -19,6 +19,8 @@ pub fn routes(route: &mut Router) {
         route
             .post("/register", auth::register)
             .middleware(Throttle::per_minute(10).bucket("auth"));
+        route.get("/auth/{provider}/redirect", social::redirect);
+        route.get("/auth/{provider}/callback", social::callback);
         route.get("/two-factor-challenge", two_factor::show_challenge);
         route
             .post("/two-factor-challenge", two_factor::challenge)

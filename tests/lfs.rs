@@ -79,7 +79,7 @@ async fn batch_upload_download_and_verify_round_trip(app: Application) -> larave
     assert_eq!(stored.size, size);
     assert!(lfs_store::exists(&storage::root(), repository.id, &oid));
 
-    app.post(&format!("{upload_path}/verify"))
+    app.post(format!("{upload_path}/verify"))
         .header("authorization", basic(&contributor))
         .json(json!({ "oid": oid, "size": size }))
         .await
@@ -181,7 +181,7 @@ async fn uploads_must_match_their_oid_and_need_write_access(app: Application) ->
         .body(content.to_vec())
         .await
         .assert_ok();
-    app.post(&format!("{upload_path}/verify"))
+    app.post(format!("{upload_path}/verify"))
         .header("authorization", basic(&owner))
         .json(json!({ "oid": oid, "size": size + 5 }))
         .await
@@ -206,7 +206,7 @@ async fn deleting_a_repository_removes_its_lfs_objects(app: Application) -> lara
     let content = b"to be removed";
     let oid = lfs_store::oid_of(content);
 
-    app.put(&format!("/{}/forge.git/info/lfs/objects/{oid}", owner.username))
+    app.put(format!("/{}/forge.git/info/lfs/objects/{oid}", owner.username))
         .header("authorization", basic(&owner))
         .body(content.to_vec())
         .await
@@ -214,7 +214,7 @@ async fn deleting_a_repository_removes_its_lfs_objects(app: Application) -> lara
     let directory = storage::root().join("lfs").join(repository.id.to_string());
     assert!(directory.is_dir());
 
-    app.delete(&format!("/{}/forge", owner.username))
+    app.delete(format!("/{}/forge", owner.username))
         .acting_as(&owner)
         .await
         .assert_redirect();

@@ -40,7 +40,7 @@ fn cargo_error(status: StatusCode, detail: &str) -> Response {
 
 /// Resolves the signed-in user from `Authorization`, accepting both `Bearer <token>` and the raw
 /// token cargo sends with `cargo publish` / private registries.
-async fn credential_user(request: &Request) -> laravel::Result<Option<User>> {
+pub(crate) async fn credential_user(request: &Request) -> laravel::Result<Option<User>> {
     let Some(value) = request.header("authorization") else {
         return Ok(None);
     };

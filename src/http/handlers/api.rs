@@ -448,6 +448,17 @@ pub async fn openapi() -> Json<serde_json::Value> {
     });
     if let Some(paths) = document.get_mut("paths").and_then(|value| value.as_object_mut()) {
         paths.insert(
+            "/api/npm/{owner}/{repository}/{package}".into(),
+            json!({
+                "get": { "summary": "npm packument (versions with tarball URL, shasum, integrity)" },
+                "put": { "summary": "npm publish (write token; versions metadata plus base64 tarball attachment)" }
+            }),
+        );
+        paths.insert(
+            "/api/npm/{owner}/{repository}/{package}/-/{filename}".into(),
+            json!({ "get": { "summary": "Download an npm tarball" } }),
+        );
+        paths.insert(
             "/api/crates/{owner}/{repository}/index/config.json".into(),
             json!({ "get": { "summary": "Cargo sparse registry config (dl, api, auth-required)" } }),
         );

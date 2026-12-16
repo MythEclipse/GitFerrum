@@ -69,7 +69,9 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   table: **open registration** (off refuses new accounts with "Registration is closed.") and
   **maintenance mode** (every request except `/up`, `/metrics`, login/logout and `/admin` gets a
   plain 503 page, so an administrator can sign in and turn it off; the switch change is audited as
-  `settings.updated`).
+  `settings.updated`). `/admin/tokens` lists every personal access token with its owner, prefix,
+  last-used and expiry times and lets an admin revoke one (audited as `token.revoked`, never
+  recording the token value).
 - **Observability**: `GET /metrics` returns process counters in Prometheus text format
   (`gitferrum_http_requests_total`, `gitferrum_http_responses_total{status=...}`,
   `gitferrum_http_request_duration_seconds_sum`, `gitferrum_git_upload_pack_total`,

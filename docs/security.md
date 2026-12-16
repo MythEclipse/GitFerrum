@@ -207,6 +207,12 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - With registration closed the registration endpoint rejects new accounts with a validation
   error before any user row is created.
 
+## Admin token management
+
+- `/admin/tokens` is admin-only; revoking a token deletes the hash row immediately so the token
+  stops authenticating Git, API, registry and runner-setup requests, and the audit entry records
+  only the token name, prefix and owner.
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

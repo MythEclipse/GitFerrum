@@ -39,6 +39,18 @@ The current document is also served at `GET /api/openapi.json`.
 | GET | `/api/npm/{owner}/{repository}/{package}` | optional | npm packument: `{ _id, name, "dist-tags": { latest }, versions: { version: { …metadata, dist: { tarball, shasum, integrity } } } }` |
 | PUT | `/api/npm/{owner}/{repository}/{package}` | Bearer, write access | `npm publish` document (`versions` metadata plus `_attachments` with the base64 `.tgz`); verifies the declared shasum, refuses duplicate versions; answers 201 `{ ok: true }` |
 | GET | `/api/npm/{owner}/{repository}/{package}/-/{filename}` | optional | The stored tarball bytes (`application/octet-stream`) |
+| GET | `/api/composer/{owner}/{repository}/packages.json` | optional | Composer v2 root: `{ packages: {}, "metadata-url": "…/p2/%package%", "available-packages": [names] }` |
+| GET | `/api/composer/{owner}/{repository}/p2/{vendor}/{package}` | optional | `{ packages: { "vendor/package": [ { name, version, …metadata, dist: { url, type: "zip", shasum } } ] } }` |
+| PUT | `/api/composer/{owner}/{repository}/{vendor}/{package}` | Bearer, write access | Publish one version: JSON with `version`, base64 zip in `dist`, optional `shasum` (verified sha1) and Composer metadata fields; duplicate versions, bad names/base64 and >50 MiB uploads refused; answers 201 `{ ok: true }` |
+| GET | `/api/composer/{owner}/{repository}/dists/{vendor}/{package}/{version}` | optional | The stored dist zip bytes (`application/zip`) |
+| GET | `/v2/` | — | Container registry (Docker Registry HTTP API v2) version check: `{}` with `Docker-Distribution-API-Version: registry/2.0` |
+| GET | `/v2/{owner}/{repository}/blobs/{digest}` | optional | Blob bytes by `sha256:<hex>` digest with `Docker-Content-Digest` |
+| POST | `/v2/{owner}/{repository}/blobs/uploads/` | Basic token, write access | Starts an upload: 202 with `Location`, `Docker-Upload-UUID`, `Range` |
+| PATCH | `/v2/{owner}/{repository}/blobs/uploads/{token}` | Basic token, write access | Appends bytes to the upload, answering 202 with the new `Range` |
+| PUT | `/v2/{owner}/{repository}/blobs/uploads/{token}?digest=sha256:…` | Basic token, write access | Appends the tail, verifies the digest and stores the blob: 201 with `Location` and `Docker-Content-Digest` |
+| GET | `/v2/{owner}/{repository}/manifests/{reference}` | optional | Manifest JSON by tag or digest, with its media type and `Docker-Content-Digest` |
+| PUT | `/v2/{owner}/{repository}/manifests/{reference}` | Basic token, write access | Stores a JSON manifest under its sha256 digest and moves the tag (unless reference is a digest): 201 |
+| GET | `/v2/{owner}/{repository}/tags/list` | optional | `{ name: "owner/repo", tags: [names] }` |
 | GET | `/api/openapi.json` | — | OpenAPI 3.1 document of the endpoints above |
 
 Private repositories answer `404` to callers without access (authenticated as a collaborator or

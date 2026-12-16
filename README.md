@@ -8,10 +8,30 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 
 - **Accounts**: register, log in/out, profile settings, password change, suspended accounts
   refused. Usernames are lowercase ASCII and reserved names are blocked.
+- **Account deletion**: `DELETE /settings/account` (Settings danger zone) requires the current
+  password when the account has one and typing the username; owners of repositories and last
+  owners of organizations must hand them over first. The row is anonymized (`deleted-user-{id}`,
+  invalid email, name "Deleted user", no password/provider/avatar/2FA) so authored issues, pull
+  requests and comments stay as "Deleted user"; tokens, SSH keys, recovery codes, verification
+  and reset tokens, notifications, collaborators, stars, watches, follows, reactions, team and
+  organization memberships and reviewer assignments are removed. Open sessions are signed out by
+  a web middleware, the old profile is 404, and the old email can no longer log in.
 - **Personal access tokens**: create, list, revoke; shown once, stored as SHA-256. Used as the
   password for Git over HTTP and as Bearer tokens for the API.
 - **SSH keys**: register, validate (ed25519, RSA ≥ 2048, ECDSA, security-key types), SHA-256
   fingerprint, duplicate rejection, revoke. (SSH transport is not wired up yet.)
+- **Mirroring**: repository administrators can point a repository at a local bare Git repository
+  path (Settings → Mirroring) and click Sync now. A sync copies missing loose objects and pack
+  files from the source, points every `refs/heads/*` and `refs/tags/*` at the source ids (so
+  force-updates are mirrored), deletes target branches/tags that no longer exist upstream, and
+  moves `HEAD` to the first source branch when the current default branch disappeared. The last
+  sync time and last error are shown in settings; the source path must open as a bare repository
+  and every save/sync/removal is audited (`repository.mirror_updated`, `repository.mirrored`,
+  `repository.mirror_removed`).
+- **Deploy keys**: repository administrators attach SSH public keys to one repository (title,
+  read-only or read/write) from the repository settings page; keys are validated the same way as
+  account SSH keys, fingerprints are unique across deploy keys, private keys are refused, and
+  keys can be removed. They are stored for the SSH transport once it exists.
 - **Repositories**: create (initializes a bare repository), list on the dashboard, public
   profile pages, settings (description, visibility, default branch, archive), collaborators
   (`read` / `write` / `admin`), delete. Private repositories are invisible (`404`) to
@@ -19,7 +39,9 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
 - **Git Smart HTTP** (see [`docs/git-engine.md`](docs/git-engine.md)):
   - `GET /{owner}/{repo}.git/info/refs?service=git-upload-pack|git-receive-pack`
   - `POST /{owner}/{repo}.git/git-upload-pack` (protocol v2: `ls-refs`, `fetch` with haves,
-    `done`, `include-tag`, side-band pack)
+    `done`, `include-tag`, side-band pack; also protocol v0/v1: `want`/`have` negotiation with
+    `multi_ack_detailed`, `ACK`/`NAK` lines and an optional `side-band-64k` pack when the client
+    does not send the `Git-Protocol: version=2` header)
   - `POST /{owner}/{repo}.git/git-receive-pack` (pack indexing, ref create/update/delete,
     fast-forward and stale-value checks, status report, per-repository lock)
   - HTTP Basic auth with a personal access token or password; `401` challenge, `403` for
@@ -69,9 +91,15 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   table: **open registration** (off refuses new accounts with "Registration is closed.") and
   **maintenance mode** (every request except `/up`, `/metrics`, login/logout and `/admin` gets a
   plain 503 page, so an administrator can sign in and turn it off; the switch change is audited as
-  `settings.updated`). `/admin/tokens` lists every personal access token with its owner, prefix,
+  `settings.updated`). The same page sets a per-repository storage quota in MiB (0 = unlimited):
+  a push is refused with 413 "Repository storage quota exceeded." once the repository directory
+  is at or above the limit; the limit is capped at 1048576 MiB. `/admin/tokens` lists every personal access token with its owner, prefix,
   last-used and expiry times and lets an admin revoke one (audited as `token.revoked`, never
-  recording the token value).
+  recording the token value). `/admin/jobs` monitors background workflow runs across every
+  repository with job progress (`done/total`), event, ref and status, plus how many jobs are
+  queued or running right now. `/admin/health` shows the storage root, repository count, process
+  uptime and disk usage per storage area (repositories, LFS, packages, crates, npm, workflow
+  artifacts) computed by walking those directories.
 - **Observability**: `GET /metrics` returns process counters in Prometheus text format
   (`gitferrum_http_requests_total`, `gitferrum_http_responses_total{status=...}`,
   `gitferrum_http_request_duration_seconds_sum`, `gitferrum_git_upload_pack_total`,
@@ -95,8 +123,14 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   not included.
   `lfs:prune` removes unreferenced LFS objects (see Git LFS) and `repo:prune [--repository ID]
   [--dry-run]` deletes loose Git objects that no reference reaches (packs are left alone; with
-  a dry run nothing is removed and the would-be deletions are listed). Repacking objects into
-  pack files is still not implemented.
+  a dry run nothing is removed and the would-be deletions are listed). `repo:import <owner>
+  <name> <path> [--visibility public|private]` migrates an existing bare Git repository from the
+  local filesystem: it validates the path opens as a bare repository, creates the repository row
+  (refusing an invalid name, unknown owner or duplicate name), copies every ref, object and pack
+  into storage and records `pushed_at`. `repo:repack <owner> <repo>` packs every loose object
+  (reachable or not) into one new pack file with a version 2 index, verifies a fresh handle can
+  read each object, then removes the loose files; running it again reports that there is nothing
+  loose to repack.
 - **Git LFS**: the Git LFS batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`),
   object upload (`PUT .../objects/{oid}`), download (`GET .../objects/{oid}`) and verify
   (`POST .../objects/{oid}/verify`). Oids must be 64 lowercase hex and every upload is checked
@@ -134,6 +168,46 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   signed in, otherwise per IP), the JSON API under `/api` allows 60 requests per minute
   (`api` bucket), and the Git Smart HTTP + LFS endpoints share 120 requests per minute
   (`git-http` bucket). Exceeding a limit answers `429` with the rate-limit headers.
+- **Password reset**: `/forgot-password` (linked from the login page) accepts an email and, when
+  the address belongs to an account, emails a link to `/reset-password/{token}` via the `PasswordReset`
+  mailable (`resources/views/mail/password-reset.html`) using the framework mailer. Only the
+  sha256 of the 32-byte random token is stored (`password_reset_tokens`) with a 60 minute
+  expiry; requesting a new link deletes older tokens for that user. Submitting the form with the
+  token, matching email and a confirmed new password replaces the password hash, deletes every
+  reset token of the user and redirects to `/login`; unknown, mismatched, consumed or expired
+  tokens answer the same "invalid or has expired" validation error. Both POST routes are throttled
+  (5 and 10 requests per minute in a `password-reset` bucket).
+- **Email verification**: the settings page shows whether the account email is verified and, while
+  it is not, offers a "Send verification email" button (`POST /email/verification-notification`,
+  throttled 5/min, signed-in only). The link `/email/verify/{token}` (24 hour expiry, only the
+  sha256 of the 32-byte token stored in `email_verification_tokens`, earlier tokens replaced on
+  resend) set `email_verified_at` and deletes every verification token of the user; invalid,
+  consumed or expired links redirect to `/login` with a message. Login is not blocked while the
+  address is unverified.
+- **Two-factor authentication (TOTP)**: Settings → Two-factor authentication (`/settings/two-factor`)
+  starts a setup that stores a fresh base32 secret, shows it with its `otpauth://` URI, and enables
+  the account once a 6-digit code is confirmed (`POST /settings/two-factor/confirm`). While enabled,
+  the password step of `/login` signs nobody in: the pending user id waits in the session and the
+  visitor must submit a current code on `/two-factor-challenge` (`Auth/TwoFactorChallenge`); codes
+  are RFC 6238 HMAC-SHA1 6-digit values in 30 second steps with one step of clock skew either side.
+  Confirming the setup generates eight single-use recovery codes (16 hex characters, stored as
+  sha256 in `two_factor_recovery_codes`) and flashes them to the settings page once; on the
+  challenge a value that is not a 6-digit code is checked against the unused recovery codes and
+  spends the matched one. Disabling needs the account password (`DELETE /settings/two-factor`,
+  `current_password` rule) and deletes the recovery codes.
+- **Avatars**: the settings profile form takes an optional `avatar_url` (only `http://` or
+  `https://` URLs up to 500 characters; an empty value clears it). The public user profile
+  (`/users/{username}`) exposes it as `profile.avatar_url` and renders the image, falling back to
+  the first letter of the name; organization profiles expose their `avatar_url` the same way.
+- **OAuth sign-in (GitHub, Google)**: when `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` or
+  `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are set, the login page lists "Continue with …"
+  links to `/auth/{provider}/redirect` and the provider returns to `/auth/{provider}/callback`.
+  The framework `laravel::auth::social` module handles state, token exchange and profile fetch;
+  the callback finds a linked account by provider id first, otherwise links by the provider's
+  verified email (clearing the password of an unverified existing account), or creates a new
+  account with a derived unique username and verified email. Unverified profiles and cancelled
+  logins go back to `/login`; suspended accounts are refused; accounts with confirmed two-factor
+  authentication must still pass `/two-factor-challenge`.
 - **Organizations** (first slice): signed-in users create an organization from `/organizations/new`
   (the slug is derived from the name and must not clash with another organization or a
   username); `/organizations` lists every organization and `/organizations/{slug}` shows the
@@ -149,7 +223,9 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   repositories from `/organizations/{slug}` (`POST /organizations/{slug}/repositories` with
   `name`, `description`, `visibility`), and they live at `/{org-slug}/{repo}` next to user
   repositories: the router resolves the first path segment as a username when one exists, then
-  as an organization slug. The organization page lists the repositories the viewer may read.
+  as an organization slug. The organization page lists the repositories the viewer may read and
+  opens with a dashboard row of counts (`stats` prop): members, visible repositories, teams and
+  open issues / open pull requests across the visible repositories.
   Organization owners administer organization repositories (an `Admin` role on every one of
   them); plain organization members get no implicit access to private repositories and are
   granted access through collaborators like anyone else. Renaming checks names within the
@@ -199,8 +275,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   author or anyone with write access may delete. Comments render Markdown with mentions and
   cross-references, are shown under their line in the diff (with a per-line "Comment on this
   line" box for signed-in users) and the pull request author receives a `pull_request_commented`
-  notification plus mention notifications. Review threads with resolve state are not implemented
-  yet.
+  notification plus mention notifications. Each inline comment is a review thread with a resolve
+  state: `POST …/inline-comments/{comment}/resolve` marks it resolved (stored with the resolving
+  user) and `DELETE …/resolve` reopens it; only writers or the pull request author may toggle it
+  (403 otherwise), resolved threads show a "Resolved" badge in the diff and the comment actions
+  render "Resolve"/"Reopen" only for those users.
 - **Generic package registry** (first registry slice; the plan allows registries incrementally):
   repositories can store named packages with versions at
   `/api/repositories/{owner}/{repo}/packages` (list), `PUT …/packages/{package}/{version}?filename=`
@@ -220,6 +299,22 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   `crates/{crate}/{version}/download` returns the bytes. Point cargo at it with
   `registries.gitferrum.index = "sparse+https://host/api/crates/{owner}/{repo}/index/"` and a
   credential token.
+- **Container registry (Docker Registry HTTP API v2)**: repositories can be pushed to and pulled
+  from at `/v2/{owner}/{repo}/` with `docker login host -u username -p <token>`: `/v2/` version
+  check, blob uploads (POST session, PATCH bytes, PUT `?digest=sha256:…` verifies and stores),
+  blob GET by digest, manifest PUT by tag or digest (JSON validated, digest must match when the
+  reference is a digest, tags moved on success), manifest GET by tag or digest and
+  `tags/list`. Authentication is HTTP Basic with a personal access token (Bearer also accepted);
+  public repositories allow anonymous reads, private ones need a read token and pushes need
+  write access on a non-archived repository. Blobs and manifests live in
+  `<storage>/packages/registry` keyed by digest; uploads use a per-session temporary file.
+- **Composer repository**: each repository exposes a Composer v2 repository under
+  `/api/composer/{owner}/{repo}/`: `packages.json` returns `metadata-url` and
+  `available-packages`, `p2/{vendor}/{package}` returns every version with its metadata and
+  `dist` URL/shasum, `PUT {vendor}/{package}` publishes a version with a write token (JSON body
+  with `version`, base64 zip in `dist`, optional verified `shasum` and Composer metadata fields),
+  and `dists/{vendor}/{package}/{version}` serves the zip. Private repositories need a read
+  token; see `docs/api.md`.
 - **npm registry**: each repository exposes an npm registry under `/api/npm/{owner}/{repo}/`:
   `GET /{package}` returns the packument (every version's metadata plus `dist.tarball` on this
   host, `shasum` and `integrity`), `GET /{package}/-/{file}.tgz` returns the tarball and
@@ -227,7 +322,6 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   decoded, the declared shasum checked, duplicate versions refused, and the tarball stored by
   checksum). Unscoped package names only; private repositories answer the packument and tarballs
   only with a read token. Point npm at it with `npm publish --registry http://host/api/npm/{owner}/{repo}/`.
-  Composer and container registries are not implemented yet.
 - **Release announcements**: publishing a release (creating a non-draft release or turning a
   draft into a published release) notifies the repository's watchers and owners with the
   `release_published` notification kind, subject set to the release name and linking to the
@@ -312,14 +406,10 @@ tree/file view, commit list and diff).
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
-  repacking loose objects into packs.
-- Review threads with resolution state and organization dashboards beyond the organization page
-  (invitations, activity, repositories, members and teams).
-- Composer and container registries, a bundled sandboxed runner, and external integrations.
-- Account features: email verification, password reset, two-factor auth, OAuth, avatars,
-  account deletion.
-- Syntax highlighting in the file viewer, protocol v1 for upload-pack, shallow clones.
+- **SSH transport** (account and deploy keys are managed, the server isn't).
+- A bundled sandboxed runner and external integrations.
+- Account features: none.
+- Syntax highlighting in the file viewer, shallow clones.
 - Production hardening still missing: an independent security audit (the profiling workflow is
   documented in [`docs/profiling.md`](docs/profiling.md) and the `/metrics` latency histogram).
 
@@ -343,8 +433,9 @@ git remote add origin http://127.0.0.1:8000/<user>/<repo>.git
 git -c credential.helper='!f() { echo username=<user>; echo password=<token>; }; f' push -u origin main
 ```
 
-Git 2.26+ negotiates protocol v2 automatically (use `git -c protocol.version=2` for older
-clients).
+Git 2.26+ negotiates protocol v2 automatically; clients forced to `protocol.version=0` or `1`
+are served the v0/v1 advertisement and want/have fetch without side-band-less pack support being
+needed (use `git -c protocol.version=2` to prefer v2).
 
 Tests: `cargo test` (transport, HTTP, browser, auth, repository, token/API suites). See
 [`docs/development.md`](docs/development.md) for setup, checks, and the manual acceptance

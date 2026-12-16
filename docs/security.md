@@ -201,6 +201,10 @@ Git routes are outside that group on purpose (git clients have no session or tok
 
 - Both admin settings pages require an admin account (403 for everyone else, guests are sent to
   the login page); changing the switches is audited as `settings.updated`.
+- The optional per-repository storage quota is checked on every `git-receive-pack` request before
+  the request body is read: when the repository directory is at or above the limit the push is
+  refused with 413, so a client cannot grow a repository past the quota by pushing; the limit
+  itself is capped at 1048576 MiB.
 - Maintenance mode is a global middleware that reads the setting on each request and answers
   503 to everything except `/up`, `/metrics`, `/login`, `/logout`, `/admin` and built assets;
   administrators can therefore always reach `/admin/settings` after signing in and turn it off.
@@ -212,6 +216,107 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - `/admin/tokens` is admin-only; revoking a token deletes the hash row immediately so the token
   stops authenticating Git, API, registry and runner-setup requests, and the audit entry records
   only the token name, prefix and owner.
+
+## Review thread resolution
+
+- Resolving or reopening an inline review thread (`POST`/`DELETE …/inline-comments/{comment}/resolve`)
+  requires a signed-in user with write access or the pull request author; everyone else gets 403
+  (guests are sent to the login page) and archived repositories refuse both actions.
+
+## Password reset
+
+- Reset tokens are 32 random bytes from the OS RNG, emailed as hex; only their sha256 is stored,
+  with a 60 minute expiry, and the email is sent only when the address belongs to an account
+  (the response is identical either way, so the form does not reveal registered emails).
+- A reset requires the token, the matching account email and a confirmed new password; consumed,
+  expired, unknown or mis-matched tokens all answer one "invalid or has expired" error. A
+  successful reset replaces the password hash and deletes every reset token of the user.
+- `POST /forgot-password` allows 5 requests per minute and `POST /reset-password` 10 per minute
+  in a `password-reset` throttle bucket.
+
+## Email verification
+
+- Verification tokens are 32 random bytes (OS RNG), emailed as hex with a 24 hour expiry; only
+  their sha256 is stored. Requesting a fresh link replaces earlier tokens for that user.
+  Requests are signed-in only and throttled to 5 per minute.
+- Opening a valid link sets `email_verified_at` and deletes all verification tokens of the user;
+  invalid, consumed or expired links change nothing and redirect to `/login` with a message.
+
+## Two-factor authentication
+
+- Enabling stores a 20-byte random base32 secret on the user row; signing in with it confirmed turns
+  the password step into a pending login (`two_factor_user_id` in the session) that only a valid
+  current TOTP code completes. Codes are checked for the current 30 second step and one step either
+  side; wrong codes answer a validation error and sign nobody in.
+- Disabling requires the account password (`current_password`). The TOTP secret is stored in
+  `users.two_factor_secret` and skipped from serialization, but it is not encrypted at rest; protect
+  the database accordingly. Eight single-use recovery codes are generated on confirmation and
+  stored hashed (sha256); a non-6-digit value at the challenge is matched against unused codes and
+  spends the matched one, so a recovery code works once. "Remember this device" is not implemented.
+
+## Avatars
+
+- `avatar_url` on a profile must start with `http://` or `https://` and be at most 500 characters;
+  anything else is refused with a validation error. The URL is rendered as an image source by
+  the browser (no server-side fetch), and empty values clear it.
+
+## OAuth sign-in
+
+- Providers are only offered when their client id/secret environment variables are set; the
+  framework module verifies the OAuth state stored in the session and rejects mismatched
+  callbacks with 403 and provider errors with 502.
+- Accounts are linked by provider id first and only then by a provider-verified email. Linking an
+  existing account whose email was never verified clears its password and marks the email
+  verified, so a pre-registered password cannot be used against the real owner. Unverified
+  profiles never create or link an account.
+- Signed-in social accounts still pass the two-factor challenge when TOTP is confirmed.
+
+## Repository import
+
+- `repo:import` is a console-only command (operator access to the host): the source path is read
+  as a bare Git repository with gix before any row is created, the name is validated and must be
+  unused for the owner, and a failed copy removes the newly created repository row.
+
+## Upload-pack protocol v1
+
+- Clients that do not send `Git-Protocol: version=2` get the v0/v1 advertisement and a want/have
+  fetch handler; wants must name objects that exist in the repository, haves that do not exist
+  are ignored, and the pack is generated by the same reachability code as v2. The v1 path keeps
+  the same read authorization check as v2.
+
+## Repacking
+
+- `repo:repack` is console-only: it reads loose object files, writes non-delta pack entries with
+  a checksummed v2 index, re-opens the repository and verifies every packed object resolves
+  before deleting the loose files; a verification failure leaves the loose files in place.
+
+## Mirroring
+
+- Mirror configuration, sync and removal go through `Repository::find_administered` (repository
+  administrators only). The source path must open as a bare Git repository in the server's
+  filesystem; only administrators who already control the repository can point it at a path, and
+  a failed sync stores the error on the row without changing refs (objects already copied are
+  content-addressed and harmless). Writes to local paths remain an operator-trust boundary like
+  `repo:import`.
+
+## Deploy keys
+
+- Adding and removing a deploy key goes through `Repository::find_administered`: outsiders and
+  non-admin collaborators get the same 404/403 as other admin-only repository endpoints.
+- Public keys use the same parser as account SSH keys (single line, supported type, key material
+  shape, SHA-256 fingerprint), private keys are rejected, and a fingerprint already registered as
+  a deploy key is refused.
+
+## Account deletion
+
+- Deletion needs the current password (when one is set) and the exact username; accounts that
+  own repositories or are the last owner of an organization are refused so no repository or
+  organization is orphaned.
+- Credentials (password hash, OAuth link, 2FA secret, recovery codes, personal access tokens,
+  SSH keys, verification and reset tokens) are cleared, so old tokens, Git credentials, API
+  bearer tokens, OAuth logins and password logins stop working immediately.
+- A session middleware signs out any active session whose user row is deleted; the anonymized
+  username profile answers 404; authored content remains attributed to "Deleted user".
 
 ## Teams
 
@@ -324,11 +429,28 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
   repository delete/rename/transfer, and branch-protection and webhook changes. The actor is
   nulled (row kept) when the account is deleted.
 
+## Container registry
+
+- Docker clients authenticate with HTTP Basic (`username:<personal access token>`); a missing or
+  invalid token answers 401 with a `WWW-Authenticate: Basic` challenge, anonymous callers may
+  only read public repositories, and blob upload, upload completion and manifest PUT require
+  write access on a non-archived repository.
+- Uploaded blob bytes are accepted only when their sha256 equals the requested digest; manifests
+  must be JSON and, when pushed by digest reference, must hash to that digest. Upload sessions
+  belong to the repository that started them.
+
+## Composer registry
+
+- `PUT` publish requires a Bearer token with write access on a non-archived repository; the
+  package name is a strict lowercase `vendor/package`, versions are validated, a declared shasum
+  must equal the sha1 of the uploaded zip, duplicate versions are refused and the zip size is
+  capped. Private repositories answer metadata and dist downloads only to read-token callers.
+
 ## Known gaps
 
 - Admin actions outside audit_logs coverage (token creation, collaborator changes) are not
   audited yet.
-- No rate limiting on Git HTTP or API endpoints.
-- No email verification, password reset, 2FA, or OAuth.
+- SSH transport is not wired up; account and deploy keys are stored for it.
 - Repository storage is local disk only; choose a filesystem with appropriate permissions and
   backups.
+- The independent security audit in PLAN Phase 7 is outside agent scope.

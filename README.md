@@ -121,6 +121,16 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   signed in, otherwise per IP), the JSON API under `/api` allows 60 requests per minute
   (`api` bucket), and the Git Smart HTTP + LFS endpoints share 120 requests per minute
   (`git-http` bucket). Exceeding a limit answers `429` with the rate-limit headers.
+- **Inline review comments**: on the pull request page each changed line of the diff can carry
+  review comments (`POST /{owner}/{repo}/pulls/{number}/inline-comments` with `path`, `line`
+  (new-side line number) and `body`; `DELETE …/inline-comments/{comment}` removes one). The
+  path must be a changed file of the diff and the line must exist on the new side of a hunk;
+  only open pull requests accept new ones; any signed-in reader may comment, and the comment
+  author or anyone with write access may delete. Comments render Markdown with mentions and
+  cross-references, are shown under their line in the diff (with a per-line "Comment on this
+  line" box for signed-in users) and the pull request author receives a `pull_request_commented`
+  notification plus mention notifications. Review threads with resolve state are not implemented
+  yet.
 - **Reactions**: signed-in readers of a repository can react with the usual eight emoji
   (`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`) to an issue, an issue
   comment, a pull request or a pull request comment (`POST /{owner}/{repo}/reactions` toggles
@@ -189,8 +199,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
-- Organizations and teams, inline review comments and review threads, required status checks
-  and organization dashboards.
+- Organizations and teams, review threads with resolution state, required status checks and
+  organization dashboards.
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

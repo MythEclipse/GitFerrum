@@ -79,6 +79,17 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Inline review comments
+
+- Posting needs a session; the repository must not be archived (403) and the pull request must
+  be open (422). The `path` must match a changed file of the pull request diff and `line` must
+  be a new-side line number inside one of its hunks (422 otherwise), so comments cannot be
+  anchored to arbitrary files or lines.
+- Deleting is allowed for the comment author or for users with write access on the repository
+  (403 otherwise); a comment id from another pull request is a 404.
+- Bodies render through the same Markdown/mention pipeline as other comments, and mention
+  notifications are sent to resolvable usernames (never to the acting user).
+
 ## Rate limiting
 
 The framework's `Throttle` middleware guards the abuse-prone entry points; counters live in the

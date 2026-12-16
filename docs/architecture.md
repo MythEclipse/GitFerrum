@@ -56,6 +56,7 @@ src/
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
 │   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
 │   │   ├── reactions.rs      POST /{owner}/{repo}/reactions toggle handler
+│   │   ├── pull_request_inline_comments.rs  Diff-anchored review comments (store, destroy)
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages

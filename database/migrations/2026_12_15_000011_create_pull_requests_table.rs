@@ -14,7 +14,11 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("target_branch");
             table.string("merge_commit").nullable();
             table.timestamp("merged_at").nullable();
-            table.foreign_id("merged_by_id").nullable().references("users").null_on_delete();
+            table
+                .foreign_id("merged_by_id")
+                .nullable()
+                .references("users")
+                .null_on_delete();
             table.timestamps();
 
             table.unique(["repository_id", "number"]);

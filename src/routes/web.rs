@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens,
-    profiles, pull_request_comments, pull_requests, repositories, repository_collaborators, settings,
-    settings_password, ssh_keys, welcome,
+    auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens, profiles,
+    pull_request_comments, pull_requests, repositories, repository_collaborators, settings, settings_password,
+    ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -99,7 +99,10 @@ pub fn routes(route: &mut Router) {
         route.post("/{username}/{repository}/pulls", pull_requests::store);
         route.get("/{username}/{repository}/pulls/{number}/edit", pull_requests::edit);
         route.patch("/{username}/{repository}/pulls/{number}", pull_requests::update);
-        route.patch("/{username}/{repository}/pulls/{number}/state", pull_requests::update_state);
+        route.patch(
+            "/{username}/{repository}/pulls/{number}/state",
+            pull_requests::update_state,
+        );
         route.delete("/{username}/{repository}/pulls/{number}", pull_requests::destroy);
         route.post("/{username}/{repository}/pulls/{number}/merge", pull_requests::merge);
         route.post(

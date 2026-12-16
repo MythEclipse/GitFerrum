@@ -78,11 +78,7 @@ pub fn branch_head(repo: &gix::Repository, branch: &str) -> Result<ObjectId, Git
 }
 
 /// Reports whether `source` can merge into `target` right now without changing anything.
-pub fn mergeability(
-    repo: &gix::Repository,
-    source: &str,
-    target: &str,
-) -> Result<Mergeability, GitError> {
+pub fn mergeability(repo: &gix::Repository, source: &str, target: &str) -> Result<Mergeability, GitError> {
     let source_id = branch_head(repo, source)?;
     let target_id = branch_head(repo, target)?;
     if source_id == target_id {
@@ -124,8 +120,7 @@ pub fn merge(
     }
 
     let base = repo.merge_base(target_id, source_id)?.map(|id| id.detach());
-    let fast_forward =
-        base == Some(target_id) && strategy == MergeStrategy::Merge;
+    let fast_forward = base == Some(target_id) && strategy == MergeStrategy::Merge;
 
     let new_commit = if fast_forward {
         source_id
@@ -153,8 +148,8 @@ pub fn merge(
         commit.id
     };
 
-    let name = FullName::try_from(format!("refs/heads/{target}"))
-        .map_err(|_| GitError::invalid("invalid branch name"))?;
+    let name =
+        FullName::try_from(format!("refs/heads/{target}")).map_err(|_| GitError::invalid("invalid branch name"))?;
     let log = format!("merge {source} into {target}: {}", first_line(message));
     repo.edit_reference(RefEdit::update(
         name,
@@ -171,11 +166,7 @@ pub fn merge(
 
 /// Commits reachable from `tip` that aren't reachable from `hidden`, newest first: the commits
 /// a pull request adds.
-pub fn commits_between(
-    repo: &gix::Repository,
-    tip: ObjectId,
-    hidden: ObjectId,
-) -> Result<Vec<CommitInfo>, GitError> {
+pub fn commits_between(repo: &gix::Repository, tip: ObjectId, hidden: ObjectId) -> Result<Vec<CommitInfo>, GitError> {
     let walk = repo.rev_walk([tip]).with_hidden([hidden]).all()?;
     let mut commits = Vec::new();
     for info in walk {
@@ -221,10 +212,7 @@ fn conflict_paths(conflicts: &[gix::merge::tree::Conflict]) -> Vec<String> {
         .iter()
         .flat_map(|conflict| {
             let (ours, theirs) = conflict.changes_in_resolution();
-            [
-                ours.location().to_string(),
-                theirs.location().to_string(),
-            ]
+            [ours.location().to_string(), theirs.location().to_string()]
         })
         .filter(|path| !path.is_empty())
         .collect();

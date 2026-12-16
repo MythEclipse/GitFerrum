@@ -63,10 +63,8 @@ pub async fn destroy(
 }
 
 async fn find_pull_request(repository_id: &u64, number: i64) -> laravel::Result<PullRequest> {
-    let Some(pull) = PullRequest::first_where(
-        PullRequest::repository_id.eq(repository_id) & PullRequest::number.eq(number),
-    )
-    .await?
+    let Some(pull) =
+        PullRequest::first_where(PullRequest::repository_id.eq(repository_id) & PullRequest::number.eq(number)).await?
     else {
         laravel::abort!(404);
     };

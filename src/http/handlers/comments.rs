@@ -16,13 +16,7 @@ pub struct CommentView {
 }
 
 impl CommentView {
-    pub fn new(
-        id: u64,
-        author: &User,
-        body: &str,
-        created_at: Timestamp,
-        can_delete: bool,
-    ) -> Self {
+    pub fn new(id: u64, author: &User, body: &str, created_at: Timestamp, can_delete: bool) -> Self {
         Self {
             id,
             author: Profile::from(author),

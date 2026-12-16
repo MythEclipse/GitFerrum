@@ -5,8 +5,8 @@ use serde_json::json;
 
 use app::git::{browse, engine, storage};
 use app::models::{
-    CollaboratorRole, PullRequest, PullRequestComment, PullRequestState, Repository,
-    RepositoryCollaborator, User, Visibility,
+    CollaboratorRole, PullRequest, PullRequestComment, PullRequestState, Repository, RepositoryCollaborator, User,
+    Visibility,
 };
 
 fn signature() -> gix::actor::Signature {
@@ -39,9 +39,7 @@ fn commit(
             oid: blob,
         });
     }
-    let tree = repo
-        .write_object(&gix::objs::Tree { entries })?
-        .detach();
+    let tree = repo.write_object(&gix::objs::Tree { entries })?.detach();
     let object = gix::objs::Commit {
         tree,
         parents: parent.into_iter().collect(),
@@ -64,7 +62,10 @@ fn commit(
         None => gix::refs::transaction::PreviousValue::MustNotExist,
     };
     repo.edit_reference(gix::refs::transaction::RefEdit::update(
-        name, id, previous, "test commit",
+        name,
+        id,
+        previous,
+        "test commit",
     ))?;
 
     Ok(id)
@@ -99,11 +100,7 @@ fn read_file_at(repository: &Repository, commit: ObjectId, path: &str) -> larave
         .unwrap_or_default())
 }
 
-async fn bare_repository(
-    owner: &User,
-    name: &str,
-    visibility: Visibility,
-) -> laravel::Result<Repository> {
+async fn bare_repository(owner: &User, name: &str, visibility: Visibility) -> laravel::Result<Repository> {
     let repository = create!(Repository::factory() {
         owner: owner,
         name: name,
@@ -211,12 +208,8 @@ async fn guests_can_read_pull_requests_but_not_open_them(app: Application) -> la
     )?;
     open_pull(&app, &contributor, &repository).await?;
 
-    app.get(&format!("/{}/forge/pulls", owner.username))
-        .await
-        .assert_ok();
-    app.get(&format!("/{}/forge/pulls/1", owner.username))
-        .await
-        .assert_ok();
+    app.get(&format!("/{}/forge/pulls", owner.username)).await.assert_ok();
+    app.get(&format!("/{}/forge/pulls/1", owner.username)).await.assert_ok();
     app.get(&format!("/{}/forge/pulls/1", owner.username))
         .await
         .assert_inertia()
@@ -255,35 +248,55 @@ async fn pull_request_creation_validates_branches(app: Application) -> laravel::
     app.post(&url)
         .acting_as(&owner)
         .from(&url)
-        .form([("title", "Same branch"), ("source_branch", "main"), ("target_branch", "main")])
+        .form([
+            ("title", "Same branch"),
+            ("source_branch", "main"),
+            ("target_branch", "main"),
+        ])
         .await
         .assert_redirect_back_with_errors(&["target_branch"]);
 
     app.post(&url)
         .acting_as(&owner)
         .from(&url)
-        .form([("title", "Missing branch"), ("source_branch", "nope"), ("target_branch", "main")])
+        .form([
+            ("title", "Missing branch"),
+            ("source_branch", "nope"),
+            ("target_branch", "main"),
+        ])
         .await
         .assert_redirect_back_with_errors(&["source_branch"]);
 
     app.post(&url)
         .acting_as(&owner)
         .from(&url)
-        .form([("title", "Bad name"), ("source_branch", "feat..ure"), ("target_branch", "main")])
+        .form([
+            ("title", "Bad name"),
+            ("source_branch", "feat..ure"),
+            ("target_branch", "main"),
+        ])
         .await
         .assert_redirect_back_with_errors(&["source_branch"]);
 
     app.post(&url)
         .acting_as(&owner)
         .from(&url)
-        .form([("title", "Valid"), ("source_branch", "feature"), ("target_branch", "main")])
+        .form([
+            ("title", "Valid"),
+            ("source_branch", "feature"),
+            ("target_branch", "main"),
+        ])
         .await
         .assert_redirect();
 
     app.post(&url)
         .acting_as(&owner)
         .from(&url)
-        .form([("title", "Duplicate"), ("source_branch", "feature"), ("target_branch", "main")])
+        .form([
+            ("title", "Duplicate"),
+            ("source_branch", "feature"),
+            ("target_branch", "main"),
+        ])
         .await
         .assert_redirect_back_with_errors(&["source_branch"]);
 
@@ -475,10 +488,12 @@ async fn conflicting_pull_requests_say_so_and_refuse_to_merge(app: Application) 
 
     let main = head(&repository, "main")?.unwrap();
     assert_eq!(read_file_at(&repository, main, "README.md")?, "main\n");
-    assert!(PullRequest::first_where(PullRequest::repository_id.eq(repository.id))
-        .await?
-        .expect("the pull request exists")
-        .is_open());
+    assert!(
+        PullRequest::first_where(PullRequest::repository_id.eq(repository.id))
+            .await?
+            .expect("the pull request exists")
+            .is_open()
+    );
 
     Ok(())
 }
@@ -526,10 +541,7 @@ async fn only_an_author_or_writer_can_edit_or_close_a_pull_request(app: Applicat
         .acting_as(&reader)
         .await
         .assert_forbidden();
-    app.get(&format!("{url}/edit"))
-        .acting_as(&writer)
-        .await
-        .assert_ok();
+    app.get(&format!("{url}/edit")).acting_as(&writer).await.assert_ok();
 
     app.patch(&format!("{url}/state"))
         .acting_as(&reader)
@@ -596,12 +608,14 @@ async fn pull_request_comments_can_be_added_and_deleted(app: Application) -> lar
         .assert_redirect_to(&url);
 
     let comment = PullRequestComment::query()
-        .filter(PullRequestComment::pull_request_id.eq(
-            PullRequest::first_where(PullRequest::repository_id.eq(repository.id))
-                .await?
-                .expect("the pull request exists")
-                .id,
-        ))
+        .filter(
+            PullRequestComment::pull_request_id.eq(PullRequest::first_where(
+                PullRequest::repository_id.eq(repository.id),
+            )
+            .await?
+            .expect("the pull request exists")
+            .id),
+        )
         .first()
         .await?
         .expect("the comment exists");
@@ -624,7 +638,11 @@ async fn pull_request_comments_can_be_added_and_deleted(app: Application) -> lar
         .acting_as(&reader)
         .await
         .assert_redirect_to(&url);
-    assert!(PullRequestComment::first_where(PullRequestComment::id.eq(comment.id)).await?.is_none());
+    assert!(
+        PullRequestComment::first_where(PullRequestComment::id.eq(comment.id))
+            .await?
+            .is_none()
+    );
 
     Ok(())
 }

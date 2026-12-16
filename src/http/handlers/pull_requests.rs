@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 use std::time::Duration;
 
 use gix::bstr::ByteSlice;
@@ -11,14 +11,12 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::git::browse::{CommitInfo, FileChange};
-use crate::git::merge::{Mergeability, MergeStrategy};
+use crate::git::merge::{MergeStrategy, Mergeability};
 use crate::git::{GitError, blocking, browse, engine, merge, storage};
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{
-    PullRequest, PullRequestComment, PullRequestState, Repository, User,
-};
+use crate::models::{PullRequest, PullRequestComment, PullRequestState, Repository, User};
 use crate::support::markdown;
 
 const PER_PAGE: usize = 25;
@@ -71,10 +69,7 @@ impl From<&Mergeability> for MergeabilityView {
         Self {
             label: mergeability.label(),
             conflicts: mergeability.conflict_paths().to_vec(),
-            mergeable: matches!(
-                mergeability,
-                Mergeability::FastForward | Mergeability::Clean
-            ),
+            mergeable: matches!(mergeability, Mergeability::FastForward | Mergeability::Clean),
         }
     }
 }
@@ -90,9 +85,9 @@ pub async fn index(
 
     let state_condition = match state {
         PullRequestState::Open => PullRequest::state.eq(PullRequestState::Open),
-        PullRequestState::Closed => PullRequest::state
-            .eq(PullRequestState::Closed)
-            | PullRequest::state.eq(PullRequestState::Merged),
+        PullRequestState::Closed => {
+            PullRequest::state.eq(PullRequestState::Closed) | PullRequest::state.eq(PullRequestState::Merged)
+        }
         PullRequestState::Merged => PullRequest::state.eq(PullRequestState::Merged),
     };
     let offset = (filters.page as u64 - 1) * PER_PAGE as u64;
@@ -113,11 +108,7 @@ pub async fn index(
             number: pull.number,
             title: pull.title,
             state: pull.state,
-            author: Profile::from(
-                pull.author
-                    .try_loaded()
-                    .expect("pull requests load their author"),
-            ),
+            author: Profile::from(pull.author.try_loaded().expect("pull requests load their author")),
             source_branch: pull.source_branch,
             target_branch: pull.target_branch,
             comment_count: pull.comments.count(),
@@ -126,17 +117,13 @@ pub async fn index(
         .collect();
 
     let open_count = PullRequest::query()
-        .filter(
-            PullRequest::repository_id.eq(repository.id)
-                & PullRequest::state.eq(PullRequestState::Open),
-        )
+        .filter(PullRequest::repository_id.eq(repository.id) & PullRequest::state.eq(PullRequestState::Open))
         .count()
         .await?;
     let closed_count = PullRequest::query()
         .filter(
             PullRequest::repository_id.eq(repository.id)
-                & (PullRequest::state.eq(PullRequestState::Closed)
-                    | PullRequest::state.eq(PullRequestState::Merged)),
+                & (PullRequest::state.eq(PullRequestState::Closed) | PullRequest::state.eq(PullRequestState::Merged)),
         )
         .count()
         .await?;
@@ -156,10 +143,7 @@ pub async fn index(
     ))
 }
 
-pub async fn create(
-    auth: Auth<User>,
-    Params((username, name)): Params<(String, String)>,
-) -> laravel::Result<Page> {
+pub async fn create(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
     let view = Access::load(&auth, &username, &name).await?;
     let branches = branch_names(&view).await?;
 
@@ -251,12 +235,7 @@ pub async fn store(
     })
     .await?;
 
-    Ok(redirect!(
-        show,
-        &view.owner.username,
-        &repository.name,
-        pull.number
-    ))
+    Ok(redirect!(show, &view.owner.username, &repository.name, pull.number))
 }
 
 pub async fn show(
@@ -283,10 +262,7 @@ pub async fn show(
         .await?
         .iter()
         .map(|comment| {
-            let author = comment
-                .user
-                .try_loaded()
-                .expect("comments load their user");
+            let author = comment.user.try_loaded().expect("comments load their user");
             let can_delete = view
                 .user
                 .as_ref()
@@ -439,11 +415,7 @@ pub async fn destroy(
     let pull = find_pull_request(&view.repository, number).await?;
     pull.delete().await?;
 
-    Ok(redirect!(
-        index,
-        &view.owner.username,
-        &view.repository.name
-    ))
+    Ok(redirect!(index, &view.owner.username, &view.repository.name))
 }
 
 pub async fn merge(
@@ -471,8 +443,7 @@ pub async fn merge(
     let target = pull.target_branch.clone();
     let result = blocking(move || {
         let root = storage::root();
-        let _lock =
-            storage::RepositoryLock::acquire(&root, owner_id, repository_id, Duration::from_secs(10))?;
+        let _lock = storage::RepositoryLock::acquire(&root, owner_id, repository_id, Duration::from_secs(10))?;
         let repo = engine::open(&root, owner_id, repository_id)?;
 
         merge::merge(&repo, &source, &target, strategy, &actor, &message)
@@ -496,22 +467,18 @@ pub async fn merge(
     })
     .await?;
 
-    Ok(redirect!(
-        show,
-        &view.owner.username,
-        &view.repository.name,
-        pull.number
+    Ok(
+        redirect!(show, &view.owner.username, &view.repository.name, pull.number).with(
+            "status",
+            if outcome.fast_forward {
+                "Pull request merged (fast-forward)."
+            } else if strategy == MergeStrategy::Squash {
+                "Pull request squash-merged."
+            } else {
+                "Pull request merged."
+            },
+        ),
     )
-    .with(
-        "status",
-        if outcome.fast_forward {
-            "Pull request merged (fast-forward)."
-        } else if strategy == MergeStrategy::Squash {
-            "Pull request squash-merged."
-        } else {
-            "Pull request merged."
-        },
-    ))
 }
 
 /// Archived repositories are read-only.
@@ -532,10 +499,8 @@ fn ensure_can_edit(view: &Access, pull: &PullRequest) -> laravel::Result<()> {
 }
 
 async fn find_pull_request(repository: &Repository, number: i64) -> laravel::Result<PullRequest> {
-    let Some(pull) = PullRequest::first_where(
-        PullRequest::repository_id.eq(repository.id) & PullRequest::number.eq(number),
-    )
-    .await?
+    let Some(pull) =
+        PullRequest::first_where(PullRequest::repository_id.eq(repository.id) & PullRequest::number.eq(number)).await?
     else {
         laravel::abort!(404);
     };
@@ -588,12 +553,7 @@ async fn branch_names(view: &Access) -> laravel::Result<Vec<String>> {
         let repo = engine::open(&root, owner_id, repository_id)?;
         let names: Vec<String> = engine::branches(&repo)?
             .into_iter()
-            .filter_map(|reference| {
-                reference
-                    .name
-                    .strip_prefix("refs/heads/")
-                    .map(str::to_owned)
-            })
+            .filter_map(|reference| reference.name.strip_prefix("refs/heads/").map(str::to_owned))
             .collect();
 
         Ok(names)
@@ -625,7 +585,7 @@ async fn git_summary(view: &Access, source: &str, target: &str) -> laravel::Resu
 }
 
 fn summarise(
-    root: &PathBuf,
+    root: &Path,
     owner_id: u64,
     repository_id: u64,
     source: &str,

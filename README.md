@@ -39,8 +39,9 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   (merge-base..source) and a mergeability verdict (fast-forward, mergeable, conflicting with
   the conflicting paths, up to date, unrelated histories). Discussion comments, edit, close,
   reopen, admin delete. Merge runs under the repository lock: fast-forward, a two-parent merge
-  commit, or a squash commit; the target ref is updated with a compare-and-swap so a concurrent
-  push fails the merge.
+  commit, a squash commit, or a rebase merge (each source commit replayed on the target keeping
+  its author and message, one parent each); the target ref is updated with a compare-and-swap so
+  a concurrent push fails the merge.
 - **Pull request reviews**: anyone signed in except the author can approve or request changes
   (one verdict per reviewer; submitting again replaces it). A standing "changes requested"
   review blocks merging until it is dismissed by someone with write access or the reviewer

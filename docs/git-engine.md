@@ -134,10 +134,18 @@ looks the repository up by `owner` username and repository name.
   commit, one for a squash — then moves the target ref with a `MustExistAndMatch` check so a
   concurrent push makes the merge fail instead of overwriting it. Conflicts are returned as
   `GitError::Conflict(paths)` (HTTP 409 / a validation error in the UI).
-- The commit is authored and committed as the user performing the merge.
+- **Rebase merge** replays the source-only commits (oldest first) with `merge_trees` against
+  each commit's original parent, so every replayed commit keeps its original author and message,
+  gets the merging user as committer, and has one parent. The target moves once to the last
+  replayed commit; a conflict in any commit fails the whole rebase with `GitError::Conflict`
+  before the target ref changes. When the target is an ancestor of the source and the strategy
+  isn't squash, the target just fast-forwards (merge and rebase alike).
+- The commit is authored and committed as the user performing the merge (replayed commits keep
+  their original author).
 
-`tests/pull_requests.rs` covers fast-forward, merge-commit and squash results (parents, tree
-contents, PR state) plus conflict detection against real gix repositories; the squash and
+`tests/pull_requests.rs` covers fast-forward, merge-commit, squash and rebase results (parents,
+messages, authors, tree contents, PR state) plus conflict detection against real gix
+repositories; the squash and
 fast-forward paths were also run against a live server and checked with `git clone`/`git log`.
 
 ## Known protocol limits

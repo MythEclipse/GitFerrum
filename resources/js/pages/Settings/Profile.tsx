@@ -16,10 +16,19 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
     const profile = useForm({ name: user.name, bio: user.bio ?? '', avatar_url: user.avatar_url ?? '' });
     const password = useForm({ current_password: '', password: '', password_confirmation: '' });
     const verification = useForm({});
+    const deletion = useForm({ password: '', confirmation: '' });
 
     function sendVerification(event: FormEvent) {
         event.preventDefault();
         verification.post('/email/verification-notification', { preserveScroll: true });
+    }
+
+    function deleteAccount(event: FormEvent) {
+        event.preventDefault();
+        if (!window.confirm('Delete your account permanently? Issued tokens and SSH keys stop working immediately.')) {
+            return;
+        }
+        deletion.delete('/settings/account', { preserveScroll: true });
     }
 
     function saveProfile(event: FormEvent) {
@@ -143,6 +152,38 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                             </SecondaryButton>
                         </form>
                     )}
+                </section>
+                <section className="rounded-md border border-red-300 p-4 dark:border-red-900">
+                    <h2 className="mb-2 text-lg font-medium text-red-700 dark:text-red-300">Delete account</h2>
+                    <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        The account is anonymized and signed out immediately. Issues, pull requests and comments you
+                        wrote stay visible as &ldquo;Deleted user&rdquo;. Tokens, SSH keys, stars, watches, follows and
+                        memberships are removed. Transfer or delete your repositories and organizations first.
+                    </p>
+                    <form onSubmit={deleteAccount} className="max-w-xl space-y-4">
+                        <Field
+                            label="Password"
+                            error={deletion.errors.password}
+                            hint="Leave blank if you sign in with an OAuth provider and have no password."
+                        >
+                            <Input
+                                type="password"
+                                value={deletion.data.password}
+                                onChange={(event) => deletion.setData('password', event.target.value)}
+                                autoComplete="current-password"
+                            />
+                        </Field>
+                        <Field label="Type your username to confirm" error={deletion.errors.confirmation}>
+                            <Input
+                                value={deletion.data.confirmation}
+                                onChange={(event) => deletion.setData('confirmation', event.target.value)}
+                                placeholder={user.username}
+                            />
+                        </Field>
+                        <SecondaryButton type="submit" disabled={deletion.processing}>
+                            Delete account
+                        </SecondaryButton>
+                    </form>
                 </section>
             </div>
         </SettingsLayout>

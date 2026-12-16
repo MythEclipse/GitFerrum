@@ -13,3 +13,22 @@ pub use metrics::record_request_metrics;
 pub async fn example_middleware(request: Request, next: Next) -> Response {
     next.run(request).await
 }
+
+/// Signs out an account that was deleted while a session was still open and sends it to the
+/// login page; every other signed-in request passes unchanged.
+#[middleware]
+pub async fn reject_deleted_accounts(
+    auth: laravel::auth::Auth<crate::models::User>,
+    request: Request,
+    next: Next,
+) -> Response {
+    if let Some(user) = auth.user().await.unwrap_or(None)
+        && user.is_deleted()
+    {
+        let _ = auth.logout().await;
+
+        return Redirect::to("/login").into_response();
+    }
+
+    next.run(request).await
+}

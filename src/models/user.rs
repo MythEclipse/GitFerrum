@@ -25,6 +25,8 @@ pub struct User {
     pub suspended_at: Option<Timestamp>,
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
+    #[serde(skip)]
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -40,6 +42,12 @@ impl User {
 
         first.is_ascii_lowercase()
             && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+    }
+
+    /// Whether the account was deleted: its profile, credentials and memberships are gone and the
+    /// row survives only to keep old issues, pull requests and comments attributable.
+    pub fn is_deleted(&self) -> bool {
+        self.deleted_at.is_some()
     }
 
     pub fn is_suspended(&self) -> bool {
@@ -60,6 +68,7 @@ impl UserFactory {
             password: "password",
             provider: None,
             provider_id: None,
+            deleted_at: None,
             is_admin: false,
             bio: None,
             avatar_url: None,

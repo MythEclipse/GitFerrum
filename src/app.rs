@@ -1,7 +1,9 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware, maintenance_mode, record_request_metrics};
+use crate::http::middleware::{
+    HandleInertiaRequests, example_middleware, maintenance_mode, record_request_metrics, reject_deleted_accounts,
+};
 use crate::models::User;
 use crate::routes;
 
@@ -26,7 +28,8 @@ pub fn configure() -> ApplicationBuilder {
             middleware.append(record_request_metrics);
             middleware.append(maintenance_mode);
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
+                web.append(reject_deleted_accounts)
+                    .append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
         })

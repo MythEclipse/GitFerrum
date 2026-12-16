@@ -155,6 +155,10 @@ pub async fn challenge(
         session.forget("two_factor_user_id");
         return Ok(Redirect::to("/login"));
     };
+    if user.is_deleted() {
+        session.forget("two_factor_user_id");
+        return Ok(Redirect::to("/login"));
+    }
     let Some(secret) = user.two_factor_secret.clone() else {
         session.forget("two_factor_user_id");
         return Ok(Redirect::to("/login"));

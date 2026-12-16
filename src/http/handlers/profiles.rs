@@ -10,6 +10,9 @@ pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel
     let Some(user) = User::first_where(User::username.eq(&username)).await? else {
         laravel::abort!(404);
     };
+    if user.is_deleted() {
+        laravel::abort!(404);
+    }
 
     let repositories = Repository::query()
         .filter(

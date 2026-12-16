@@ -60,6 +60,9 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         invalid!(email => "These credentials do not match our records.");
     };
 
+    if user.is_deleted() {
+        invalid!(email => "These credentials do not match our records.");
+    }
     if user.is_suspended() {
         invalid!(email => "This account has been suspended.");
     }

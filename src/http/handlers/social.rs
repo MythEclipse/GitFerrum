@@ -135,6 +135,9 @@ pub async fn callback(
     let Some(user) = find_or_create(&profile).await? else {
         return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
     };
+    if user.is_deleted() {
+        return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
+    }
     if user.is_suspended() {
         return Ok(Redirect::to("/login").with("status", "This account has been suspended."));
     }

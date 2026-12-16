@@ -242,6 +242,9 @@ pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<Us
     let Some(user) = User::first_where(User::username.eq(username.trim())).await? else {
         return Ok(None);
     };
+    if user.is_deleted() {
+        return Ok(None);
+    }
     if user.is_suspended() {
         return Ok(None);
     }

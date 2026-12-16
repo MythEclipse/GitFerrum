@@ -88,7 +88,7 @@ pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<Us
     let Some(user) = User::first_where(User::id.eq(token.user_id)).await? else {
         return Ok(None);
     };
-    if user.is_suspended() {
+    if user.is_suspended() || user.is_deleted() {
         return Ok(None);
     }
     token.touch_last_used().await?;

@@ -45,6 +45,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/settings", settings::show);
         route.patch("/settings/profile", settings::update);
+        route.delete("/settings/account", settings::destroy_account);
         route
             .post("/email/verification-notification", email_verification::send)
             .middleware(Throttle::per_minute(5).bucket("email-verification"));

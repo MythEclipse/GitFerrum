@@ -3,11 +3,12 @@ use std::time::Duration;
 use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
-use crate::http::handlers::{git, lfs};
+use crate::http::handlers::{git, lfs, metrics};
 
 /// The Git Smart HTTP endpoints. They live outside the `web` group: no session, no CSRF token,
 /// no Inertia — a git client sends none of those. Authentication is HTTP Basic in the handler.
 pub fn routes(route: &mut Router) {
+    route.get("/metrics", metrics::show);
     route.get("/{owner}/{repository}/info/refs", git::info_refs);
     route
         .post("/{owner}/{repository}/git-upload-pack", git::upload_pack)

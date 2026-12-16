@@ -143,6 +143,7 @@ pub async fn upload(
         Err(GitError::Invalid(ref message)) => return Ok(error(StatusCode::UNPROCESSABLE_ENTITY, message)),
         Err(other) => return Err(other.into()),
     };
+    crate::metrics::get().add_lfs_upload(size as u64);
 
     let existing = LfsObject::first_where(LfsObject::repository_id.eq(row.id) & LfsObject::oid.eq(&oid)).await?;
     match existing {

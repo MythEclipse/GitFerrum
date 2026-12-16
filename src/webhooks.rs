@@ -90,6 +90,7 @@ async fn deliver(hook: &Webhook, delivery: &WebhookDelivery, body: &str) -> lara
     match request.body(body.to_owned(), "application/json").await {
         Ok(response) => {
             let status = i32::from(response.status().as_u16());
+            crate::metrics::get().record_webhook((200..300).contains(&status));
             let text = response.text();
             let excerpt = truncate(text.as_ref());
             update!(delivery {
@@ -100,6 +101,7 @@ async fn deliver(hook: &Webhook, delivery: &WebhookDelivery, body: &str) -> lara
             .await?;
         }
         Err(error) => {
+            crate::metrics::get().record_webhook(false);
             update!(delivery {
                 error: Some(error.to_string()),
                 delivered_at: Some(now),

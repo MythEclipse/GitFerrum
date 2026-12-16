@@ -87,6 +87,7 @@ pub async fn upload_pack(
     Params((owner, repository)): Params<(String, String)>,
     request: Request,
 ) -> laravel::Result<Response> {
+    crate::metrics::get().inc_upload_pack();
     let Some(name) = repository_name(&repository) else {
         return Ok(not_found());
     };
@@ -115,6 +116,7 @@ pub async fn receive_pack(
     Params((owner, repository)): Params<(String, String)>,
     request: Request,
 ) -> laravel::Result<Response> {
+    crate::metrics::get().inc_receive_pack();
     let Some(name) = repository_name(&repository) else {
         return Ok(not_found());
     };

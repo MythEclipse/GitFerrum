@@ -11,6 +11,7 @@ pub mod issue_comments;
 pub mod issues;
 pub mod labels;
 pub mod lfs;
+pub mod metrics;
 pub mod milestones;
 pub mod notifications;
 pub mod personal_access_tokens;

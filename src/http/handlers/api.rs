@@ -448,6 +448,36 @@ pub async fn openapi() -> Json<serde_json::Value> {
     });
     if let Some(paths) = document.get_mut("paths").and_then(|value| value.as_object_mut()) {
         paths.insert(
+            "/v2/".into(),
+            json!({ "get": { "summary": "Container registry API version check" } }),
+        );
+        paths.insert(
+            "/v2/{owner}/{repository}/blobs/{digest}".into(),
+            json!({ "get": { "summary": "Download a container blob by sha256 digest" } }),
+        );
+        paths.insert(
+            "/v2/{owner}/{repository}/blobs/uploads/".into(),
+            json!({ "post": { "summary": "Start a container blob upload (Basic token, write access)" } }),
+        );
+        paths.insert(
+            "/v2/{owner}/{repository}/blobs/uploads/{token}".into(),
+            json!({
+                "patch": { "summary": "Append bytes to a container blob upload" },
+                "put": { "summary": "Finish a blob upload with ?digest=sha256:..." }
+            }),
+        );
+        paths.insert(
+            "/v2/{owner}/{repository}/manifests/{reference}".into(),
+            json!({
+                "get": { "summary": "Get a container manifest by tag or digest" },
+                "put": { "summary": "Store a container manifest (Basic token, write access)" }
+            }),
+        );
+        paths.insert(
+            "/v2/{owner}/{repository}/tags/list".into(),
+            json!({ "get": { "summary": "List container tags" } }),
+        );
+        paths.insert(
             "/api/npm/{owner}/{repository}/{package}".into(),
             json!({
                 "get": { "summary": "npm packument (versions with tarball URL, shasum, integrity)" },

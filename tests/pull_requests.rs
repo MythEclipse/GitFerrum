@@ -130,7 +130,7 @@ async fn open_pull(app: &Application, user: &User, repository: &Repository) -> l
     let owner = User::first_where(User::id.eq(repository.owner_id))
         .await?
         .expect("the owner exists");
-    app.post(&format!("/{}/forge/pulls", owner.username))
+    app.post(format!("/{}/forge/pulls", owner.username))
         .acting_as(user)
         .form([
             ("title", "Add a feature"),
@@ -169,7 +169,7 @@ async fn opening_a_pull_request_shows_its_commits_and_diff(app: Application) -> 
     assert_eq!(pull.source_branch, "feature");
     assert_eq!(pull.target_branch, "main");
 
-    app.get(&format!("/{}/forge/pulls/1", owner.username))
+    app.get(format!("/{}/forge/pulls/1", owner.username))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -182,7 +182,7 @@ async fn opening_a_pull_request_shows_its_commits_and_diff(app: Application) -> 
         .has_count("changes", 1)
         .equals("changes.0.path", "README.md");
 
-    app.get(&format!("/{}/forge/pulls", owner.username))
+    app.get(format!("/{}/forge/pulls", owner.username))
         .acting_as(&contributor)
         .await
         .assert_inertia()
@@ -208,18 +208,18 @@ async fn guests_can_read_pull_requests_but_not_open_them(app: Application) -> la
     )?;
     open_pull(&app, &contributor, &repository).await?;
 
-    app.get(&format!("/{}/forge/pulls", owner.username)).await.assert_ok();
-    app.get(&format!("/{}/forge/pulls/1", owner.username)).await.assert_ok();
-    app.get(&format!("/{}/forge/pulls/1", owner.username))
+    app.get(format!("/{}/forge/pulls", owner.username)).await.assert_ok();
+    app.get(format!("/{}/forge/pulls/1", owner.username)).await.assert_ok();
+    app.get(format!("/{}/forge/pulls/1", owner.username))
         .await
         .assert_inertia()
         .equals("can_edit", false)
         .equals("can_merge", false);
 
-    app.get(&format!("/{}/forge/pulls/new", owner.username))
+    app.get(format!("/{}/forge/pulls/new", owner.username))
         .await
         .assert_redirect_contains("/login");
-    app.post(&format!("/{}/forge/pulls", owner.username))
+    app.post(format!("/{}/forge/pulls", owner.username))
         .form([
             ("title", "Guest pull"),
             ("source_branch", "feature"),
@@ -402,7 +402,7 @@ async fn squash_merge_produces_one_commit_on_the_target(app: Application) -> lar
     )?;
 
     let pull = open_pull(&app, &owner, &repository).await?;
-    app.post(&format!("/{}/forge/pulls/1/merge", owner.username))
+    app.post(format!("/{}/forge/pulls/1/merge", owner.username))
         .acting_as(&owner)
         .json(json!({ "strategy": "squash" }))
         .await
@@ -434,7 +434,7 @@ async fn a_fast_forward_merge_moves_the_target_to_the_source(app: Application) -
     )?;
 
     let pull = open_pull(&app, &owner, &repository).await?;
-    app.post(&format!("/{}/forge/pulls/1/merge", owner.username))
+    app.post(format!("/{}/forge/pulls/1/merge", owner.username))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
@@ -480,7 +480,7 @@ async fn conflicting_pull_requests_say_so_and_refuse_to_merge(app: Application) 
         .equals("mergeability.conflicts.0", "README.md")
         .equals("can_merge", false);
 
-    app.post(&format!("{show_url}/merge"))
+    app.post(format!("{show_url}/merge"))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
@@ -537,18 +537,18 @@ async fn only_an_author_or_writer_can_edit_or_close_a_pull_request(app: Applicat
         .expect("the pull request exists");
     assert_eq!(pull.title, "Better title");
 
-    app.get(&format!("{url}/edit"))
+    app.get(format!("{url}/edit"))
         .acting_as(&reader)
         .await
         .assert_forbidden();
-    app.get(&format!("{url}/edit")).acting_as(&writer).await.assert_ok();
+    app.get(format!("{url}/edit")).acting_as(&writer).await.assert_ok();
 
-    app.patch(&format!("{url}/state"))
+    app.patch(format!("{url}/state"))
         .acting_as(&reader)
         .json(json!({ "state": "closed" }))
         .await
         .assert_forbidden();
-    app.patch(&format!("{url}/state"))
+    app.patch(format!("{url}/state"))
         .acting_as(&writer)
         .json(json!({ "state": "closed" }))
         .await
@@ -559,24 +559,24 @@ async fn only_an_author_or_writer_can_edit_or_close_a_pull_request(app: Applicat
         .expect("the pull request exists");
     assert_eq!(pull.state, PullRequestState::Closed);
 
-    app.post(&format!("{url}/merge"))
+    app.post(format!("{url}/merge"))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
         .assert_status(422);
 
-    app.patch(&format!("{url}/state"))
+    app.patch(format!("{url}/state"))
         .acting_as(&writer)
         .json(json!({ "state": "open" }))
         .await
         .assert_redirect();
-    app.patch(&format!("{url}/state"))
+    app.patch(format!("{url}/state"))
         .acting_as(&writer)
         .json(json!({ "state": "merged" }))
         .await
         .assert_status(422);
 
-    app.get(&format!("/{}/forge/pulls?state=closed", owner.username))
+    app.get(format!("/{}/forge/pulls?state=closed", owner.username))
         .await
         .assert_inertia()
         .has_count("pulls", 0);
@@ -629,12 +629,12 @@ async fn pull_request_comments_can_be_added_and_deleted(app: Application) -> lar
         .equals("comments.0.author.username", reader.username.clone())
         .equals("comments.0.can_delete", true);
 
-    app.delete(&format!("{comments}/{}", comment.id))
+    app.delete(format!("{comments}/{}", comment.id))
         .acting_as(&author)
         .await
         .assert_forbidden();
 
-    app.delete(&format!("{comments}/{}", comment.id))
+    app.delete(format!("{comments}/{}", comment.id))
         .acting_as(&reader)
         .await
         .assert_redirect_to(&url);
@@ -661,7 +661,7 @@ async fn a_missing_branch_is_reported_instead_of_failing(app: Application) -> la
     open_pull(&app, &owner, &repository).await?;
     delete_branch(&repository, "feature")?;
 
-    app.get(&format!("/{}/forge/pulls/1", owner.username))
+    app.get(format!("/{}/forge/pulls/1", owner.username))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -669,7 +669,7 @@ async fn a_missing_branch_is_reported_instead_of_failing(app: Application) -> la
         .equals("can_merge", false)
         .has_count("changes", 0);
 
-    app.post(&format!("/{}/forge/pulls/1/merge", owner.username))
+    app.post(format!("/{}/forge/pulls/1/merge", owner.username))
         .acting_as(&owner)
         .json(json!({ "strategy": "merge" }))
         .await
@@ -713,11 +713,11 @@ async fn private_repository_pulls_are_hidden_from_others(app: Application) -> la
     let repository = bare_repository(&owner, "secret", Visibility::Private).await?;
     let _ = repository;
 
-    app.get(&format!("/{}/secret/pulls", owner.username))
+    app.get(format!("/{}/secret/pulls", owner.username))
         .acting_as(&other)
         .await
         .assert_not_found();
-    app.get(&format!("/{}/secret/pulls", owner.username))
+    app.get(format!("/{}/secret/pulls", owner.username))
         .acting_as(&owner)
         .await
         .assert_ok();

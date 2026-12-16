@@ -8,6 +8,7 @@ pub mod comments;
 pub mod crates;
 pub mod dashboard;
 pub mod discussions;
+pub mod email_verification;
 pub mod git;
 pub mod issue_comments;
 pub mod issues;

@@ -14,6 +14,7 @@ export interface User {
     email: string;
     bio: string | null;
     is_admin: boolean;
+    email_verified_at?: string | null;
     created_at: string;
     updated_at: string;
 }

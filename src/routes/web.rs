@@ -3,15 +3,16 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
-    notifications, organization_invitations, organizations, packages, password_reset, personal_access_tokens, profiles,
-    pull_request_comments, pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests,
-    reactions, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams,
-    webhooks, welcome, wiki, workflows,
+    admin, auth, branch_protections, browser, dashboard, discussions, email_verification, issue_comments, issues,
+    labels, milestones, notifications, organization_invitations, organizations, packages, password_reset,
+    personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments, pull_request_reviewers,
+    pull_request_reviews, pull_requests, reactions, releases, repositories, repository_collaborators, settings,
+    settings_password, social, ssh_keys, teams, webhooks, welcome, wiki, workflows,
 };
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
+    route.get("/email/verify/{token}", email_verification::verify);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/register", auth::show_register);
@@ -38,6 +39,9 @@ pub fn routes(route: &mut Router) {
 
         route.get("/settings", settings::show);
         route.patch("/settings/profile", settings::update);
+        route
+            .post("/email/verification-notification", email_verification::send)
+            .middleware(Throttle::per_minute(5).bucket("email-verification"));
         route.put("/settings/password", settings_password::update);
 
         route.get("/settings/tokens", personal_access_tokens::index);

@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import { SecondaryButton, Field, Input, SubmitButton, Textarea } from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, User, useShared } from '../../types';
 
@@ -13,6 +13,12 @@ export default function SettingsProfile({ user }: Props) {
     useShared<Props>();
     const profile = useForm({ name: user.name, bio: user.bio ?? '' });
     const password = useForm({ current_password: '', password: '', password_confirmation: '' });
+    const verification = useForm({});
+
+    function sendVerification(event: FormEvent) {
+        event.preventDefault();
+        verification.post('/email/verification-notification', { preserveScroll: true });
+    }
 
     function saveProfile(event: FormEvent) {
         event.preventDefault();
@@ -94,6 +100,25 @@ export default function SettingsProfile({ user }: Props) {
                             Update password
                         </SubmitButton>
                     </form>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-lg font-medium">Email</h2>
+                    <p className="mb-3 text-sm">
+                        {user.email}{' '}
+                        {user.email_verified_at ? (
+                            <span className="text-emerald-700 dark:text-emerald-400">verified</span>
+                        ) : (
+                            <span className="text-amber-700 dark:text-amber-400">not verified yet</span>
+                        )}
+                    </p>
+                    {!user.email_verified_at && (
+                        <form onSubmit={sendVerification}>
+                            <SecondaryButton type="submit" disabled={verification.processing}>
+                                Send verification email
+                            </SecondaryButton>
+                        </form>
+                    )}
                 </section>
             </div>
         </SettingsLayout>

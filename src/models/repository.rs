@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Issue, Label, Milestone, RepositoryCollaborator, User};
+use crate::models::{
+    Issue, Label, Milestone, Organization, OrganizationMember, OrganizationRole, Owner, RepositoryCollaborator, User,
+};
 
 /// Who may see a repository. `Internal` is reserved for organization membership, which arrives
 /// with organizations; registrations and settings only accept `public` and `private` today.
@@ -36,7 +38,11 @@ pub enum RepositoryRole {
 #[model]
 pub struct Repository {
     pub id: u64,
+    /// The user whose storage namespace holds the bare repository. For organization
+    /// repositories this is the member who created it; ownership comes from `organization_id`.
     pub owner_id: u64,
+    /// Set when an organization owns the repository instead of the `owner_id` user.
+    pub organization_id: Option<u64>,
     pub name: String,
     pub description: Option<String>,
     pub visibility: Visibility,
@@ -48,6 +54,8 @@ pub struct Repository {
 
     #[belongs_to]
     pub owner: BelongsTo<User>,
+    #[belongs_to]
+    pub organization: BelongsTo<Option<Organization>>,
     #[has_many]
     pub issues: HasMany<Issue>,
     #[has_many]
@@ -61,19 +69,31 @@ impl Repository {
         self.archived_at.is_some()
     }
 
-    /// Resolves `owner/repository` from the URL against trusted database rows. Returns the
+    /// Resolves `owner/repository` from the URL against trusted database rows. The owner segment
+    /// is a user account when one has that username, otherwise an organization slug. Returns the
     /// repository and its owner, or `None` when either doesn't exist.
-    pub async fn lookup(owner: &str, name: &str) -> laravel::Result<Option<(Repository, User)>> {
-        let Some(owner) = User::first_where(User::username.eq(owner)).await? else {
+    pub async fn lookup(owner: &str, name: &str) -> laravel::Result<Option<(Repository, Owner)>> {
+        if let Some(user) = User::first_where(User::username.eq(owner)).await? {
+            let repository = Repository::query()
+                .filter(
+                    Repository::owner_id.eq(user.id)
+                        & Repository::organization_id.is_null()
+                        & Repository::name.eq(name),
+                )
+                .first()
+                .await?;
+
+            return Ok(repository.map(|repository| (repository, Owner::User(user))));
+        }
+        let Some(organization) = Organization::first_where(Organization::slug.eq(owner)).await? else {
             return Ok(None);
         };
-
         let repository = Repository::query()
-            .filter(Repository::owner_id.eq(owner.id) & Repository::name.eq(name))
+            .filter(Repository::organization_id.eq(organization.id) & Repository::name.eq(name))
             .first()
             .await?;
 
-        Ok(repository.map(|repository| (repository, owner)))
+        Ok(repository.map(|repository| (repository, Owner::Organization(organization))))
     }
 
     /// The caller's role on this repository, including the implicit `Read` that a public
@@ -83,8 +103,19 @@ impl Repository {
             return Ok((self.visibility == Visibility::Public).then_some(RepositoryRole::Read));
         };
 
-        if user.id == self.owner_id {
+        if self.organization_id.is_none() && user.id == self.owner_id {
             return Ok(Some(RepositoryRole::Owner));
+        }
+        if let Some(organization_id) = self.organization_id {
+            let organization_role = OrganizationMember::query()
+                .filter(
+                    OrganizationMember::organization_id.eq(organization_id) & OrganizationMember::user_id.eq(user.id),
+                )
+                .value(OrganizationMember::role)
+                .await?;
+            if organization_role == Some(OrganizationRole::Owner) {
+                return Ok(Some(RepositoryRole::Admin));
+            }
         }
 
         let role = RepositoryCollaborator::query()
@@ -101,7 +132,7 @@ impl Repository {
 
     /// Resolves the route's owner/name pair and verifies the caller may see the repository.
     /// Private repositories answer `404` to users without access so their existence stays hidden.
-    pub async fn find_visible(owner: &str, name: &str, user: Option<&User>) -> laravel::Result<(Repository, User)> {
+    pub async fn find_visible(owner: &str, name: &str, user: Option<&User>) -> laravel::Result<(Repository, Owner)> {
         let Some((repository, owner)) = Self::lookup(owner, name).await? else {
             laravel::abort!(404);
         };
@@ -111,7 +142,7 @@ impl Repository {
     }
 
     /// Resolves the route's owner/name pair and verifies the caller may change its settings.
-    pub async fn find_administered(owner: &str, name: &str, user: &User) -> laravel::Result<(Repository, User)> {
+    pub async fn find_administered(owner: &str, name: &str, user: &User) -> laravel::Result<(Repository, Owner)> {
         let Some((repository, owner)) = Self::lookup(owner, name).await? else {
             laravel::abort!(404);
         };

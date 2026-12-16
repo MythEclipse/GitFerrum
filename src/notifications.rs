@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use laravel::model::create;
 
-use crate::models::{Notification, NotificationKind, Repository, RepositoryWatch, User};
+use crate::models::{
+    Notification, NotificationKind, OrganizationMember, OrganizationRole, Owner, Repository, RepositoryWatch, User,
+};
 
 /// Records one notification per distinct recipient other than the actor who caused the event.
 pub async fn send(
@@ -77,6 +79,28 @@ pub async fn send_mentions(
 }
 
 /// The page path for an issue or pull request inside a repository.
-pub fn path(owner: &User, repository: &Repository, section: &str, number: i64) -> String {
-    format!("/{}/{}/{section}/{number}", owner.username, repository.name)
+/// The users to notify as the repository's owners: the user owner, or every owner of the owning
+/// organization.
+pub async fn owners(owner: &Owner) -> laravel::Result<Vec<User>> {
+    match owner {
+        Owner::User(user) => Ok(vec![user.clone()]),
+        Owner::Organization(organization) => {
+            let rows = OrganizationMember::query()
+                .filter(
+                    OrganizationMember::organization_id.eq(organization.id)
+                        & OrganizationMember::role.eq(OrganizationRole::Owner),
+                )
+                .with(OrganizationMember::user)
+                .get()
+                .await?;
+            Ok(rows
+                .into_iter()
+                .filter_map(|member| member.user.try_loaded().cloned())
+                .collect())
+        }
+    }
+}
+
+pub fn path(owner: &Owner, repository: &Repository, section: &str, number: i64) -> String {
+    format!("/{}/{}/{section}/{number}", owner.username(), repository.name)
 }

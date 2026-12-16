@@ -147,7 +147,12 @@ pub async fn store(
         .await?;
     }
 
-    Ok(redirect!(show, &view.owner.username, &view.repository.name, release.id))
+    Ok(redirect!(
+        show,
+        view.owner.username(),
+        &view.repository.name,
+        release.id
+    ))
 }
 
 pub async fn show(
@@ -277,7 +282,7 @@ pub async fn update(
         .await?;
     }
 
-    Ok(redirect!(show, &view.owner.username, &view.repository.name, row.id))
+    Ok(redirect!(show, view.owner.username(), &view.repository.name, row.id))
 }
 
 pub async fn destroy(
@@ -291,7 +296,7 @@ pub async fn destroy(
     let release = find_release(&view.repository, release).await?;
     release.delete().await?;
 
-    Ok(redirect!(index, &view.owner.username, &view.repository.name))
+    Ok(redirect!(index, view.owner.username(), &view.repository.name))
 }
 
 fn ensure_can_write(view: &Access) -> laravel::Result<()> {

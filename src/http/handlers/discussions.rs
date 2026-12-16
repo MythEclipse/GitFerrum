@@ -206,7 +206,7 @@ pub async fn store(
     .await?;
 
     Ok(
-        redirect!(show, &view.owner.username, &view.repository.name, discussion.number)
+        redirect!(show, view.owner.username(), &view.repository.name, discussion.number)
             .with("status", "Discussion started."),
     )
 }
@@ -277,7 +277,7 @@ pub async fn update(
     .await?;
 
     Ok(
-        redirect!(show, &view.owner.username, &view.repository.name, discussion.number)
+        redirect!(show, view.owner.username(), &view.repository.name, discussion.number)
             .with("status", "Discussion updated."),
     )
 }
@@ -302,12 +302,13 @@ pub async fn destroy(
         "discussion.deleted",
         format!(
             "Deleted discussion #{number} \"{title}\" in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
 
-    Ok(redirect!(index, &view.owner.username, &view.repository.name).with("status", "Discussion deleted."))
+    Ok(redirect!(index, view.owner.username(), &view.repository.name).with("status", "Discussion deleted."))
 }
 
 /// `POST /{owner}/{repo}/discussions/{number}/replies`: answers a thread.
@@ -336,7 +337,10 @@ pub async fn store_reply(
     )
     .await?;
 
-    Ok(redirect!(show, &view.owner.username, &view.repository.name, discussion.number).with("status", "Reply posted."))
+    Ok(
+        redirect!(show, view.owner.username(), &view.repository.name, discussion.number)
+            .with("status", "Reply posted."),
+    )
 }
 
 /// `DELETE /{owner}/{repo}/discussions/{number}/replies/{reply}`
@@ -361,7 +365,7 @@ pub async fn destroy_reply(
     row.delete().await?;
 
     Ok(
-        redirect!(show, &view.owner.username, &view.repository.name, discussion.number)
+        redirect!(show, view.owner.username(), &view.repository.name, discussion.number)
             .with("status", "Reply deleted."),
     )
 }

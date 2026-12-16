@@ -172,7 +172,7 @@ pub async fn store(
     })
     .await?;
 
-    Ok(redirect!(show, &view.owner.username, &view.repository.name, &page.slug).with("status", "Wiki page created."))
+    Ok(redirect!(show, view.owner.username(), &view.repository.name, &page.slug).with("status", "Wiki page created."))
 }
 
 /// `PATCH /{owner}/{repo}/wiki/{slug}`: updates the title (and with it the slug) and the body.
@@ -201,7 +201,7 @@ pub async fn update(
     })
     .await?;
 
-    Ok(redirect!(show, &view.owner.username, &view.repository.name, &new_slug).with("status", "Wiki page updated."))
+    Ok(redirect!(show, view.owner.username(), &view.repository.name, &new_slug).with("status", "Wiki page updated."))
 }
 
 /// `DELETE /{owner}/{repo}/wiki/{slug}`: removes a page from the wiki.
@@ -219,12 +219,13 @@ pub async fn destroy(
         "wiki.page_deleted",
         format!(
             "Deleted wiki page \"{title}\" from {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
 
-    Ok(redirect!(index, &view.owner.username, &view.repository.name).with("status", "Wiki page deleted."))
+    Ok(redirect!(index, view.owner.username(), &view.repository.name).with("status", "Wiki page deleted."))
 }
 
 /// Turns a page title into a URL slug: lowercase letters, digits and single hyphens.

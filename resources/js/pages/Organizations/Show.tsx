@@ -3,18 +3,35 @@ import type { FormEvent } from 'react';
 
 import { Field, Input, SubmitButton } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
-import { OrganizationMemberRow, OrganizationRow, SharedProps } from '../../types';
+import { OrganizationMemberRow, OrganizationRepositoryRow, OrganizationRow, SharedProps } from '../../types';
 
 interface Props extends SharedProps {
     organization: OrganizationRow;
     members: OrganizationMemberRow[];
+    repositories: OrganizationRepositoryRow[];
     can_manage: boolean;
     viewer_role: 'owner' | 'member' | null;
     viewer_username: string | null;
 }
 
-export default function OrganizationShow({ organization, members, can_manage, viewer_role, viewer_username }: Props) {
+export default function OrganizationShow({
+    organization,
+    members,
+    repositories,
+    can_manage,
+    viewer_role,
+    viewer_username,
+}: Props) {
     const form = useForm({ username: '', role: 'member' });
+    const repositoryForm = useForm({ name: '', description: '', visibility: 'public' });
+
+    function createRepository(event: FormEvent) {
+        event.preventDefault();
+        repositoryForm.post(`/organizations/${organization.slug}/repositories`, {
+            preserveScroll: true,
+            onSuccess: () => repositoryForm.reset(),
+        });
+    }
 
     function addMember(event: FormEvent) {
         event.preventDefault();
@@ -74,6 +91,63 @@ export default function OrganizationShow({ organization, members, can_manage, vi
                     </div>
                 )}
             </div>
+
+            <h2 className="mt-8 mb-3 text-base font-medium">Repositories</h2>
+            {repositories.length === 0 ? (
+                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No repositories yet.</p>
+            ) : (
+                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                    {repositories.map((repository) => (
+                        <li key={repository.name} className="flex items-start gap-3 px-4 py-2">
+                            <div className="min-w-0 flex-1">
+                                <Link href={repository.url} className="font-medium hover:underline">
+                                    {repository.name}
+                                </Link>
+                                <span className="ml-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    {repository.visibility}
+                                </span>
+                                {repository.description && (
+                                    <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                        {repository.description}
+                                    </p>
+                                )}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {can_manage && (
+                <form onSubmit={createRepository} className="mt-4 flex max-w-2xl flex-wrap items-end gap-2">
+                    <div className="min-w-48 flex-1">
+                        <Field label="New repository" error={repositoryForm.errors.name}>
+                            <Input
+                                value={repositoryForm.data.name}
+                                onChange={(event) => repositoryForm.setData('name', event.target.value)}
+                                placeholder="repository-name"
+                            />
+                        </Field>
+                    </div>
+                    <div className="min-w-48 flex-1">
+                        <Field label="Description" error={repositoryForm.errors.description}>
+                            <Input
+                                value={repositoryForm.data.description}
+                                onChange={(event) => repositoryForm.setData('description', event.target.value)}
+                            />
+                        </Field>
+                    </div>
+                    <select
+                        value={repositoryForm.data.visibility}
+                        aria-label="Repository visibility"
+                        onChange={(event) => repositoryForm.setData('visibility', event.target.value)}
+                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                    >
+                        <option value="public">Public</option>
+                        <option value="private">Private</option>
+                    </select>
+                    <SubmitButton disabled={repositoryForm.processing}>Create</SubmitButton>
+                </form>
+            )}
 
             <h2 className="mt-8 mb-3 text-base font-medium">Members</h2>
             <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">

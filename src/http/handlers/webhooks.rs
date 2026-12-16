@@ -121,7 +121,8 @@ pub async fn store(
         "webhook.created",
         format!(
             "Added webhook to {url} in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
@@ -154,7 +155,9 @@ pub async fn update(
         "webhook.updated",
         format!(
             "Updated webhook #{} in {}/{}",
-            row.id, view.owner.username, view.repository.name
+            row.id,
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
@@ -176,7 +179,8 @@ pub async fn destroy(
         "webhook.deleted",
         format!(
             "Removed webhook to {url} in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;

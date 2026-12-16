@@ -49,6 +49,7 @@ pub fn routes(route: &mut Router) {
         route.get("/organizations/{slug}/edit", organizations::edit);
         route.put("/organizations/{slug}", organizations::update);
         route.delete("/organizations/{slug}", organizations::destroy);
+        route.post("/organizations/{slug}/repositories", organizations::create_repository);
         route.post("/organizations/{slug}/members", organizations::add_member);
         route.put(
             "/organizations/{slug}/members/{username}",

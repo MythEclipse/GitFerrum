@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::activity;
-use crate::models::{Follow, Repository, User, Visibility};
+use crate::models::{Follow, Owner, Repository, User, Visibility};
 
 pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel::Result<Page> {
     let viewer = auth.user().await?;
@@ -12,7 +12,11 @@ pub async fn show(auth: Auth<User>, Params(username): Params<String>) -> laravel
     };
 
     let repositories = Repository::query()
-        .filter(Repository::owner_id.eq(user.id) & Repository::visibility.eq(Visibility::Public))
+        .filter(
+            Repository::owner_id.eq(user.id)
+                & Repository::organization_id.is_null()
+                & Repository::visibility.eq(Visibility::Public),
+        )
         .order_by(Repository::updated_at.desc())
         .order_by(Repository::id.desc())
         .get()
@@ -55,6 +59,20 @@ pub struct Profile {
     pub name: String,
     pub bio: Option<String>,
     pub created_at: laravel::time::Timestamp,
+}
+
+impl From<&Owner> for Profile {
+    fn from(owner: &Owner) -> Self {
+        match owner {
+            Owner::User(user) => Self::from(user),
+            Owner::Organization(organization) => Self {
+                username: organization.slug.clone(),
+                name: organization.name.clone(),
+                bio: organization.description.clone(),
+                created_at: organization.created_at,
+            },
+        }
+    }
 }
 
 impl From<&User> for Profile {

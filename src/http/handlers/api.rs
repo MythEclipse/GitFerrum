@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::git::browse;
 use crate::git::{self, engine, storage};
-use crate::models::{PersonalAccessToken, Repository, User, Visibility};
+use crate::models::{Owner, PersonalAccessToken, Repository, User, Visibility};
 
 const PER_PAGE: usize = 25;
 
@@ -55,10 +55,10 @@ pub struct RepositoryPayload {
     pub web_url: String,
 }
 
-fn repository_payload(repository: &Repository, owner: &User) -> RepositoryPayload {
+fn repository_payload(repository: &Repository, owner: &Owner) -> RepositoryPayload {
     RepositoryPayload {
         id: repository.id,
-        owner: owner.username.clone(),
+        owner: owner.username().to_owned(),
         name: repository.name.clone(),
         description: repository.description.clone(),
         visibility: repository.visibility,
@@ -67,8 +67,8 @@ fn repository_payload(repository: &Repository, owner: &User) -> RepositoryPayloa
         pushed_at: repository.pushed_at,
         created_at: repository.created_at,
         updated_at: repository.updated_at,
-        clone_url: format!("/{}/{}.git", owner.username, repository.name),
-        web_url: format!("/{}/{}", owner.username, repository.name),
+        clone_url: format!("/{}/{}.git", owner.username(), repository.name),
+        web_url: format!("/{}/{}", owner.username(), repository.name),
     }
 }
 
@@ -128,11 +128,16 @@ pub async fn user_repositories(Params(username): Params<String>) -> laravel::Res
         return Ok(not_found());
     };
     let repositories = Repository::query()
-        .filter(Repository::owner_id.eq(owner.id) & Repository::visibility.eq(Visibility::Public))
+        .filter(
+            Repository::owner_id.eq(owner.id)
+                & Repository::organization_id.is_null()
+                & Repository::visibility.eq(Visibility::Public),
+        )
         .order_by(Repository::updated_at.desc())
         .order_by(Repository::id.desc())
         .get()
         .await?;
+    let owner = Owner::User(owner);
     let payload: Vec<RepositoryPayload> = repositories
         .iter()
         .map(|repository| repository_payload(repository, &owner))
@@ -141,7 +146,11 @@ pub async fn user_repositories(Params(username): Params<String>) -> laravel::Res
     Ok(Json(payload).into_response())
 }
 
-async fn visible_repository(request: &Request, owner: &str, name: &str) -> laravel::Result<Option<(Repository, User)>> {
+async fn visible_repository(
+    request: &Request,
+    owner: &str,
+    name: &str,
+) -> laravel::Result<Option<(Repository, Owner)>> {
     let Some((repository, owner)) = Repository::lookup(owner, name).await? else {
         return Ok(None);
     };

@@ -1,12 +1,12 @@
 use laravel::auth::Auth;
 
-use crate::models::{Repository, RepositoryCollaborator, RepositoryRole, User};
+use crate::models::{Owner, Repository, RepositoryCollaborator, RepositoryRole, User};
 
 /// The caller's relationship to a repository named in the URL: the repository, its owner, the
 /// signed-in user (if any), and their role. Users who can't see the repository get a `404`.
 pub struct Access {
     pub repository: Repository,
-    pub owner: User,
+    pub owner: Owner,
     pub user: Option<User>,
     pub role: Option<RepositoryRole>,
 }
@@ -43,7 +43,7 @@ impl Access {
 
     /// Users who can be assigned to issues or mention: the owner and the collaborators.
     pub async fn assignable_users(&self) -> laravel::Result<Vec<User>> {
-        let mut users = vec![self.owner.clone()];
+        let mut users: Vec<User> = self.owner.user().cloned().into_iter().collect();
         let collaborators = RepositoryCollaborator::query()
             .filter(RepositoryCollaborator::repository_id.eq(self.repository.id))
             .with(RepositoryCollaborator::user)

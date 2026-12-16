@@ -209,6 +209,13 @@ export interface OrganizationRow {
     avatar_url: string | null;
 }
 
+export interface OrganizationRepositoryRow {
+    name: string;
+    description: string | null;
+    visibility: 'public' | 'private';
+    url: string;
+}
+
 export interface OrganizationMemberRow {
     id: number;
     username: string;

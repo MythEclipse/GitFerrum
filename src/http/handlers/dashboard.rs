@@ -7,7 +7,7 @@ use crate::models::{Repository, User};
 #[laravel::auth::page(home)]
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let repositories = Repository::query()
-        .filter(Repository::owner_id.eq(user.id))
+        .filter(Repository::owner_id.eq(user.id) & Repository::organization_id.is_null())
         .order_by(Repository::updated_at.desc())
         .order_by(Repository::id.desc())
         .get()

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::models::{Issue, PullRequest, Repository, User};
+use crate::models::{Issue, Owner, PullRequest, Repository, User};
 use crate::support::markdown;
 use crate::support::mentions;
 
@@ -13,7 +13,7 @@ pub struct References {
 }
 
 impl References {
-    pub async fn build(owner: &User, repository: &Repository, sources: &[&str]) -> laravel::Result<Self> {
+    pub async fn build(owner: &Owner, repository: &Repository, sources: &[&str]) -> laravel::Result<Self> {
         let mut mention_hrefs = HashMap::new();
         for source in sources {
             for name in mentions::usernames(source) {
@@ -50,7 +50,7 @@ impl References {
                 };
                 reference_hrefs.insert(
                     number,
-                    format!("/{}/{}/{section}/{number}", owner.username, repository.name),
+                    format!("/{}/{}/{section}/{number}", owner.username(), repository.name),
                 );
             }
         }

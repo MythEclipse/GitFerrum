@@ -98,7 +98,7 @@ pub async fn store(
 
     Ok(redirect!(
         super::pull_requests::show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         pull.number
     )

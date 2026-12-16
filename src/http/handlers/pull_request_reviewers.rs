@@ -61,14 +61,17 @@ pub async fn store(
         "pull_request.reviewer_requested",
         format!(
             "Asked {} to review #{} in {}/{}",
-            target.username, pull.number, view.owner.username, view.repository.name
+            target.username,
+            pull.number,
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
 
     Ok(redirect!(
         super::pull_requests::show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         pull.number
     )
@@ -97,7 +100,7 @@ pub async fn destroy(
 
     Ok(redirect!(
         super::pull_requests::show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         pull.number
     )

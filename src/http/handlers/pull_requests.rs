@@ -277,7 +277,7 @@ pub async fn store(
     notifications::send(
         repository,
         view.signed_in(),
-        [view.owner.clone()],
+        notifications::owners(&view.owner).await?,
         NotificationKind::PullRequestOpened,
         &pull.title,
         &notifications::path(&view.owner, repository, "pulls", pull.number),
@@ -307,7 +307,7 @@ pub async fn store(
     )
     .await?;
 
-    Ok(redirect!(show, &view.owner.username, &repository.name, pull.number))
+    Ok(redirect!(show, view.owner.username(), &repository.name, pull.number))
 }
 
 pub async fn show(
@@ -641,7 +641,7 @@ pub async fn update(
 
     Ok(redirect!(
         show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         pull.number
     ))
@@ -664,7 +664,7 @@ pub async fn update_state(
 
     update!(pull { state: form.state }).await?;
     if form.state == PullRequestState::Closed {
-        let mut recipients = vec![view.owner.clone()];
+        let mut recipients = notifications::owners(&view.owner).await?;
         if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
             recipients.push(author);
         }
@@ -712,7 +712,7 @@ pub async fn destroy(
     let pull = find_pull_request(&view.repository, number).await?;
     pull.delete().await?;
 
-    Ok(redirect!(index, &view.owner.username, &view.repository.name))
+    Ok(redirect!(index, view.owner.username(), &view.repository.name))
 }
 
 pub async fn merge(
@@ -797,7 +797,7 @@ pub async fn merge(
         merge_commit: Some(outcome.commit.to_string()),
     })
     .await?;
-    let mut recipients = vec![view.owner.clone()];
+    let mut recipients = notifications::owners(&view.owner).await?;
     if let Some(author) = User::first_where(User::id.eq(pull.author_id)).await? {
         recipients.push(author);
     }
@@ -826,7 +826,7 @@ pub async fn merge(
     .await?;
 
     Ok(
-        redirect!(show, &view.owner.username, &view.repository.name, pull.number).with(
+        redirect!(show, view.owner.username(), &view.repository.name, pull.number).with(
             "status",
             if outcome.fast_forward {
                 "Pull request merged (fast-forward)."

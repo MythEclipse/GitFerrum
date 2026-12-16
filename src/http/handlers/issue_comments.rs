@@ -30,7 +30,7 @@ pub async fn store(
     })
     .await?;
 
-    let mut recipients = vec![view.owner.clone()];
+    let mut recipients = notifications::owners(&view.owner).await?;
     if let Some(author) = User::first_where(User::id.eq(issue.author_id)).await? {
         recipients.push(author);
     }
@@ -77,7 +77,7 @@ pub async fn store(
 
     Ok(redirect!(
         super::issues::show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         issue.number
     ))
@@ -101,7 +101,7 @@ pub async fn destroy(
 
     Ok(redirect!(
         super::issues::show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         issue.number
     ))

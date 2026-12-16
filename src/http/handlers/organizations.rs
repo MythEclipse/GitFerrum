@@ -6,7 +6,8 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::audit;
-use crate::models::{Organization, OrganizationMember, OrganizationRole, User, slugify};
+use crate::git::{blocking, engine, storage};
+use crate::models::{Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility, slugify};
 
 #[derive(Serialize)]
 pub struct OrganizationRow {
@@ -44,6 +45,14 @@ pub struct SaveOrganization {
     pub description: Option<String>,
     #[validate(max_length(255))]
     pub avatar_url: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct OrganizationRepositoryRow {
+    pub name: String,
+    pub description: Option<String>,
+    pub visibility: Visibility,
+    pub url: String,
 }
 
 #[laravel::input]
@@ -139,6 +148,22 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
         None => None,
     };
     let can_manage = viewer_role == Some(OrganizationRole::Owner);
+    let mut repositories: Vec<OrganizationRepositoryRow> = Vec::new();
+    for repository in Repository::query()
+        .filter(Repository::organization_id.eq(organization.id))
+        .order_by(Repository::name)
+        .get()
+        .await?
+    {
+        if repository.can_read(viewer.as_ref()).await? {
+            repositories.push(OrganizationRepositoryRow {
+                url: format!("/{}/{}", organization.slug, repository.name),
+                name: repository.name.clone(),
+                description: repository.description.clone(),
+                visibility: repository.visibility,
+            });
+        }
+    }
     let viewer_username = viewer.map(|user| user.username.clone());
 
     Ok(inertia::render(
@@ -146,11 +171,61 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
         props! {
             organization => OrganizationRow::from(&organization),
             members,
+            repositories,
             can_manage,
             viewer_role,
             viewer_username,
         },
     ))
+}
+
+/// `POST /organizations/{slug}/repositories`: owners create a repository owned by the
+/// organization. The creator's storage namespace holds the bare repository; the organization
+/// owns it through `organization_id`.
+pub async fn create_repository(
+    Authenticated(user): Authenticated<User>,
+    Params(slug): Params<String>,
+    Valid(form): Valid<super::repositories::NewRepository>,
+) -> laravel::Result<Redirect> {
+    let organization = find(&slug).await?;
+    manage(&organization, &user).await?;
+    if form.name.ends_with(".git") {
+        invalid!(name => "Repository names can't end with `.git`.");
+    }
+    if Repository::query()
+        .filter(Repository::organization_id.eq(organization.id) & Repository::name.eq(&form.name))
+        .exists()
+        .await?
+    {
+        invalid!(name => "The organization already has a repository with that name.");
+    }
+    let repository = create!(Repository {
+        owner: &user,
+        organization: &organization,
+        name: form.name.as_str(),
+        description: form.description.as_deref(),
+        visibility: form.visibility,
+        default_branch: "main",
+        archived_at: None,
+        pushed_at: None,
+    })
+    .await?;
+    let root = storage::root();
+    let owner_id = user.id;
+    let repository_id = repository.id;
+    if let Err(error) = blocking(move || engine::init_bare(&root, owner_id, repository_id)).await {
+        let _ = repository.delete().await;
+
+        return Err(error.into());
+    }
+    audit::record(
+        &user,
+        "repository.created",
+        format!("Created {}/{}", organization.slug, repository.name),
+    )
+    .await?;
+
+    Ok(Redirect::to(format!("/{}/{}", organization.slug, repository.name)).with("status", "Repository created."))
 }
 
 /// `GET /organizations/{slug}/edit`
@@ -198,6 +273,13 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     let organization = find(&slug).await?;
     manage(&organization, &user).await?;
+    if Repository::query()
+        .filter(Repository::organization_id.eq(organization.id))
+        .exists()
+        .await?
+    {
+        invalid!(name => "Delete the organization's repositories first.");
+    }
     let summary = format!("Organization {} ({})", organization.name, organization.slug);
     organization.delete().await?;
     audit::record(&user, "organization.deleted", summary).await?;

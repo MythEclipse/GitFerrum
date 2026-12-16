@@ -3,7 +3,10 @@ use std::collections::{HashMap, HashSet};
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{Discussion, Issue, PullRequest, Release, Repository, RepositoryCollaborator, User, Visibility};
+use crate::models::{
+    Discussion, Issue, OrganizationMember, OrganizationRole, PullRequest, Release, Repository, RepositoryCollaborator,
+    User, Visibility,
+};
 
 /// One entry of an activity feed, newest first.
 #[derive(Clone, Serialize)]
@@ -29,11 +32,27 @@ pub async fn visible_repository_ids(user: Option<&User>) -> laravel::Result<Hash
         .collect();
     if let Some(user) = user {
         for repository in Repository::query()
-            .filter(Repository::owner_id.eq(user.id))
+            .filter(Repository::owner_id.eq(user.id) & Repository::organization_id.is_null())
             .get()
             .await?
         {
             ids.insert(repository.id);
+        }
+        let owned_organizations: Vec<u64> = OrganizationMember::query()
+            .filter(OrganizationMember::user_id.eq(user.id) & OrganizationMember::role.eq(OrganizationRole::Owner))
+            .get()
+            .await?
+            .into_iter()
+            .map(|member| member.organization_id)
+            .collect();
+        if !owned_organizations.is_empty() {
+            for repository in Repository::query()
+                .filter(Repository::organization_id.is_in(&owned_organizations))
+                .get()
+                .await?
+            {
+                ids.insert(repository.id);
+            }
         }
         for collaborator in RepositoryCollaborator::query()
             .filter(RepositoryCollaborator::user_id.eq(user.id))

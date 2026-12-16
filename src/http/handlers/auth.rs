@@ -92,6 +92,13 @@ pub async fn register(auth: Auth<User>, Valid(form): Valid<Register>) -> laravel
     if RESERVED_USERNAMES.contains(&form.username.as_str()) {
         invalid!(username => "That username is reserved.");
     }
+    if crate::models::Organization::query()
+        .filter(crate::models::Organization::slug.eq(&form.username))
+        .exists()
+        .await?
+    {
+        invalid!(username => "That username belongs to an organization.");
+    }
 
     let user = create!(User {
         name: &form.name,

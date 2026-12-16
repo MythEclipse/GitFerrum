@@ -273,7 +273,7 @@ pub async fn store(
     notifications::send(
         repository,
         view.signed_in(),
-        [view.owner.clone()],
+        notifications::owners(&view.owner).await?,
         NotificationKind::IssueOpened,
         &issue.title,
         &notifications::path(&view.owner, repository, "issues", issue.number),
@@ -301,7 +301,7 @@ pub async fn store(
     )
     .await?;
 
-    Ok(redirect!(show, &view.owner.username, &repository.name, issue.number))
+    Ok(redirect!(show, view.owner.username(), &repository.name, issue.number))
 }
 
 pub async fn show(
@@ -491,7 +491,7 @@ pub async fn update(
 
     Ok(redirect!(
         show,
-        &view.owner.username,
+        view.owner.username(),
         &view.repository.name,
         issue.number
     ))
@@ -517,7 +517,7 @@ pub async fn update_state(
     })
     .await?;
     if form.state == IssueState::Closed {
-        let mut recipients = vec![view.owner.clone()];
+        let mut recipients = notifications::owners(&view.owner).await?;
         if let Some(author) = User::first_where(User::id.eq(issue.author_id)).await? {
             recipients.push(author);
         }
@@ -565,7 +565,7 @@ pub async fn destroy(
     let issue = find_issue(&view.repository, number).await?;
     issue.delete().await?;
 
-    Ok(redirect!(index, &view.owner.username, &view.repository.name))
+    Ok(redirect!(index, view.owner.username(), &view.repository.name))
 }
 
 /// Archived repositories are read-only.

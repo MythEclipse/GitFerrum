@@ -12,8 +12,8 @@ use crate::git::storage::RepositoryLock;
 use crate::git::{self, engine};
 use crate::http::handlers::profiles::Profile;
 use crate::models::{
-    LfsQuota, Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic, RepositoryWatch, User,
-    Visibility,
+    LfsQuota, Organization, Owner, Repository, RepositoryFork, RepositoryRole, RepositoryStar, RepositoryTopic,
+    RepositoryWatch, User, Visibility,
 };
 
 #[laravel::input(fills = Repository)]
@@ -40,7 +40,9 @@ pub async fn store(
     }
 
     if Repository::query()
-        .filter(Repository::owner_id.eq(user.id) & Repository::name.eq(&form.name))
+        .filter(
+            Repository::owner_id.eq(user.id) & Repository::organization_id.is_null() & Repository::name.eq(&form.name),
+        )
         .exists()
         .await?
     {
@@ -78,7 +80,7 @@ pub async fn show(auth: Auth<User>, Params((username, name)): Params<(String, St
     let can_write = role.is_some_and(|role| role >= RepositoryRole::Write);
 
     let snapshot = load_snapshot(&repository).await?;
-    let clone_path = format!("/{}/{}.git", owner.username, repository.name);
+    let clone_path = format!("/{}/{}.git", owner.username(), repository.name);
     let stars = RepositoryStar::query()
         .filter(RepositoryStar::repository_id.eq(repository.id))
         .count()
@@ -304,7 +306,11 @@ pub async fn update_lfs_quota(
             audit::record(
                 &user,
                 "repository.lfs_quota_updated",
-                format!("Set the LFS quota of {}/{} to {mb} MB", owner.username, repository.name),
+                format!(
+                    "Set the LFS quota of {}/{} to {mb} MB",
+                    owner.username(),
+                    repository.name
+                ),
             )
             .await?;
         }
@@ -314,7 +320,7 @@ pub async fn update_lfs_quota(
                 audit::record(
                     &user,
                     "repository.lfs_quota_updated",
-                    format!("Removed the LFS quota of {}/{}", owner.username, repository.name),
+                    format!("Removed the LFS quota of {}/{}", owner.username(), repository.name),
                 )
                 .await?;
             }
@@ -344,13 +350,27 @@ pub async fn rename(
         invalid!(name => "Repository names can't end with `.git`.");
     }
     if form.name == repository.name {
-        return Ok(redirect!(show, &owner.username, &repository.name));
+        return Ok(redirect!(show, &owner.username(), &repository.name));
     }
-    if Repository::query()
-        .filter(Repository::owner_id.eq(repository.owner_id) & Repository::name.eq(&form.name))
-        .exists()
-        .await?
-    {
+    let duplicate = match repository.organization_id {
+        Some(organization_id) => {
+            Repository::query()
+                .filter(Repository::organization_id.eq(organization_id) & Repository::name.eq(&form.name))
+                .exists()
+                .await?
+        }
+        None => {
+            Repository::query()
+                .filter(
+                    Repository::owner_id.eq(repository.owner_id)
+                        & Repository::organization_id.is_null()
+                        & Repository::name.eq(&form.name),
+                )
+                .exists()
+                .await?
+        }
+    };
+    if duplicate {
         invalid!(name => "You already have a repository with that name.");
     }
 
@@ -362,11 +382,11 @@ pub async fn rename(
     audit::record(
         &user,
         "repository.renamed",
-        format!("Renamed {}/{} to {}", owner.username, previous, repository.name),
+        format!("Renamed {}/{} to {}", owner.username(), previous, repository.name),
     )
     .await?;
 
-    Ok(redirect!(show, &owner.username, &repository.name))
+    Ok(redirect!(show, &owner.username(), &repository.name))
 }
 
 /// `POST /{owner}/{repo}/fork`: copy the repository into the signed-in user's account.
@@ -376,7 +396,11 @@ pub async fn fork(
 ) -> laravel::Result<Redirect> {
     let (source, _owner) = Repository::find_visible(&username, &name, Some(&user)).await?;
     if Repository::query()
-        .filter(Repository::owner_id.eq(user.id) & Repository::name.eq(&source.name))
+        .filter(
+            Repository::owner_id.eq(user.id)
+                & Repository::organization_id.is_null()
+                & Repository::name.eq(&source.name),
+        )
         .exists()
         .await?
     {
@@ -449,7 +473,11 @@ pub async fn transfer(
         invalid!(username => "That account is suspended.");
     }
     if Repository::query()
-        .filter(Repository::owner_id.eq(target.id) & Repository::name.eq(&repository.name))
+        .filter(
+            Repository::owner_id.eq(target.id)
+                & Repository::organization_id.is_null()
+                & Repository::name.eq(&repository.name),
+        )
         .exists()
         .await?
     {
@@ -485,7 +513,7 @@ pub async fn destroy(
     let owner_id = repository.owner_id;
     let repository_id = repository.id;
 
-    let summary = format!("Deleted {}/{}", owner.username, repository.name);
+    let summary = format!("Deleted {}/{}", owner.username(), repository.name);
     repository.delete().await?;
     git::blocking(move || {
         engine::remove(&root, owner_id, repository_id)?;
@@ -516,12 +544,23 @@ async fn fork_source(repository: &Repository) -> laravel::Result<Option<ForkSour
     else {
         return Ok(None);
     };
-    let Some(owner) = User::first_where(User::id.eq(source.owner_id)).await? else {
-        return Ok(None);
+    let owner = match source.organization_id {
+        Some(organization_id) => {
+            let Some(organization) = Organization::first_where(Organization::id.eq(organization_id)).await? else {
+                return Ok(None);
+            };
+            Owner::Organization(organization)
+        }
+        None => {
+            let Some(user) = User::first_where(User::id.eq(source.owner_id)).await? else {
+                return Ok(None);
+            };
+            Owner::User(user)
+        }
     };
 
     Ok(Some(ForkSource {
-        url: format!("/{}/{}", owner.username, source.name),
+        url: format!("/{}/{}", owner.username(), source.name),
         owner: Profile::from(&owner),
         name: source.name.clone(),
     }))

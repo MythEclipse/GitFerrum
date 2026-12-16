@@ -63,7 +63,8 @@ pub async fn store(
         "branch_protection.created",
         format!(
             "Protected `{pattern}` in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
@@ -95,7 +96,8 @@ pub async fn update(
         "branch_protection.updated",
         format!(
             "Updated `{pattern}` in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;
@@ -117,7 +119,8 @@ pub async fn destroy(
         "branch_protection.deleted",
         format!(
             "Removed protection for `{pattern}` in {}/{}",
-            view.owner.username, view.repository.name
+            view.owner.username(),
+            view.repository.name
         ),
     )
     .await?;

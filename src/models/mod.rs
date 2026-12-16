@@ -18,6 +18,7 @@ mod organization;
 mod organization_invitation;
 mod owner;
 mod package;
+mod password_reset_token;
 mod personal_access_token;
 mod pull_request;
 mod pull_request_comment;
@@ -61,6 +62,7 @@ pub use organization::{Organization, OrganizationMember, OrganizationRole, slugi
 pub use organization_invitation::OrganizationInvitation;
 pub use owner::Owner;
 pub use package::{Package, PackageVersion};
+pub use password_reset_token::PasswordResetToken;
 pub use personal_access_token::{NewToken, PersonalAccessToken, PersonalAccessTokenFactory};
 pub use pull_request::{PullRequest, PullRequestFactory, PullRequestState};
 pub use pull_request_comment::{PullRequestComment, PullRequestCommentFactory};

@@ -9,6 +9,7 @@ pub mod git;
 pub mod http;
 pub mod lfs;
 pub mod listeners;
+pub mod mail;
 pub mod metrics;
 pub mod models;
 pub mod notifications;

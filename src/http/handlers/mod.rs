@@ -20,6 +20,7 @@ pub mod npm;
 pub mod organization_invitations;
 pub mod organizations;
 pub mod packages;
+pub mod password_reset;
 pub mod personal_access_tokens;
 pub mod profiles;
 pub mod pull_request_comments;

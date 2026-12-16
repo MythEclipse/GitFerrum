@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
-    notifications, organization_invitations, organizations, packages, personal_access_tokens, profiles,
+    notifications, organization_invitations, organizations, packages, password_reset, personal_access_tokens, profiles,
     pull_request_comments, pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests,
     reactions, releases, repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams,
     webhooks, welcome, wiki, workflows,
@@ -18,6 +18,14 @@ pub fn routes(route: &mut Router) {
         route
             .post("/register", auth::register)
             .middleware(Throttle::per_minute(10).bucket("auth"));
+        route.get("/forgot-password", password_reset::show_forgot);
+        route
+            .post("/forgot-password", password_reset::send_link)
+            .middleware(Throttle::per_minute(5).bucket("password-reset"));
+        route.get("/reset-password/{token}", password_reset::show_reset);
+        route
+            .post("/reset-password", password_reset::reset)
+            .middleware(Throttle::per_minute(10).bucket("password-reset"));
         route.get("/login", auth::show_login);
         route
             .post("/login", auth::login)

@@ -69,3 +69,9 @@ impl UserFactory {
         self.state(|user, _| user.suspended_at(laravel::now()))
     }
 }
+
+impl From<&User> for laravel::mail::Address {
+    fn from(user: &User) -> Self {
+        laravel::mail::Address::new(&user.email).with_name(&user.name)
+    }
+}

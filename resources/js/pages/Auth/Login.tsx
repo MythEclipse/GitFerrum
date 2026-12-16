@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Alert, Field, Input, SubmitButton } from '../../components/Form';
@@ -53,6 +53,11 @@ export default function Login() {
                         Log in
                     </SubmitButton>
                 </form>
+                <p className="mt-4 text-sm">
+                    <Link href="/forgot-password" className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                        Forgot your password?
+                    </Link>
+                </p>
             </div>
         </AppLayout>
     );

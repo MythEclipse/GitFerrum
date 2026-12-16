@@ -53,6 +53,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   Force-pushes are always refused on branches.
 - **Social**: star a repository (count on the overview page), watch it to get notified about
   its issues and pull requests, and follow other users (follower/following counts on profiles).
+- **Releases**: release notes (Markdown) attached to an existing tag, with title, pre-release
+  and draft flags; drafts are visible only to writers. Writers own/edit releases, admins delete
+  them, the tag must exist and can only have one release; the Releases tab lists them with
+  badges and links to the tag tree. Release asset attachments and downloads are not implemented
+  yet.
 - **Notifications**: issues, comments, closes, pull requests, reviews, merges and closes notify
   the repository owner, the author, everyone who commented and the repository's watchers,
   minus the person who did it.

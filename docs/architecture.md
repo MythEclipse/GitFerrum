@@ -48,6 +48,7 @@ src/
 │   │   ├── branch_protections.rs    Protected branches settings (admin only)
 │   │   ├── notifications.rs  Notification inbox, mark read / mark all
 │   │   ├── social.rs         Stars, watches, follows
+│   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages
 │   │   ├── git.rs            info/refs, upload-pack, receive-pack + Basic auth
 │   │   └── api.rs            API endpoints
@@ -57,7 +58,7 @@ src/
 │                             PersonalAccessToken, SshKey, Issue, IssueComment,
 │                             Label, Milestone, PullRequest, PullRequestComment,
 │                             PullRequestReview, BranchProtection, Notification,
-│                             RepositoryStar, RepositoryWatch, Follow
+│                             RepositoryStar, RepositoryWatch, Follow, Release
 │                             (+ factories, policies)
 ├── git/
 │   ├── storage.rs            Storage paths, repository lock

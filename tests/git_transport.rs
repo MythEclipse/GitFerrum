@@ -100,6 +100,13 @@ fn pkt_lines_round_trip() {
 }
 
 #[test]
+fn an_oversized_pkt_line_is_rejected() {
+    let mut reader = pktline::Reader::new(b"ffff");
+    let error = reader.next().unwrap_err();
+    assert_eq!(error.to_string(), "pkt-line exceeds 65520 bytes");
+}
+
+#[test]
 fn a_push_creates_the_branch() {
     let root = scratch("push");
     let (_, source) = source_repo("push-source");

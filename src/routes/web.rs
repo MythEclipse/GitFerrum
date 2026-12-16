@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     auth, browser, dashboard, issue_comments, issues, labels, milestones, personal_access_tokens, profiles,
-    pull_request_comments, pull_requests, repositories, repository_collaborators, settings, settings_password,
-    ssh_keys, welcome,
+    pull_request_comments, pull_request_reviews, pull_requests, repositories, repository_collaborators, settings,
+    settings_password, ssh_keys, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -112,6 +112,14 @@ pub fn routes(route: &mut Router) {
         route.delete(
             "/{username}/{repository}/pulls/{number}/comments/{comment}",
             pull_request_comments::destroy,
+        );
+        route.post(
+            "/{username}/{repository}/pulls/{number}/reviews",
+            pull_request_reviews::store,
+        );
+        route.delete(
+            "/{username}/{repository}/pulls/{number}/reviews/{review}",
+            pull_request_reviews::dismiss,
         );
     });
 

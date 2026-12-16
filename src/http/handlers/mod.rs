@@ -12,6 +12,7 @@ pub mod milestones;
 pub mod personal_access_tokens;
 pub mod profiles;
 pub mod pull_request_comments;
+pub mod pull_request_reviews;
 pub mod pull_requests;
 pub mod repositories;
 pub mod repository_collaborators;

@@ -5,8 +5,8 @@ use serde_json::json;
 
 use app::git::{browse, engine, storage};
 use app::models::{
-    CollaboratorRole, PullRequest, PullRequestComment, PullRequestState, Repository, RepositoryCollaborator, User,
-    Visibility,
+    CollaboratorRole, PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository,
+    RepositoryCollaborator, ReviewState, User, Visibility,
 };
 
 fn signature() -> gix::actor::Signature {
@@ -721,6 +721,194 @@ async fn private_repository_pulls_are_hidden_from_others(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn reviews_can_be_submitted_changed_and_dismissed(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let author = User::factory().create().await?;
+    let reviewer = User::factory().create().await?;
+    let reader = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    let base = head(&repository, "main")?.unwrap();
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(base),
+        &[("README.md", "feature\n")],
+        "Feature",
+    )?;
+    let pull = open_pull(&app, &author, &repository).await?;
+    let url = format!("/{}/forge/pulls/1", owner.username);
+    let reviews_url = format!("{url}/reviews");
+
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved", "body": "Looks good" }))
+        .await
+        .assert_redirect_to(&url);
+
+    let review = PullRequestReview::first_where(PullRequestReview::pull_request_id.eq(pull.id))
+        .await?
+        .expect("a review exists");
+    assert_eq!(review.state, ReviewState::Approved);
+    assert_eq!(review.user_id, reviewer.id);
+    assert!(review.is_active());
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .has_count("reviews", 1)
+        .equals("reviews.0.state", "approved")
+        .equals("reviews.0.reviewer.username", reviewer.username.clone())
+        .equals("reviews.0.can_dismiss", true)
+        .equals("changes_requested", false)
+        .equals("can_merge", true);
+
+    app.post(&reviews_url)
+        .acting_as(&author)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_status(422);
+
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "changes_requested", "body": "Please rename the file" }))
+        .await
+        .assert_redirect_to(&url);
+
+    let reviews = PullRequestReview::query()
+        .filter(PullRequestReview::pull_request_id.eq(pull.id))
+        .count()
+        .await?;
+    assert_eq!(reviews, 1, "a new verdict replaces the reviewer's earlier one");
+    let review = PullRequestReview::first_where(PullRequestReview::pull_request_id.eq(pull.id))
+        .await?
+        .expect("the review exists");
+    assert_eq!(review.state, ReviewState::ChangesRequested);
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("changes_requested", true)
+        .equals("can_merge", false);
+
+    app.post(&format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_status(422);
+    assert_eq!(head(&repository, "main")?, Some(base));
+
+    app.delete(&format!("{reviews_url}/{}", review.id))
+        .acting_as(&reader)
+        .await
+        .assert_forbidden();
+    app.delete(&format!("{reviews_url}/{}", review.id))
+        .acting_as(&owner)
+        .await
+        .assert_redirect();
+
+    let review = PullRequestReview::first_where(PullRequestReview::id.eq(review.id))
+        .await?
+        .expect("the review is kept for history");
+    assert!(review.dismissed_at.is_some());
+    assert_eq!(review.dismissed_by_id, Some(owner.id));
+
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("reviews.0.dismissed", true)
+        .equals("reviews.0.can_dismiss", false)
+        .equals("changes_requested", false)
+        .equals("can_merge", true);
+
+    app.post(&format!("{url}/merge"))
+        .acting_as(&owner)
+        .json(json!({ "strategy": "merge" }))
+        .await
+        .assert_redirect_to(&url);
+    let merged = PullRequest::first_where(PullRequest::id.eq(pull.id))
+        .await?
+        .expect("the pull request exists");
+    assert_eq!(merged.state, PullRequestState::Merged);
+
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_status(422);
+    app.get(&url)
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("can_review", false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn reviews_need_an_open_pull_request_and_a_known_verdict(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let author = User::factory().create().await?;
+    let reviewer = User::factory().create().await?;
+    let repository = seeded_repository(&owner).await?;
+    commit(
+        &repository,
+        "refs/heads/feature",
+        Some(head(&repository, "main")?.unwrap()),
+        &[("README.md", "feature\n")],
+        "Feature",
+    )?;
+    let _pull = open_pull(&app, &author, &repository).await?;
+    let url = format!("/{}/forge/pulls/1", owner.username);
+    let reviews_url = format!("{url}/reviews");
+
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "commented" }))
+        .await
+        .assert_status(422);
+
+    app.patch(&format!("{url}/state"))
+        .acting_as(&author)
+        .json(json!({ "state": "closed" }))
+        .await
+        .assert_redirect();
+    app.get(&url)
+        .acting_as(&reviewer)
+        .await
+        .assert_inertia()
+        .equals("can_review", false);
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_status(422);
+
+    let mut archived = Repository::first_where(Repository::id.eq(repository.id))
+        .await?
+        .expect("the repository exists");
+    let archived_at: laravel::time::Timestamp = laravel::now().into();
+    laravel::model::update!(archived {
+        archived_at: Some(archived_at)
+    })
+    .await?;
+    app.post(&reviews_url)
+        .acting_as(&reviewer)
+        .json(json!({ "state": "approved" }))
+        .await
+        .assert_forbidden();
+
+    app.post(&reviews_url)
+        .form([("state", "approved")])
+        .await
+        .assert_redirect_contains("/login");
 
     Ok(())
 }

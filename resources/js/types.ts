@@ -263,6 +263,18 @@ export interface PullRequestView {
     created_at: string;
 }
 
+export interface ReviewView {
+    id: number;
+    reviewer: Profile;
+    state: 'approved' | 'changes_requested';
+    body_html: string | null;
+    submitted_at: string;
+    dismissed: boolean;
+    dismissed_by: Profile | null;
+    dismissed_at: string | null;
+    can_dismiss: boolean;
+}
+
 export interface Mergeability {
     label: string;
     conflicts: string[];

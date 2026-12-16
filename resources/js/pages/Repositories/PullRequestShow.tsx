@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useRef } from 'react';
 import type { FormEvent } from 'react';
 
 import CommitTable from '../../components/CommitTable';
@@ -14,6 +15,7 @@ import {
     Profile,
     PullRequestView,
     Repository,
+    ReviewView,
     SharedProps,
     formatDateTime,
     useShared,
@@ -24,6 +26,9 @@ interface Props extends SharedProps {
     owner: Profile;
     pull_request: PullRequestView;
     comments: CommentView[];
+    reviews: ReviewView[];
+    can_review: boolean;
+    changes_requested: boolean;
     commits: Commit[];
     changes: FileChange[];
     mergeability: Mergeability | null;
@@ -44,6 +49,9 @@ export default function PullRequestShow({
     owner,
     pull_request: pull,
     comments,
+    reviews,
+    can_review,
+    changes_requested,
     commits,
     changes,
     mergeability,
@@ -57,6 +65,21 @@ export default function PullRequestShow({
     const url = `${base}/pulls/${pull.number}`;
     const commentForm = useForm({ body: '' });
     const mergeForm = useForm({ strategy: 'merge' });
+    const reviewForm = useForm<{ state: 'approved' | 'changes_requested'; body: string }>({
+        state: 'approved',
+        body: '',
+    });
+    // Both review buttons share one textarea; the ref picks the verdict at submit time.
+    const verdict = useRef<'approved' | 'changes_requested'>('approved');
+    reviewForm.transform((data) => ({ ...data, state: verdict.current }));
+
+    function submitReview(choice: 'approved' | 'changes_requested') {
+        verdict.current = choice;
+        reviewForm.post(`${url}/reviews`, {
+            preserveScroll: true,
+            onSuccess: () => reviewForm.reset('body'),
+        });
+    }
     // `invalid!(merge => ...)` reports conflicts under `merge`, which isn't a field of the form.
     const mergeErrors = mergeForm.errors as Record<string, string | undefined>;
 
@@ -127,6 +150,61 @@ export default function PullRequestShow({
                         />
                     </article>
 
+                    {reviews.map((review) => (
+                        <article
+                            key={`review-${review.id}`}
+                            className="rounded-md border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        >
+                            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e3e0] px-4 py-2 text-sm dark:border-[#3E3E3A]">
+                                <span>
+                                    <strong>{review.reviewer.username}</strong>{' '}
+                                    {review.state === 'approved' ? 'approved these changes' : 'requested changes'} on{' '}
+                                    {formatDateTime(review.submitted_at)}
+                                    {review.dismissed && review.dismissed_by && (
+                                        <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                            {' '}
+                                            · dismissed by {review.dismissed_by.username}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="flex items-center gap-2">
+                                    <span
+                                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                            review.dismissed
+                                                ? 'bg-[#ededeb] text-[#706f6c] dark:bg-[#262625] dark:text-[#A1A09A]'
+                                                : review.state === 'approved'
+                                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                                  : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200'
+                                        }`}
+                                    >
+                                        {review.dismissed
+                                            ? 'dismissed'
+                                            : review.state === 'approved'
+                                              ? 'approved'
+                                              : 'changes requested'}
+                                    </span>
+                                    {review.can_dismiss && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.delete(`${url}/reviews/${review.id}`, { preserveScroll: true })
+                                            }
+                                            className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
+                                        >
+                                            Dismiss
+                                        </button>
+                                    )}
+                                </span>
+                            </header>
+                            {review.body_html && (
+                                <div
+                                    className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
+                                    dangerouslySetInnerHTML={{ __html: review.body_html }}
+                                />
+                            )}
+                        </article>
+                    ))}
+
                     {comments.map((comment) => (
                         <article
                             key={comment.id}
@@ -180,6 +258,43 @@ export default function PullRequestShow({
                         </Alert>
                     )}
 
+                    {can_review && (
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                submitReview('approved');
+                            }}
+                            className="space-y-2 rounded-md border border-[#e3e3e0] p-4 dark:border-[#3E3E3A]"
+                        >
+                            <h2 className="text-sm font-medium">Review this pull request</h2>
+                            <Textarea
+                                rows={3}
+                                placeholder="Leave review feedback (optional)"
+                                value={reviewForm.data.body}
+                                onChange={(event) => reviewForm.setData('body', event.target.value)}
+                            />
+                            {reviewForm.errors.body && (
+                                <p className="text-xs text-red-600 dark:text-red-400">{reviewForm.errors.body}</p>
+                            )}
+                            {reviewForm.errors.state && (
+                                <p className="text-xs text-red-600 dark:text-red-400">{reviewForm.errors.state}</p>
+                            )}
+                            <div className="flex gap-2">
+                                <SecondaryButton type="submit" disabled={reviewForm.processing}>
+                                    Approve
+                                </SecondaryButton>
+                                <button
+                                    type="button"
+                                    disabled={reviewForm.processing}
+                                    onClick={() => submitReview('changes_requested')}
+                                    className="rounded-md border border-[#e3e3e0] px-3 py-1.5 text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                >
+                                    Request changes
+                                </button>
+                            </div>
+                        </form>
+                    )}
+
                     <section>
                         <h2 className="mb-2 text-sm font-medium">
                             {commits.length} commit{commits.length === 1 ? '' : 's'}
@@ -231,6 +346,12 @@ export default function PullRequestShow({
                                 <Link href={`${base}/commit/${pull.merge_commit}`} className="font-mono underline">
                                     {pull.merge_commit.slice(0, 7)}
                                 </Link>
+                            </p>
+                        )}
+
+                        {changes_requested && pull.state === 'open' && (
+                            <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
+                                Changes were requested — address them or dismiss the review before merging.
                             </p>
                         )}
 

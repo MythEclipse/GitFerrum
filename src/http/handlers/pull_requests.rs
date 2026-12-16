@@ -16,7 +16,9 @@ use crate::git::{GitError, blocking, browse, engine, merge, storage};
 use crate::http::handlers::access::Access;
 use crate::http::handlers::comments::CommentView;
 use crate::http::handlers::profiles::Profile;
-use crate::models::{PullRequest, PullRequestComment, PullRequestState, Repository, User};
+use crate::models::{
+    PullRequest, PullRequestComment, PullRequestReview, PullRequestState, Repository, ReviewState, User,
+};
 use crate::support::markdown;
 
 const PER_PAGE: usize = 25;
@@ -55,6 +57,19 @@ pub struct PullRequestView {
     pub merged_at: Option<Timestamp>,
     pub merged_by: Option<Profile>,
     pub created_at: Timestamp,
+}
+
+#[derive(Serialize)]
+pub struct ReviewView {
+    pub id: u64,
+    pub reviewer: Profile,
+    pub state: ReviewState,
+    pub body_html: Option<String>,
+    pub submitted_at: Timestamp,
+    pub dismissed: bool,
+    pub dismissed_by: Option<Profile>,
+    pub dismissed_at: Option<Timestamp>,
+    pub can_dismiss: bool,
 }
 
 #[derive(Serialize)]
@@ -271,6 +286,38 @@ pub async fn show(
         })
         .collect();
 
+    let reviews: Vec<ReviewView> = PullRequestReview::query()
+        .filter(PullRequestReview::pull_request_id.eq(pull.id))
+        .with(PullRequestReview::user)
+        .with(PullRequestReview::dismissed_by)
+        .order_by(PullRequestReview::created_at)
+        .order_by(PullRequestReview::id)
+        .get()
+        .await?
+        .iter()
+        .map(|review| ReviewView {
+            id: review.id,
+            reviewer: Profile::from(review.user.try_loaded().expect("reviews load their user")),
+            state: review.state,
+            body_html: review.body.as_deref().map(markdown::render),
+            submitted_at: review.updated_at,
+            dismissed: !review.is_active(),
+            dismissed_by: review
+                .dismissed_by
+                .try_loaded()
+                .and_then(|user| user.as_ref())
+                .map(Profile::from),
+            dismissed_at: review.dismissed_at,
+            can_dismiss: view
+                .user
+                .as_ref()
+                .is_some_and(|user| review.can_dismiss(user, view.can_write())),
+        })
+        .collect();
+    let changes_requested = reviews
+        .iter()
+        .any(|review| !review.dismissed && review.state == ReviewState::ChangesRequested);
+
     let summary = git_summary(&view, &pull.source_branch, &pull.target_branch).await?;
     // A merged or closed request has no merge state left to show.
     let mergeability = pull
@@ -282,7 +329,11 @@ pub async fn show(
             .user
             .as_ref()
             .is_some_and(|user| pull.can_merge(user, view.can_write()))
-        && mergeability.as_ref().is_some_and(|state| state.mergeable);
+        && mergeability.as_ref().is_some_and(|state| state.mergeable)
+        && !changes_requested;
+    let can_review = pull.is_open()
+        && !view.repository.is_archived()
+        && view.user.as_ref().is_some_and(|user| user.id != pull.author_id);
 
     let pull_view = PullRequestView {
         number: pull.number,
@@ -309,6 +360,9 @@ pub async fn show(
             owner => Profile::from(&view.owner),
             pull_request => pull_view,
             comments,
+            reviews,
+            can_review,
+            changes_requested,
             commits => summary.commits,
             changes => summary.changes,
             mergeability,
@@ -435,6 +489,17 @@ pub async fn merge(
     let Some(strategy) = MergeStrategy::parse(&form.strategy) else {
         invalid!(strategy => "Pick a merge or squash merge.");
     };
+    let changes_requested = PullRequestReview::query()
+        .filter(
+            PullRequestReview::pull_request_id.eq(pull.id)
+                & PullRequestReview::state.eq(ReviewState::ChangesRequested)
+                & PullRequestReview::dismissed_at.is_null(),
+        )
+        .exists()
+        .await?;
+    if changes_requested {
+        invalid!(merge => "Changes were requested; address them or dismiss the review before merging.");
+    }
 
     let actor = merge::signature(&view.signed_in().name, &view.signed_in().email);
     let message = merge_message(&pull, strategy);

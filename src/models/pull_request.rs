@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{PullRequestComment, Repository, User};
+use crate::models::{PullRequestComment, PullRequestReview, Repository, User};
 
 /// A pull request's state: open for review, closed without merging, or merged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -41,6 +41,8 @@ pub struct PullRequest {
     pub merged_by: BelongsTo<Option<User>>,
     #[has_many]
     pub comments: HasMany<PullRequestComment>,
+    #[has_many]
+    pub reviews: HasMany<PullRequestReview>,
 }
 
 impl PullRequest {

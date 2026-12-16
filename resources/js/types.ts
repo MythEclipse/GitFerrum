@@ -344,12 +344,27 @@ export interface PullRequestView {
     reactions: ReactionChip[];
 }
 
+export interface CommitStatusRow {
+    context: string;
+    state: 'pending' | 'success' | 'failure' | 'error';
+    state_label: string;
+    description: string | null;
+    target_url: string | null;
+}
+
+export interface CombinedStatus {
+    state: 'pending' | 'success' | 'failure' | 'error';
+    state_label: string;
+    statuses: CommitStatusRow[];
+}
+
 export interface BranchProtectionRow {
     id: number;
     pattern: string;
     required_approvals: number;
     restrict_pushes: boolean;
     allow_deletions: boolean;
+    required_checks: string[];
 }
 
 export interface ReviewView {

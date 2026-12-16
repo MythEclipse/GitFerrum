@@ -1,12 +1,14 @@
 use laravel::http::{Response, StatusCode};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::validation::{ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::json;
 
 use crate::git::browse;
 use crate::git::{self, engine, storage};
-use crate::models::{Owner, PersonalAccessToken, Repository, User, Visibility};
+use crate::models::{CommitState, Owner, PersonalAccessToken, Repository, User, Visibility};
+use crate::statuses;
 
 const PER_PAGE: usize = 25;
 
@@ -100,6 +102,98 @@ fn unauthenticated() -> Response {
 
 fn not_found() -> Response {
     (StatusCode::NOT_FOUND, Json(json!({ "message": "Not found." }))).into_response()
+}
+
+fn forbidden() -> Response {
+    (StatusCode::FORBIDDEN, Json(json!({ "message": "Forbidden." }))).into_response()
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct CreateCommitStatus {
+    pub state: CommitState,
+    #[validate(required, max_length(100))]
+    pub context: String,
+    #[validate(max_length(1000))]
+    pub description: Option<String>,
+    #[validate(max_length(500))]
+    pub target_url: Option<String>,
+}
+
+/// `POST /api/repositories/{owner}/{repository}/statuses/{sha}`: a token with write access
+/// reports a status (for example a CI job result) for one context of a commit.
+pub async fn create_status(
+    Params((owner, name, sha)): Params<(String, String, String)>,
+    valid: ValidRequest<CreateCommitStatus>,
+) -> laravel::Result<Response> {
+    let (form, request) = valid.into_parts();
+    let Some(user) = authenticate(&request).await? else {
+        return Ok(unauthenticated());
+    };
+    let Some((repository, _owner)) = Repository::lookup(&owner, &name).await? else {
+        return Ok(not_found());
+    };
+    if repository.is_archived() {
+        return Ok(forbidden());
+    }
+    if !repository.can_write(Some(&user)).await? {
+        return Ok(forbidden());
+    }
+    let sha = sha.to_lowercase();
+    if sha.len() != 40 || !sha.chars().all(|character| character.is_ascii_hexdigit()) {
+        invalid!(sha => "A full 40-character commit id is required.");
+    }
+    let (owner_id, repository_id) = (repository.owner_id, repository.id);
+    let wanted = sha.clone();
+    let exists = git::blocking(move || {
+        let root = storage::root();
+        let repo = engine::open(&root, owner_id, repository_id)?;
+        Ok(engine::resolve_commit(&repo, &wanted)?.is_some())
+    })
+    .await?;
+    if !exists {
+        invalid!(sha => "That commit is not in this repository.");
+    }
+    statuses::record(
+        &repository.id,
+        &sha,
+        &form.context,
+        form.state,
+        form.description.as_deref(),
+        form.target_url.as_deref(),
+        Some(user.id),
+    )
+    .await?;
+
+    Ok(Json(json!({
+        "sha": sha,
+        "context": form.context,
+        "state": form.state,
+        "description": form.description,
+        "target_url": form.target_url,
+    }))
+    .into_response())
+}
+
+/// `GET /api/repositories/{owner}/{repository}/commits/{sha}/statuses`: the combined state and
+/// individual statuses reported for a commit.
+pub async fn commit_statuses(
+    Params((owner, name, sha)): Params<(String, String, String)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some((repository, _owner)) = visible_repository(&request, &owner, &name).await? else {
+        return Ok(not_found());
+    };
+    let sha = sha.to_lowercase();
+    let combined = statuses::combined(&repository.id, &sha).await?;
+
+    Ok(Json(json!({
+        "sha": sha,
+        "state": combined.state,
+        "state_label": combined.state_label,
+        "statuses": combined.statuses,
+    }))
+    .into_response())
 }
 
 pub async fn user(request: Request) -> laravel::Result<Response> {
@@ -293,6 +387,32 @@ pub async fn openapi() -> Json<serde_json::Value> {
                         { "name": "reference", "in": "query", "schema": { "type": "string" } },
                         { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }
                     ]
+                }
+            },
+            "/api/repositories/{owner}/{repository}/commits/{sha}/statuses": {
+                "get": { "summary": "Combined commit state and the individual statuses for a commit" }
+            },
+            "/api/repositories/{owner}/{repository}/statuses/{sha}": {
+                "post": {
+                    "summary": "Report a commit status (write access required)",
+                    "security": [{ "bearerAuth": [] }],
+                    "requestBody": {
+                        "required": true,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["context", "state"],
+                                    "properties": {
+                                        "state": { "type": "string", "enum": ["pending", "success", "failure", "error"] },
+                                        "context": { "type": "string", "maxLength": 100 },
+                                        "description": { "type": "string", "maxLength": 1000 },
+                                        "target_url": { "type": "string", "maxLength": 500 }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

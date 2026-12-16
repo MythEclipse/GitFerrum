@@ -438,6 +438,17 @@ pub async fn show(
     let restricted_merge = restricted_pushes && !view.can_administer();
 
     let summary = git_summary(&view, &pull.source_branch, &pull.target_branch).await?;
+    let required_checks = crate::statuses::required_checks(&view.repository.id, &pull.target_branch).await?;
+    let status = match (&summary.head_sha, pull.is_open()) {
+        (Some(sha), true) => Some(crate::statuses::combined(&view.repository.id, sha).await?),
+        _ => None,
+    };
+    let failing_checks = match &summary.head_sha {
+        Some(sha) if !required_checks.is_empty() => {
+            crate::statuses::failing_required_checks(&view.repository.id, &pull.target_branch, sha).await?
+        }
+        _ => Vec::new(),
+    };
     // A merged or closed request has no merge state left to show.
     let mergeability = pull
         .is_open()
@@ -451,7 +462,8 @@ pub async fn show(
         && mergeability.as_ref().is_some_and(|state| state.mergeable)
         && !changes_requested
         && approvals >= u64::from(required_approvals)
-        && !restricted_merge;
+        && !restricted_merge
+        && failing_checks.is_empty();
     let can_review = pull.is_open()
         && !view.repository.is_archived()
         && view.user.as_ref().is_some_and(|user| user.id != pull.author_id);
@@ -577,6 +589,9 @@ pub async fn show(
             changes_requested,
             required_approvals,
             approvals,
+            required_checks,
+            failing_checks,
+            commit_status => status,
             restricted_merge,
             commits => summary.commits,
             changes => summary.changes,
@@ -766,6 +781,18 @@ pub async fn merge(
             ));
         }
     }
+    let required_checks = crate::statuses::required_checks(&view.repository.id, &pull.target_branch).await?;
+    if !required_checks.is_empty()
+        && let Some(sha) = source_head_sha(&view, &pull.source_branch).await?
+    {
+        let failing = crate::statuses::failing_required_checks(&view.repository.id, &pull.target_branch, &sha).await?;
+        if !failing.is_empty() {
+            invalid!(merge => format!(
+                "Required status checks have not passed: {}.",
+                failing.join(", ")
+            ));
+        }
+    }
 
     let actor = merge::signature(&view.signed_in().name, &view.signed_in().email);
     let message = merge_message(&pull, strategy);
@@ -839,6 +866,21 @@ pub async fn merge(
             },
         ),
     )
+}
+
+/// The full id of a branch head, when the branch exists.
+async fn source_head_sha(view: &Access, branch: &str) -> laravel::Result<Option<String>> {
+    let root = storage::root();
+    let owner_id = view.repository.owner_id;
+    let repository_id = view.repository.id;
+    let branch = branch.to_owned();
+
+    Ok(blocking(move || {
+        let repo = engine::open(&root, owner_id, repository_id)?;
+
+        Ok(engine::resolve_commit(&repo, &format!("refs/heads/{branch}"))?.map(|id| id.to_string()))
+    })
+    .await?)
 }
 
 /// Branch protection covering `branch`: the highest required approval count and whether
@@ -946,6 +988,8 @@ pub(super) struct GitSummary {
     pub(super) commits: Vec<CommitInfo>,
     pub(super) mergeability: Option<Mergeability>,
     pub(super) branch_missing: bool,
+    /// Full id of the source branch head, when both branches exist.
+    pub(super) head_sha: Option<String>,
 }
 
 /// The commits a merged pull request added, read back from its merge commit: everything reachable
@@ -1003,6 +1047,7 @@ fn summarise(
             commits: Vec::new(),
             mergeability: None,
             branch_missing: true,
+            head_sha: None,
         });
     };
 
@@ -1013,6 +1058,7 @@ fn summarise(
             commits: Vec::new(),
             mergeability: Some(mergeability),
             branch_missing: false,
+            head_sha: Some(source_head.to_string()),
         });
     }
 
@@ -1028,6 +1074,7 @@ fn summarise(
         commits,
         mergeability: Some(mergeability),
         branch_missing: false,
+        head_sha: Some(source_head.to_string()),
     })
 }
 

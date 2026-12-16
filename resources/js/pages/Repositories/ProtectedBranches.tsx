@@ -19,6 +19,7 @@ function ProtectionEditor({ base, protection }: { base: string; protection: Bran
         required_approvals: protection.required_approvals,
         restrict_pushes: protection.restrict_pushes,
         allow_deletions: protection.allow_deletions,
+        required_checks: protection.required_checks.join(', '),
     });
 
     function save(event: FormEvent) {
@@ -85,6 +86,13 @@ function ProtectionEditor({ base, protection }: { base: string; protection: Bran
                         Allow deleting the branch
                     </label>
                 </div>
+                <Field label="Required status checks (comma separated)" error={form.errors.required_checks}>
+                    <Input
+                        value={form.data.required_checks}
+                        onChange={(event) => form.setData('required_checks', event.target.value)}
+                        placeholder="ci/build, ci/test"
+                    />
+                </Field>
             </form>
         </li>
     );
@@ -98,6 +106,7 @@ export default function ProtectedBranches({ repository, owner, protections }: Pr
         required_approvals: 1,
         restrict_pushes: false,
         allow_deletions: false,
+        required_checks: '',
     });
 
     function create(event: FormEvent) {
@@ -167,6 +176,13 @@ export default function ProtectedBranches({ repository, owner, protections }: Pr
                         Allow deleting the branch
                     </label>
                 </div>
+                <Field label="Required status checks (comma separated)" error={form.errors.required_checks}>
+                    <Input
+                        value={form.data.required_checks}
+                        onChange={(event) => form.setData('required_checks', event.target.value)}
+                        placeholder="ci/build, ci/test"
+                    />
+                </Field>
             </form>
 
             {protections.length === 0 ? (

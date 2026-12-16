@@ -15,6 +15,11 @@ pub fn routes(route: &mut Router) {
         route.get("/repositories/{owner}/{repository}/branches", api::branches);
         route.get("/repositories/{owner}/{repository}/tags", api::tags);
         route.get("/repositories/{owner}/{repository}/commits", api::commits);
+        route.get(
+            "/repositories/{owner}/{repository}/commits/{sha}/statuses",
+            api::commit_statuses,
+        );
+        route.post("/repositories/{owner}/{repository}/statuses/{sha}", api::create_status);
         route.get("/openapi.json", api::openapi);
     });
 }

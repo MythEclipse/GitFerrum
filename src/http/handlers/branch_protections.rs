@@ -8,6 +8,7 @@ use crate::audit;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::profiles::Profile;
 use crate::models::{BranchProtection, User};
+use crate::statuses;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -21,12 +22,36 @@ pub struct ProtectionInput {
     pub restrict_pushes: bool,
     #[serde(default)]
     pub allow_deletions: bool,
+    /// Comma separated required status check contexts.
+    #[serde(default)]
+    #[validate(max_length(2000))]
+    pub required_checks: Option<String>,
+}
+
+#[derive(serde::Serialize)]
+pub struct ProtectionView {
+    pub id: u64,
+    pub pattern: String,
+    pub required_approvals: u32,
+    pub restrict_pushes: bool,
+    pub allow_deletions: bool,
+    pub required_checks: Vec<String>,
 }
 
 pub async fn index(auth: Auth<User>, Params((username, name)): Params<(String, String)>) -> laravel::Result<Page> {
     let view = Access::load(&auth, &username, &name).await?;
     ensure_admin(&view)?;
-    let protections = protections_for(&view.repository.id).await?;
+    let mut protections: Vec<ProtectionView> = Vec::new();
+    for row in protections_for(&view.repository.id).await? {
+        protections.push(ProtectionView {
+            id: row.id,
+            pattern: row.pattern.clone(),
+            required_approvals: row.required_approvals,
+            restrict_pushes: row.restrict_pushes,
+            allow_deletions: row.allow_deletions,
+            required_checks: statuses::checks_for_protection(&row.id).await?,
+        });
+    }
 
     Ok(inertia::render(
         "Repositories/ProtectedBranches",
@@ -48,8 +73,9 @@ pub async fn store(
     ensure_admin(&view)?;
     let pattern = checked_pattern(&form.pattern)?;
     ensure_unique(&view.repository.id, &pattern, None).await?;
+    let checks = statuses::parse_required_checks(form.required_checks.as_deref())?;
 
-    create!(BranchProtection {
+    let protection = create!(BranchProtection {
         repository: &view.repository,
         pattern: &pattern,
         required_approvals: form.required_approvals,
@@ -57,6 +83,7 @@ pub async fn store(
         allow_deletions: form.allow_deletions,
     })
     .await?;
+    statuses::replace_required_checks(&protection.id, &checks).await?;
 
     audit::record(
         view.signed_in(),
@@ -82,6 +109,7 @@ pub async fn update(
     let mut row = find_protection(&view.repository.id, protection).await?;
     let pattern = checked_pattern(&form.pattern)?;
     ensure_unique(&view.repository.id, &pattern, Some(row.id)).await?;
+    let checks = statuses::parse_required_checks(form.required_checks.as_deref())?;
 
     update!(row {
         pattern: pattern.clone(),
@@ -90,6 +118,7 @@ pub async fn update(
         allow_deletions: form.allow_deletions,
     })
     .await?;
+    statuses::replace_required_checks(&row.id, &checks).await?;
 
     audit::record(
         view.signed_in(),

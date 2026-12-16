@@ -15,6 +15,7 @@ pub mod reactions;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+pub mod statuses;
 pub mod support;
 pub mod testing;
 pub mod webhooks;

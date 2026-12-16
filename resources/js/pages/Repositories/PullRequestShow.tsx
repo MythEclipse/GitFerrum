@@ -11,6 +11,7 @@ import { Alert, SecondaryButton, Textarea, inputClass } from '../../components/F
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import {
+    CombinedStatus,
     CommentView,
     Commit,
     FileChange,
@@ -45,6 +46,9 @@ interface Props extends SharedProps {
     branch_missing: boolean;
     required_approvals: number;
     approvals: number;
+    required_checks: string[];
+    failing_checks: string[];
+    commit_status: CombinedStatus | null;
     restricted_merge: boolean;
     can_edit: boolean;
     can_merge: boolean;
@@ -75,6 +79,9 @@ export default function PullRequestShow({
     branch_missing,
     required_approvals,
     approvals,
+    required_checks,
+    failing_checks,
+    commit_status,
     restricted_merge,
     can_edit,
     can_merge,
@@ -465,6 +472,39 @@ export default function PullRequestShow({
                             <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
                                 Changes were requested — address them or dismiss the review before merging.
                             </p>
+                        )}
+                        {pull.state === 'open' && required_checks.length > 0 && (
+                            <p className="mt-2 text-xs">Required checks: {required_checks.join(', ')}</p>
+                        )}
+                        {pull.state === 'open' && failing_checks.length > 0 && (
+                            <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
+                                Not passing yet: {failing_checks.join(', ')}
+                            </p>
+                        )}
+                        {commit_status && (
+                            <div className="mt-2 text-xs">
+                                <p>
+                                    Status: <strong>{commit_status.state_label}</strong>
+                                </p>
+                                {commit_status.statuses.length > 0 && (
+                                    <ul className="mt-1 list-disc pl-4">
+                                        {commit_status.statuses.map((row) => (
+                                            <li key={row.context}>
+                                                <span className="font-mono">{row.context}</span>: {row.state_label}
+                                                {row.description ? ` — ${row.description}` : ''}
+                                                {row.target_url && (
+                                                    <>
+                                                        {' '}
+                                                        <a href={row.target_url} className="underline">
+                                                            details
+                                                        </a>
+                                                    </>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
                         )}
 
                         {can_merge && (

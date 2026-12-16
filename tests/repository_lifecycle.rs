@@ -107,7 +107,7 @@ async fn renaming_a_repository_moves_its_urls(app: Application) -> laravel::Resu
         .acting_as(&admin)
         .json(json!({ "name": "ironforge" }))
         .await
-        .assert_redirect_to(&format!("/{}/ironforge", owner.username));
+        .assert_redirect_to(format!("/{}/ironforge", owner.username));
 
     let renamed = Repository::first_where(Repository::id.eq(repository.id))
         .await?
@@ -148,7 +148,7 @@ async fn forking_copies_the_git_data_into_your_account(app: Application) -> lara
     app.post(format!("/{}/forge/fork", owner.username))
         .acting_as(&forker)
         .await
-        .assert_redirect_to(&format!("/{}/forge", forker.username));
+        .assert_redirect_to(format!("/{}/forge", forker.username));
 
     let fork = Repository::first_where(Repository::owner_id.eq(forker.id) & Repository::name.eq("forge"))
         .await?
@@ -219,7 +219,7 @@ async fn transferring_moves_ownership_and_storage(app: Application) -> laravel::
         .acting_as(&owner)
         .json(json!({ "username": target.username }))
         .await
-        .assert_redirect_to(&format!("/{}/forge", target.username));
+        .assert_redirect_to(format!("/{}/forge", target.username));
 
     let moved = Repository::first_where(Repository::id.eq(repository.id))
         .await?

@@ -124,7 +124,15 @@ async fn discussions_are_listed_viewed_replied_to_and_moderated(app: Application
         .equals("discussion.title", "Welcome!");
 
     // Replies are deleted by their author or a writer, never by a bystander.
-    app.delete(format!("{base}/discussions/1/replies/1"))
+    let reply_id = app
+        .get(format!("{base}/discussions/1"))
+        .acting_as(&bob)
+        .await
+        .assert_inertia()
+        .prop("replies.0.id")
+        .and_then(|value| value.as_u64())
+        .expect("the reply id");
+    app.delete(format!("{base}/discussions/1/replies/{reply_id}"))
         .acting_as(&alice) // the repository owner has write access
         .await
         .assert_redirect();

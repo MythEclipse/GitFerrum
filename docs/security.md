@@ -79,6 +79,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
 - Request bodies are capped at 512 MB for uploads (1 MB for batch requests); downloads are
   served as `application/octet-stream`.
 
+## Discussions
+
+- Read access follows repository visibility (`Access::load`): private discussions 404 for
+  outsiders. Starting threads and replying need a session (guests are redirected to login) and
+  a non-archived repository.
+- Editing or deleting a thread needs its author or write access; deleting a reply needs the
+  reply author or write access. Reply deletion checks the reply belongs to the discussion in
+  the URL, and deletions of threads are audited.
+
 ## Wiki
 
 - Reading the wiki follows repository visibility (`Access::load`), so guests see pages of

@@ -54,6 +54,7 @@ src/
 │   │   ├── timeline.rs       TimelineEntry + sort for issue and pull request timelines
 │   │   ├── pull_request_reviewers.rs  Ask for / drop reviewers on a pull request
 │   │   ├── wiki.rs           Wiki index/show/form handlers and slug derivation
+│   │   ├── discussions.rs    Discussion threads, replies, numbering and moderation
 │   │   ├── lfs.rs            Git LFS batch, upload, download, verify
 │   │   ├── releases.rs       Release notes attached to tags (drafts, pre-releases)
 │   │   ├── comments.rs       CommentView shared by issue and pull request pages

@@ -110,6 +110,14 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   recorded with status and body excerpt (or the connection error) and the page lists the last
   five deliveries per hook. Retries, redelivery and branch/tag-specific events are not
   implemented yet; deliveries run inline with a 5 second timeout.
+- **Discussions**: each repository has a Discussions tab (`/{owner}/{repo}/discussions`).
+  Threads live in `discussions` (numbered from #1 per repository, unique per repository) with
+  replies in `discussion_replies`; any signed-in reader of a repository can start a thread and
+  reply, guests can read public repositories, and writing is refused on archived repositories.
+  Thread authors or write-access users may edit/delete a thread; reply authors or writers may
+  delete a reply (others 403, missing rows 404). Bodies render through the Markdown path with
+  mention and reference links; `@mentions` in threads and replies send `mention` notifications,
+  and deleting a thread is audited (`discussion.deleted`).
 - **Wiki**: every repository has a Wiki tab (`/{owner}/{repo}/wiki`). Pages live in `wiki_pages`
   (unique per repository slug) and are addressed by a slug derived from the title (lowercased
   letters, digits, single hyphens; `Hello, World!` → `hello-world`, duplicates are a validation

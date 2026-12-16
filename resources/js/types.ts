@@ -209,6 +209,28 @@ export interface OrganizationRow {
     avatar_url: string | null;
 }
 
+export interface TeamRow {
+    slug: string;
+    name: string;
+    description: string | null;
+    member_count: number;
+}
+
+export interface TeamMemberRow {
+    id: number;
+    username: string;
+    role: 'maintainer' | 'member';
+    role_label: string;
+}
+
+export interface TeamRepositoryRow {
+    id: number;
+    name: string;
+    role: 'read' | 'write' | 'admin';
+    role_label: string;
+    url: string;
+}
+
 export interface OrganizationRepositoryRow {
     name: string;
     description: string | null;

@@ -5,7 +5,8 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    Issue, Label, Milestone, Organization, OrganizationMember, OrganizationRole, Owner, RepositoryCollaborator, User,
+    Issue, Label, Milestone, Organization, OrganizationMember, OrganizationRole, Owner, RepositoryCollaborator,
+    TeamMember, TeamRepository, User,
 };
 
 /// Who may see a repository. `Internal` is reserved for organization membership, which arrives
@@ -118,16 +119,53 @@ impl Repository {
             }
         }
 
-        let role = RepositoryCollaborator::query()
+        let collaborator_role = RepositoryCollaborator::query()
             .filter(RepositoryCollaborator::repository_id.eq(self.id) & RepositoryCollaborator::user_id.eq(user.id))
             .value(RepositoryCollaborator::role)
             .await?;
-
-        if let Some(role) = role {
-            return Ok(Some(role.into()));
+        let team_role = self.team_role_for(user).await?;
+        let granted = match (collaborator_role, team_role) {
+            (Some(left), Some(right)) => Some(if RepositoryRole::from(left) >= RepositoryRole::from(right) {
+                RepositoryRole::from(left)
+            } else {
+                RepositoryRole::from(right)
+            }),
+            (Some(role), None) | (None, Some(role)) => Some(role.into()),
+            (None, None) => None,
+        };
+        if let Some(role) = granted {
+            return Ok(Some(role));
         }
 
         Ok((self.visibility == Visibility::Public).then_some(RepositoryRole::Read))
+    }
+
+    /// The highest role granted to `user` on this repository through any team they belong to.
+    async fn team_role_for(&self, user: &User) -> laravel::Result<Option<crate::models::CollaboratorRole>> {
+        let grants = TeamRepository::query()
+            .filter(TeamRepository::repository_id.eq(self.id))
+            .get()
+            .await?;
+        if grants.is_empty() {
+            return Ok(None);
+        }
+        let team_ids: Vec<u64> = grants.iter().map(|grant| grant.team_id).collect();
+        let membership = TeamMember::query()
+            .filter(TeamMember::user_id.eq(user.id) & TeamMember::team_id.is_in(&team_ids))
+            .get()
+            .await?;
+        let mut best: Option<crate::models::CollaboratorRole> = None;
+        for grant in grants {
+            if !membership.iter().any(|member| member.team_id == grant.team_id) {
+                continue;
+            }
+            let role = grant.role;
+            if best.is_none_or(|current| RepositoryRole::from(role) > RepositoryRole::from(current)) {
+                best = Some(role);
+            }
+        }
+
+        Ok(best)
     }
 
     /// Resolves the route's owner/name pair and verifies the caller may see the repository.

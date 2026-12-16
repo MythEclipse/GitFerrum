@@ -7,7 +7,9 @@ use serde::Serialize;
 
 use crate::audit;
 use crate::git::{blocking, engine, storage};
-use crate::models::{Organization, OrganizationMember, OrganizationRole, Repository, User, Visibility, slugify};
+use crate::models::{
+    Organization, OrganizationMember, OrganizationRole, Repository, Team, TeamMember, User, Visibility, slugify,
+};
 
 #[derive(Serialize)]
 pub struct OrganizationRow {
@@ -379,6 +381,22 @@ pub async fn remove_member(
         invalid!(username => "An organization needs at least one owner.");
     }
     member.delete().await?;
+    let team_ids: Vec<u64> = Team::query()
+        .filter(Team::organization_id.eq(organization.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|team| team.id)
+        .collect();
+    if !team_ids.is_empty() {
+        for team_member in TeamMember::query()
+            .filter(TeamMember::user_id.eq(target.id) & TeamMember::team_id.is_in(&team_ids))
+            .get()
+            .await?
+        {
+            team_member.delete().await?;
+        }
+    }
     audit::record(
         &user,
         "organization.member_removed",

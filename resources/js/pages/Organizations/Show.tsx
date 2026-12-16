@@ -72,24 +72,29 @@ export default function OrganizationShow({
                         <p className="mt-2 whitespace-pre-line text-sm">{organization.description}</p>
                     )}
                 </div>
-                {can_manage && (
-                    <div className="flex shrink-0 items-center gap-3 text-sm">
-                        <Link href={`/organizations/${organization.slug}/edit`} className="hover:underline">
-                            Edit
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (confirm(`Delete ${organization.name}?`)) {
-                                    router.delete(`/organizations/${organization.slug}`);
-                                }
-                            }}
-                            className="text-red-600 hover:underline"
-                        >
-                            Delete
-                        </button>
-                    </div>
-                )}
+                <div className="flex shrink-0 items-center gap-3 text-sm">
+                    <Link href={`/organizations/${organization.slug}/teams`} className="hover:underline">
+                        Teams
+                    </Link>
+                    {can_manage && (
+                        <>
+                            <Link href={`/organizations/${organization.slug}/edit`} className="hover:underline">
+                                Edit
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (confirm(`Delete ${organization.name}?`)) {
+                                        router.delete(`/organizations/${organization.slug}`);
+                                    }
+                                }}
+                                className="text-red-600 hover:underline"
+                            >
+                                Delete
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
 
             <h2 className="mt-8 mb-3 text-base font-medium">Repositories</h2>

@@ -6,7 +6,8 @@ use crate::http::handlers::{
     admin, auth, branch_protections, browser, dashboard, discussions, issue_comments, issues, labels, milestones,
     notifications, organizations, personal_access_tokens, profiles, pull_request_comments,
     pull_request_inline_comments, pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases,
-    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, webhooks, welcome, wiki,
+    repositories, repository_collaborators, settings, settings_password, social, ssh_keys, teams, webhooks, welcome,
+    wiki,
 };
 
 pub fn routes(route: &mut Router) {
@@ -50,6 +51,26 @@ pub fn routes(route: &mut Router) {
         route.put("/organizations/{slug}", organizations::update);
         route.delete("/organizations/{slug}", organizations::destroy);
         route.post("/organizations/{slug}/repositories", organizations::create_repository);
+        route.post("/organizations/{slug}/teams", teams::store);
+        route.put("/organizations/{slug}/teams/{team}", teams::update);
+        route.delete("/organizations/{slug}/teams/{team}", teams::destroy);
+        route.post("/organizations/{slug}/teams/{team}/members", teams::add_member);
+        route.put(
+            "/organizations/{slug}/teams/{team}/members/{username}",
+            teams::update_member_role,
+        );
+        route.delete(
+            "/organizations/{slug}/teams/{team}/members/{username}",
+            teams::remove_member,
+        );
+        route.post(
+            "/organizations/{slug}/teams/{team}/repositories",
+            teams::grant_repository,
+        );
+        route.delete(
+            "/organizations/{slug}/teams/{team}/repositories/{repository}",
+            teams::revoke_repository,
+        );
         route.post("/organizations/{slug}/members", organizations::add_member);
         route.put(
             "/organizations/{slug}/members/{username}",
@@ -61,6 +82,8 @@ pub fn routes(route: &mut Router) {
     route.get("/organizations", organizations::index);
     route.get("/organizations/new", organizations::create);
     route.get("/organizations/{slug}", organizations::show);
+    route.get("/organizations/{slug}/teams", teams::index);
+    route.get("/organizations/{slug}/teams/{team}", teams::show);
 
     route.get("/users/{username}", profiles::show);
 

@@ -103,6 +103,15 @@ Git routes are outside that group on purpose (git clients have no session or tok
   deleted. Personal repository names are kept unique by application checks (the original
   (owner_id, name) unique index was replaced so both owner kinds can share a name).
 
+### Transferring into an organization
+
+- Only the signed-in user owner of a personal repository (the `Owner` role) may transfer it;
+  organization repositories derive `Admin` for organization owners, never `Owner`, so they
+  cannot be moved to a user through the transfer endpoint.
+- Transferring to an organization asks for exactly one target (username or organization slug),
+  requires the caller to be an owner of that organization (403 otherwise), refuses names already
+  used inside the organization and leaves the storage namespace unchanged.
+
 ## Teams
 
 - Creating teams, deleting them and granting/revoking team repository access require the

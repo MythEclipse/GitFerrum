@@ -143,8 +143,11 @@ Inertia/React web UI, a small read-only JSON API, and Git Smart HTTP on the same
   organization; personal repositories keep their own namespace, so the same name can exist in
   both. The bare Git directory stays in the storage namespace of the member who created the
   repository and is keyed by ids, so ownership is purely the `organization_id` column.
-  Deleting an organization with repositories is refused; transferring repositories into or out
-  of an organization is not implemented yet.
+  Deleting an organization with repositories is refused. Repository settings offer a transfer to
+  an organization the signed-in user owns (`POST /{owner}/{repo}/transfer` with `organization`,
+  the same endpoint that transfers to another username): ownership becomes the organization,
+  storage stays where it is, a name already used inside the organization is refused, and
+  organization repositories cannot be moved back to a user through this endpoint.
 - **Teams** (third organizations slice): organization owners create teams from
   `/organizations/{slug}/teams` (name, description; the slug is derived from the name and unique
   per organization) and the creator joins as a maintainer. `/organizations/{slug}/teams/{team}`
@@ -237,8 +240,8 @@ Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
 - **SSH transport** (keys are managed, the server isn't), repository mirroring, deploy keys and
   repacking loose objects into packs.
-- Repository transfer to organizations, organization invitations and activity, review threads
-  with resolution state, required status checks and organization dashboards.
+- Organization invitations and activity, review threads with resolution state, required status
+  checks and organization dashboards.
 - Package registries, CI/CD workflows and runners, artifacts, and external integrations.
 - Account features: email verification, password reset, two-factor auth, OAuth, avatars,
   account deletion.

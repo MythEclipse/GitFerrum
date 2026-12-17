@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function AppLayout({ children, wide = false }: Props) {
-    const { auth, status, notifications_unread } = useShared<SharedProps>();
+    const { auth, status, notifications_unread, registration_enabled } = useShared<SharedProps>();
     const user = auth?.user;
 
     return (
@@ -74,12 +74,14 @@ export default function AppLayout({ children, wide = false }: Props) {
                                 >
                                     Log in
                                 </Link>
-                                <Link
-                                    href="/register"
-                                    className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"
-                                >
-                                    Register
-                                </Link>
+                                {registration_enabled !== false && (
+                                    <Link
+                                        href="/register"
+                                        className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"
+                                    >
+                                        Register
+                                    </Link>
+                                )}
                             </>
                         )}
                     </nav>

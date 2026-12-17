@@ -83,6 +83,38 @@ async fn unverified_profiles_and_cancelled_logins_get_no_account(app: Applicatio
 }
 
 #[laravel::test]
+async fn closed_registration_blocks_new_social_accounts(app: Application) -> laravel::Result<()> {
+    app::settings::set(app::settings::REGISTRATION_ENABLED, false).await?;
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-555")
+            .name("New Person")
+            .verified_email("newperson@example.com"),
+    );
+
+    app.get("/auth/google/callback").await.assert_redirect_to("/login");
+    assert!(
+        User::first_where(User::email.eq("newperson@example.com"))
+            .await?
+            .is_none(),
+        "a closed registration refuses to create the account"
+    );
+
+    // An existing account still signs in while registration is closed.
+    let existing = User::factory().create().await?;
+    let email = existing.email.clone();
+    let _linked = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-556")
+            .name("Existing Person")
+            .verified_email(email),
+    );
+    app.get("/auth/google/callback").await.assert_redirect_to("/dashboard");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn social_usernames_avoid_reserved_names_and_organizations(app: Application) -> laravel::Result<()> {
     create!(Organization {
         slug: "taylor",

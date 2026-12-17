@@ -17,7 +17,7 @@ interface Props extends SharedProps {
 }
 
 export default function Welcome({ repositories }: Props) {
-    const { auth } = useShared<Props>();
+    const { auth, registration_enabled } = useShared<Props>();
     const user = auth?.user;
 
     return (
@@ -42,12 +42,14 @@ export default function Welcome({ repositories }: Props) {
                                 >
                                     Log in
                                 </Link>
-                                <Link
-                                    href="/register"
-                                    className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"
-                                >
-                                    Register
-                                </Link>
+                                {registration_enabled !== false && (
+                                    <Link
+                                        href="/register"
+                                        className="rounded-md bg-[#1b1b18] px-3 py-1.5 font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"
+                                    >
+                                        Register
+                                    </Link>
+                                )}
                             </>
                         )}
                     </nav>
@@ -62,7 +64,7 @@ export default function Welcome({ repositories }: Props) {
                         personal access token, and browse everything in the browser.
                     </p>
                     <div className="mt-8 flex gap-3">
-                        {!user && (
+                        {!user && registration_enabled !== false && (
                             <Link
                                 href="/register"
                                 className="rounded-md bg-[#1b1b18] px-5 py-2.5 text-sm font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"

@@ -132,8 +132,14 @@ pub async fn callback(
         Err(oauth::Error::Denied) => return Ok(Redirect::to("/login")),
         Err(error) => return Err(error.into()),
     };
-    let Some(user) = find_or_create(&profile).await? else {
-        return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
+    let user = match find_or_create(&profile).await? {
+        Lookup::User(user) => user,
+        Lookup::Unconfirmed => {
+            return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
+        }
+        Lookup::RegistrationClosed => {
+            return Ok(Redirect::to("/login").with("status", "Registration is closed."));
+        }
     };
     if user.is_deleted() {
         return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address."));
@@ -152,14 +158,25 @@ pub async fn callback(
     Ok(Redirect::intended(super::dashboard::show, ()))
 }
 
-async fn find_or_create(profile: &oauth::User) -> laravel::Result<Option<User>> {
+/// What matching an external profile against the local accounts produced.
+#[allow(clippy::large_enum_variant)]
+enum Lookup {
+    /// An existing account: linked by provider id, or by verified email.
+    User(User),
+    /// The provider did not assert a verified email address.
+    Unconfirmed,
+    /// No local account matches and registration is closed.
+    RegistrationClosed,
+}
+
+async fn find_or_create(profile: &oauth::User) -> laravel::Result<Lookup> {
     if let Some(linked) =
         User::first_where(User::provider.eq(&profile.provider) & User::provider_id.eq(&profile.id)).await?
     {
-        return Ok(Some(linked));
+        return Ok(Lookup::User(linked));
     }
     let Some(email) = profile.verified_email() else {
-        return Ok(None);
+        return Ok(Lookup::Unconfirmed);
     };
     let email = email.to_owned();
     if let Some(mut user) = User::first_where(User::email.eq(&email)).await? {
@@ -178,7 +195,10 @@ async fn find_or_create(profile: &oauth::User) -> laravel::Result<Option<User>> 
             .await?;
         }
 
-        return Ok(Some(user));
+        return Ok(Lookup::User(user));
+    }
+    if !crate::settings::get_bool(crate::settings::REGISTRATION_ENABLED, true).await? {
+        return Ok(Lookup::RegistrationClosed);
     }
     let username = unique_username(profile).await?;
     let user = create!(User {
@@ -196,7 +216,7 @@ async fn find_or_create(profile: &oauth::User) -> laravel::Result<Option<User>> 
     })
     .await?;
 
-    Ok(Some(user))
+    Ok(Lookup::User(user))
 }
 
 /// Derives an unused, valid username from the provider nickname (or name, or email local part).

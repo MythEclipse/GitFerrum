@@ -145,3 +145,15 @@ async fn guests_are_sent_to_the_login_page(app: Application) {
     app.get("/settings").await.assert_redirect_contains("/login");
     app.get("/dashboard").await.assert_redirect_contains("/login");
 }
+
+#[laravel::test]
+async fn the_register_page_is_closed_when_registration_is_off(app: Application) -> laravel::Result<()> {
+    app::settings::set(app::settings::REGISTRATION_ENABLED, false).await?;
+
+    app.get("/register").await.assert_redirect_to("/login");
+
+    app::settings::set(app::settings::REGISTRATION_ENABLED, true).await?;
+    app.get("/register").await.assert_inertia().component("Auth/Register");
+
+    Ok(())
+}

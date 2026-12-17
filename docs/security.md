@@ -210,7 +210,8 @@ Git routes are outside that group on purpose (git clients have no session or tok
   503 to everything except `/up`, `/metrics`, `/login`, `/logout`, `/admin` and built assets;
   administrators can therefore always reach `/admin/settings` after signing in and turn it off.
 - With registration closed the registration endpoint rejects new accounts with a validation
-  error before any user row is created.
+  error before any user row is created, `/register` redirects to `/login`, and a first-time
+  social sign-in does not create an account (existing accounts still sign in).
 
 ## Admin token management
 

@@ -678,6 +678,7 @@ export interface SharedProps {
     name: string;
     status?: string | null;
     notifications_unread?: number;
+    registration_enabled?: boolean;
     auth: { user: AuthUser | null };
     [key: string]: unknown;
 }

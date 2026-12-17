@@ -27,6 +27,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             notifications_unread => unread,
+            registration_enabled => crate::settings::get_bool(crate::settings::REGISTRATION_ENABLED, true).await?,
             auth,
         })
     }

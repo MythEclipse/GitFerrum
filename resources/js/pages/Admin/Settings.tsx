@@ -40,7 +40,7 @@ export default function AdminSettings({ registration_enabled, maintenance_mode, 
                     <span>
                         <span className="block text-sm font-medium">Open registration</span>
                         <span className="block text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                            When off, the registration form refuses new accounts.
+                            When off, neither the password form nor social sign-in can create new accounts.
                         </span>
                     </span>
                 </label>

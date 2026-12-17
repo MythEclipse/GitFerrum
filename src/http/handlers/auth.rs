@@ -81,8 +81,14 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     Ok(Redirect::intended(super::dashboard::show, ()))
 }
 
-pub async fn show_register() -> Page {
-    inertia::render("Auth/Register", ())
+pub async fn show_register() -> laravel::Result<Response> {
+    if !crate::settings::get_bool(crate::settings::REGISTRATION_ENABLED, true).await? {
+        return Ok(Redirect::to("/login")
+            .with("status", "Registration is closed.")
+            .into_response());
+    }
+
+    Ok(inertia::render("Auth/Register", ()).into_response())
 }
 
 #[laravel::input(fills = User)]

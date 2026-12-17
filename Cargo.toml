@@ -28,7 +28,7 @@ gix = { version = "0.91.0", default-features = false, features = [
 gix-pack = "0.78"
 hmac = "0.13"
 hex = "0.4.3"
-laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs", "s3"] }
 mimalloc = "0.1"
 pulldown-cmark = "0.13.6"
 rand = "0.10"

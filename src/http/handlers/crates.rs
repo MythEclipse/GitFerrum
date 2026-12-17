@@ -259,13 +259,7 @@ pub async fn publish(
         created_by_id: Some(user.id),
     })
     .await?;
-    let (root, repository_id, row_id, data) = (
-        store::root().join("registry"),
-        repository.id,
-        row.id,
-        crate_bytes.to_vec(),
-    );
-    let stored = crate::git::blocking(move || Ok(store::store(&root, repository_id, row_id, &data)?)).await?;
+    let stored = store::store(&store::root().join("registry"), repository.id, row.id, crate_bytes).await?;
     if stored != checksum {
         row.delete().await?;
         return Ok(cargo_error(StatusCode::INTERNAL_SERVER_ERROR, "Can't store the crate."));
@@ -301,14 +295,7 @@ pub async fn download(
     else {
         return Ok(cargo_error(StatusCode::NOT_FOUND, "No such crate version."));
     };
-    let (root, repository_id, row_id, checksum) = (
-        store::root().join("registry"),
-        repository.id,
-        row.id,
-        row.checksum.clone(),
-    );
-    let Some(bytes) = crate::git::blocking(move || Ok(store::read(&root, repository_id, row_id, &checksum))).await?
-    else {
+    let Some(bytes) = store::read(&store::root().join("registry"), repository.id, row.id, &row.checksum).await? else {
         return Ok(cargo_error(StatusCode::NOT_FOUND, "The crate file is missing."));
     };
     let mut response = bytes.into_response();

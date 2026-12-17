@@ -8,7 +8,6 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::git::blocking;
 use crate::http::handlers::access::Access;
 use crate::http::handlers::api::{authenticate, forbidden, not_found, unauthenticated, visible_repository};
 use crate::http::handlers::profiles::Profile;
@@ -150,9 +149,7 @@ pub async fn upload(
             .await?
         }
     };
-    let (root, repository_id, package_id) = (store::root(), repository.id, package_row.id);
-    let data = bytes.clone();
-    let sha256 = blocking(move || Ok(store::store(&root, repository_id, package_id, &data)?)).await?;
+    let sha256 = store::store(&store::root(), repository.id, package_row.id, &bytes).await?;
     let size_bytes = bytes.len() as u64;
     let existing = PackageVersion::query()
         .filter(PackageVersion::package_id.eq(package_row.id) & PackageVersion::version.eq(&version))
@@ -169,12 +166,7 @@ pub async fn upload(
             })
             .await?;
             if old_sha != sha256 {
-                let (root, repository_id, package_id) = (store::root(), repository.id, package_row.id);
-                blocking(move || {
-                    store::remove(&root, repository_id, package_id, &old_sha)?;
-                    Ok(())
-                })
-                .await?;
+                store::remove(&store::root(), repository.id, package_row.id, &old_sha).await?;
             }
         }
         None => {
@@ -224,8 +216,7 @@ pub async fn download(
     else {
         return Ok(not_found());
     };
-    let (root, repository_id, package_id, sha) = (store::root(), repository.id, package_row.id, row.sha256.clone());
-    let Some(bytes) = blocking(move || Ok(store::read(&root, repository_id, package_id, &sha))).await? else {
+    let Some(bytes) = store::read(&store::root(), repository.id, package_row.id, &row.sha256).await? else {
         return Ok(not_found());
     };
     let mut response = bytes.into_response();
@@ -273,13 +264,9 @@ pub async fn destroy(
     else {
         return Ok(not_found());
     };
-    let (root, repository_id, package_id, sha) = (store::root(), repository.id, package_row.id, row.sha256.clone());
+    let sha = row.sha256.clone();
     row.delete().await?;
-    blocking(move || {
-        store::remove(&root, repository_id, package_id, &sha)?;
-        Ok(())
-    })
-    .await?;
+    store::remove(&store::root(), repository.id, package_row.id, &sha).await?;
 
     Ok(Json(json!({ "deleted": true, "name": package_name, "version": version })).into_response())
 }

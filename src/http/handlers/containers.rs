@@ -162,8 +162,7 @@ pub async fn blob(
         return Ok(docker_error(StatusCode::NOT_FOUND, "BLOB_UNKNOWN", "blob unknown"));
     };
     let hex = digest.trim_start_matches("sha256:").to_owned();
-    let (root, repository_id, row_id) = (registry_root(), repository.id, row.id);
-    let Some(bytes) = crate::git::blocking(move || Ok(store::read(&root, repository_id, row_id, &hex))).await? else {
+    let Some(bytes) = store::read(&registry_root(), repository.id, row.id, &hex).await? else {
         return Ok(docker_error(StatusCode::NOT_FOUND, "BLOB_UNKNOWN", "blob unknown"));
     };
     let mut response = bytes.into_response();
@@ -405,8 +404,7 @@ pub async fn finish_upload(
         }
     };
     if is_new {
-        let (root, repository_id, row_id, bytes) = (registry_root(), repository.id, row.id, computed.1.clone());
-        crate::git::blocking(move || Ok(store::store(&root, repository_id, row_id, &bytes)?)).await?;
+        store::store(&registry_root(), repository.id, row.id, &computed.1).await?;
     }
     let path = upload_root().join(&token);
     crate::git::blocking(move || {
@@ -466,8 +464,7 @@ pub async fn manifest(
         ));
     };
     let hex = digest.trim_start_matches("sha256:").to_owned();
-    let (root, repository_id, row_id) = (registry_root(), repository.id, row.id);
-    let Some(bytes) = crate::git::blocking(move || Ok(store::read(&root, repository_id, row_id, &hex))).await? else {
+    let Some(bytes) = store::read(&registry_root(), repository.id, row.id, &hex).await? else {
         return Ok(docker_error(
             StatusCode::NOT_FOUND,
             "MANIFEST_UNKNOWN",
@@ -548,8 +545,7 @@ pub async fn put_manifest(
             created_by_id: Some(user.id),
         })
         .await?;
-        let (root, repository_id, row_id) = (registry_root(), repository.id, row.id);
-        crate::git::blocking(move || Ok(store::store(&root, repository_id, row_id, &bytes)?)).await?;
+        store::store(&registry_root(), repository.id, row.id, &bytes).await?;
     }
     if !is_digest {
         match ContainerTag::query()

@@ -121,8 +121,7 @@ pub async fn download(
     else {
         return Ok(npm_error(StatusCode::NOT_FOUND, "Not found"));
     };
-    let (root, repository_id, row_id, sha) = (registry_root(), repository.id, row.id, row.sha256.clone());
-    let Some(bytes) = crate::git::blocking(move || Ok(store::read(&root, repository_id, row_id, &sha))).await? else {
+    let Some(bytes) = store::read(&registry_root(), repository.id, row.id, &row.sha256).await? else {
         return Ok(npm_error(StatusCode::NOT_FOUND, "Not found"));
     };
     let mut response = bytes.into_response();
@@ -253,8 +252,7 @@ pub async fn publish(
             created_by_id: Some(user.id),
         })
         .await?;
-        let (root, repository_id, row_id, data) = (registry_root(), repository.id, row.id, bytes.clone());
-        crate::git::blocking(move || Ok(store::store(&root, repository_id, row_id, &data)?)).await?;
+        store::store(&registry_root(), repository.id, row.id, &bytes).await?;
     }
 
     Ok((StatusCode::CREATED, Json(json!({ "ok": true }))).into_response())

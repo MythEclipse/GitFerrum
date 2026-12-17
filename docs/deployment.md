@@ -57,6 +57,7 @@ details for anyone to see.
 | `LOG_CHANNEL` / `LOG_LEVEL` | `stderr` / `info` | Where logs go and how much is kept |
 | `LOG_FORMAT=json` | unset | JSON log lines; the access log line carries `method`, `path`, `status`, `duration_ms` |
 | `SESSION_DRIVER` / `CACHE_STORE` | `database` | Session and cache stores (see `.env.example`); rate-limit counters live in the cache store, so use a store shared by every app instance (database or Redis) |
+| `AWS_BUCKET` + `AWS_ENDPOINT` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_DEFAULT_REGION` / `AWS_USE_PATH_STYLE_ENDPOINT` | unset | When a bucket is set, registry and package blobs live in that S3-compatible bucket instead of on disk (see [Registry and package storage](#registry-and-package-storage)) |
 
 ## Database
 
@@ -85,6 +86,33 @@ $GIT_STORAGE_PATH/
 Backups copy `users/` and `lfs/` (see below); `locks/` is ephemeral. Keep the directory on a
 filesystem with enough room for the largest pushes and run it with permissions that only the
 service user can read (`chmod 700` on the root).
+
+## Registry and package storage
+
+The registries — container images (`registry`), npm (`npm`), Composer (`composer`), crates
+(`registry`), generic packages (`packages`) and workflow artifacts (`workflow-artifacts`) — keep
+their uploaded bytes as objects. By default those objects are files under `GIT_STORAGE_PATH`,
+next to the bare repositories. Set `AWS_BUCKET` (plus the rest of the bucket's settings) to keep
+them in an S3-compatible bucket instead:
+
+```ini
+AWS_BUCKET=gitferrum
+AWS_ENDPOINT=https://s3.example.com
+AWS_DEFAULT_REGION=us-east-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_USE_PATH_STYLE_ENDPOINT=true   # for MinIO-style, path-addressed services
+```
+
+The object key mirrors the on-disk layout relative to `GIT_STORAGE_PATH`: the namespace path
+followed by `packages/<repository_id>/<package_id>/<sha256>.bin` — for example
+`packages/registry/packages/3/12/<sha256>.bin` for a container blob. A bucket and a filesystem
+root therefore hold the same tree, and moving between them is a copy. Without `AWS_BUCKET`
+nothing changes: everything is on disk.
+
+The bare Git repositories and the Git LFS objects are not affected — the Git engine needs real
+files, so those stay under `GIT_STORAGE_PATH` and are what `backup:create` copies. Back the
+bucket up with the bucket's own tooling (versioning, replication or a sync).
 
 ## Running the server
 

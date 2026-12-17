@@ -801,9 +801,7 @@ pub async fn upload_artifact(
     if bytes.len() > store::MAX_BYTES {
         invalid!(body => "Artifacts are limited to 50 MiB.");
     }
-    let (root, repository_id, run_id) = (artifacts_root(), run.repository_id, run.id);
-    let data = bytes.clone();
-    let sha256 = blocking(move || Ok(store::store(&root, repository_id, run_id, &data)?)).await?;
+    let sha256 = store::store(&artifacts_root(), run.repository_id, run.id, &bytes).await?;
     let size_bytes = bytes.len() as u64;
     let existing = WorkflowArtifact::query()
         .filter(WorkflowArtifact::workflow_run_id.eq(run.id) & WorkflowArtifact::name.eq(&artifact_name))
@@ -821,12 +819,7 @@ pub async fn upload_artifact(
             })
             .await?;
             if old_sha != sha256 {
-                let (root, repository_id, run_id) = (artifacts_root(), run.repository_id, run.id);
-                blocking(move || {
-                    store::remove(&root, repository_id, run_id, &old_sha)?;
-                    Ok(())
-                })
-                .await?;
+                store::remove(&artifacts_root(), run.repository_id, run.id, &old_sha).await?;
             }
         }
         None => {
@@ -899,8 +892,7 @@ pub async fn download_artifact(
     else {
         return Ok(not_found());
     };
-    let (root, repository_id, run_id, sha) = (artifacts_root(), repository.id, run.id, row.sha256.clone());
-    let Some(bytes) = blocking(move || Ok(store::read(&root, repository_id, run_id, &sha))).await? else {
+    let Some(bytes) = store::read(&artifacts_root(), repository.id, run.id, &row.sha256).await? else {
         return Ok(not_found());
     };
     let mut response = bytes.into_response();
@@ -948,13 +940,9 @@ pub async fn delete_artifact(
     else {
         return Ok(not_found());
     };
-    let (root, repository_id, run_id, sha) = (artifacts_root(), repository.id, run.id, row.sha256.clone());
+    let sha = row.sha256.clone();
     row.delete().await?;
-    blocking(move || {
-        store::remove(&root, repository_id, run_id, &sha)?;
-        Ok(())
-    })
-    .await?;
+    store::remove(&artifacts_root(), repository.id, run.id, &sha).await?;
 
     Ok(Json(json!({ "deleted": true, "name": artifact_name })).into_response())
 }

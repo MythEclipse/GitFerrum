@@ -101,8 +101,11 @@ log "release $SHA installed at $REL"
 # bws-exec supplies DATABASE_URL / APP_KEY / ... from Bitwarden Secrets Manager
 # exactly as the unit does, so the migration sees the same environment.
 log "running migrations"
-if ! runuser -u "$APP_USER" -- /usr/local/bin/bws-exec gitferrum \
-      "$REL/GitFerrum" migrate --force; then
+# cd into the release: the framework reads `.env` from the working directory and
+# an unreadable one (e.g. /root/.env, when runuser inherits root's cwd) is fatal,
+# not optional. The release dir has no .env; the env comes from bws-exec.
+if ! ( cd "$REL" && runuser -u "$APP_USER" -- /usr/local/bin/bws-exec gitferrum \
+         "$REL/GitFerrum" migrate --force ); then
   die "migration failed — current symlink untouched, service left on the previous release"
 fi
 

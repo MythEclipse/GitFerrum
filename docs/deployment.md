@@ -227,6 +227,38 @@ spare host or a scratch database goes:
    personal access token works.
 5. Take a fresh backup of the restored system and run `backup:verify` on it.
 
+## Deploying (CI)
+
+Every push to `main` runs `.github/workflows/deploy.yml`:
+
+1. the `rust` and `frontend` jobs run the same checks as `ci.yml`, so a red gate stops the
+   release;
+2. the `build` job compiles the binary (`cargo build --release --locked`), builds the dashboard,
+   and uploads `payload.tar.gz` and `payload.sha256` as the `gitferrum-release` artifact of that
+   run;
+3. the `deploy` job connects with an SSH key whose forced command on the host is
+   `/usr/local/bin/gh-actions-gitferrum` (allowlist: `status` and `deploy <run-id> <sha>`) and
+   runs `deploy <run-id> <sha>`.
+
+The runner never pushes a payload. The host side, `deploy/deploy.sh`, pulls the artifact of that
+run from the GitHub API with the host's own `gh` login, checks the sha256 before unpacking, then:
+
+- installs the release into `/opt/gitferrum/releases/<sha>/` (binary, `public/`, `resources/`);
+- runs `migrate --force` through `bws-exec gitferrum`, the same secret wrapper the unit uses;
+- flips `/opt/gitferrum/current` atomically, restarts `gitferrum.service` and
+  `gitferrum-ssh.service`, and requires `http://127.0.0.1:8400/up` to answer 200 — on failure it
+  restores the previous symlink;
+- keeps the five newest releases.
+
+Re-reading itself from the repository at the sha being deployed makes a fix to the deploy script
+take effect with the release that carries it.
+
+Host layout: code in `/opt/gitferrum` (`releases/`, `current`), data in `/var/lib/gitferrum`
+(`GIT_STORAGE_PATH` and the SSH host key), Caddy serving `git.imrnes.team` → `127.0.0.1:8400`,
+SSH transport on `:2223` (`ssh://git@git.imrnes.team:2223/{owner}/{repo}.git`), configuration in
+Bitwarden Secrets Manager under the `gitferrum_` prefix (`gitferrum_database_url` →
+`DATABASE_URL`, and so on). Repository secrets: `IMRNES_HOST`, `IMRNES_USER`, `IMRNES_SSH_KEY`.
+
 ## Security checklist
 
 - `APP_DEBUG=false`, `APP_ENV=production`, a production-only `APP_KEY`.

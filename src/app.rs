@@ -25,6 +25,11 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // The TLS-terminating reverse proxy runs on loopback (Caddy forwards to
+            // 127.0.0.1:8400), so its X-Forwarded-* headers are trusted and the client
+            // IP is read from X-Forwarded-For. Without this every request looks like
+            // 127.0.0.1 and URLs generated from the request come out as http://.
+            middleware.trust_proxies(["127.0.0.1", "::1"]);
             middleware.append(record_request_metrics);
             middleware.append(maintenance_mode);
             middleware.web(|web| {

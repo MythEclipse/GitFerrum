@@ -1,0 +1,236 @@
+name: Deploy
+
+# Deploys main to the imrnes VPS as a native systemd service behind
+# https://git.imrnes.team (Caddy -> 127.0.0.1:8400, SSH transport on :2223).
+#
+# The runner never pushes a payload. It builds the release binary and the
+# dashboard bundle, uploads them as a workflow artifact, then asks the host to
+# deploy over an SSH key whose forced command is /usr/local/bin/gh-actions-gitferrum
+# (`deploy <run-id> <sha>`). The host pulls the artifact of that run from the
+# GitHub API with its own gh login, verifies the digest, installs the release,
+# runs migrations, flips /opt/gitferrum/current, restarts the units and checks
+# /up. deploy/deploy.sh is the host-side script; it re-reads itself from the repo
+# at the sha being deployed, so a fix to it travels with the commit.
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+concurrency:
+    group: deploy
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    IMRNES_HOST: ${{ secrets.IMRNES_HOST }}
+    IMRNES_USER: ${{ secrets.IMRNES_USER }}
+
+jobs:
+    # Everything that must be true before a release can ship. Both jobs gate the
+    # build via needs:, so a red check cannot reach production.
+    rust:
+        name: Rust
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DATABASE_URL: postgres://postgres:***@127.0.0.1:5432/laravel
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Typecheck
+              run: npm run types:check
+
+            - name: Lint and format
+              run: npm run check
+
+    build:
+        name: Build release payload
+        needs: [rust, frontend]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            # --locked refuses to update Cargo.lock, so the deployed binary is built
+            # from exactly the dependency versions that were committed and tested.
+            - name: Build the release binary
+              run: cargo build --release --locked
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install the dashboard's dependencies
+              run: npm ci
+
+            # The dashboard bundle is built here, not on the host: the host has no
+            # Node toolchain and receives the finished public/build/ in the payload.
+            - name: Build the dashboard
+              run: npm run build
+
+            # The payload is what the host installs as /opt/gitferrum/releases/<sha>/:
+            # the binary, the page templates (resources/views) and the built assets.
+            - name: Assemble the release payload
+              run: |
+                  set -euo pipefail
+                  rm -rf payload
+                  mkdir -p payload/public payload/resources
+                  cp target/release/GitFerrum payload/GitFerrum
+                  chmod 0755 payload/GitFerrum
+                  cp -a public/build payload/public/build
+                  [ -f public/favicon.ico ] && cp public/favicon.ico payload/public/
+                  cp -a resources/views payload/resources/views
+                  tar -C payload -czf payload.tar.gz .
+                  sha256sum payload.tar.gz | awk '{print $1}' > payload.sha256
+                  ls -l payload.tar.gz payload.sha256
+                  find payload -maxdepth 3 | sort | head -30
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: gitferrum-release
+                  path: |
+                      payload.tar.gz
+                      payload.sha256
+                  retention-days: 14
+
+    deploy:
+        name: Deploy to imrnes
+        needs: build
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - name: Install the deploy key
+              env:
+                  KEY: ${{ secrets.IMRNES_SSH_KEY }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p ~/.ssh
+                  chmod 700 ~/.ssh
+                  # Written by redirection, never echoed through a pipe, so the key
+                  # does not appear in any process's argv.
+                  printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+                  chmod 600 ~/.ssh/deploy_key
+                  # CI secrets can carry CRLF endings; a stray \r makes ssh reject
+                  # the key with an unhelpful "invalid format" error.
+                  sed -i 's/\r$//' ~/.ssh/deploy_key
+                  ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
+                  # ssh-keyscan intermittently fails (the host rate-limits concurrent
+                  # handshakes); retry instead of dying before a byte is shipped.
+                  for attempt in 1 2 3 4 5; do
+                    if ssh-keyscan -H "$IMRNES_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+                      break
+                    fi
+                    if [ "$attempt" = "5" ]; then
+                      echo "::error::could not read host key for $IMRNES_HOST after 5 attempts"
+                      exit 1
+                    fi
+                    sleep $((attempt * 3))
+                  done
+
+            - name: Verify the host is reachable and the key is restricted
+              run: |
+                  set -euo pipefail
+                  ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+                      "$IMRNES_USER@$IMRNES_HOST" "status"
+
+                  # Negative control. If the forced command ever lets a shell
+                  # through, the key is not restricted and the deploy must not
+                  # proceed.
+                  if ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+                       "$IMRNES_USER@$IMRNES_HOST" "id" 2>/dev/null; then
+                    echo "::error::the deploy key obtained a shell - refusing to deploy"
+                    exit 1
+                  fi
+                  echo "key is restricted to the deploy allowlist (shell refused as expected)"
+
+            # The host pulls the artifact of THIS run by id and deploys the sha.
+            # It prints its own progress to the job log; the ssh exit code is the
+            # deploy result.
+            - name: Deploy
+              run: |
+                  set -euo pipefail
+                  ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+                      "$IMRNES_USER@$IMRNES_HOST" "deploy ${{ github.run_id }} ${{ github.sha }}"
+
+            # Proves the public path — DNS, TLS, Caddy and the app together —
+            # because a unit can be active while Caddy serves a 502.
+            - name: Verify the public URL
+              run: |
+                  set -euo pipefail
+                  ok=0
+                  for attempt in $(seq 1 12); do
+                    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
+                             "https://git.imrnes.team/up" || echo 000)
+                    echo "attempt $attempt: https://git.imrnes.team/up -> $code"
+                    if [ "$code" = "200" ]; then
+                      ok=1
+                      break
+                    fi
+                    sleep 5
+                  done
+                  if [ "$ok" != "1" ]; then
+                    echo "::error::https://git.imrnes.team/up did not return 200"
+                    exit 1
+                  fi
+                  echo "git.imrnes.team is serving"
+
+            - name: Probe the deploy allowlist on failure
+              if: failure()
+              run: |
+                  ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+                      "$IMRNES_USER@$IMRNES_HOST" "status" 2>&1 || true

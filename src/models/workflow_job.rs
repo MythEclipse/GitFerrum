@@ -10,6 +10,8 @@ pub struct WorkflowJob {
     pub id: u64,
     pub workflow_run_id: u64,
     pub name: String,
+    /// Shell command this job runs, from the workflow definition; empty for name-only jobs.
+    pub command: String,
     pub status: WorkflowStatus,
     pub runner_id: Option<u64>,
     pub started_at: Option<Timestamp>,

@@ -88,6 +88,7 @@ async fn workflows_run_due(console: &mut Console) -> laravel::Result<u8> {
                 create!(WorkflowJob {
                     workflow_run: &run,
                     name: job.as_str(),
+                    command: definition.commands.get(job).cloned().unwrap_or_default(),
                     status: WorkflowStatus::Queued,
                     runner_id: None,
                     started_at: None,

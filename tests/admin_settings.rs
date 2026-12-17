@@ -261,6 +261,7 @@ async fn admins_monitor_workflow_jobs(app: Application) -> laravel::Result<()> {
         create!(WorkflowJob {
             workflow_run: &run,
             name: name,
+            command: "",
             status: WorkflowStatus::Queued,
             runner_id: None,
             started_at: None,

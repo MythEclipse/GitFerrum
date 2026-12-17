@@ -11,7 +11,7 @@ use laravel::time::Timestamp;
 use crate::git::transport::receive_pack::{self, BranchRule, PushPolicy};
 use crate::git::transport::upload_pack;
 use crate::git::{GitError, blocking, engine, storage};
-use crate::models::{BranchProtection, PersonalAccessToken, Repository, RepositoryRole, User};
+use crate::models::{BranchProtection, PersonalAccessToken, Repository, RepositoryRole, Runner, User};
 use crate::webhooks;
 
 #[laravel::query]
@@ -42,7 +42,7 @@ pub async fn info_refs(
 
     match service {
         UPLOAD_PACK => {
-            if !row.can_read(user.as_ref()).await? {
+            if !row.can_read(user.as_ref()).await? && !runner_can_read(&request, &row).await? {
                 return Ok(access_denied(user.is_none()));
             }
             let wants_v2 = upload_pack::wants_v2(request.header("git-protocol"));
@@ -97,7 +97,7 @@ pub async fn upload_pack(
         return Ok(not_found());
     };
     let user = authenticate(&request).await?;
-    if !row.can_read(user.as_ref()).await? {
+    if !row.can_read(user.as_ref()).await? && !runner_can_read(&request, &row).await? {
         return Ok(access_denied(user.is_none()));
     }
 
@@ -265,6 +265,21 @@ pub(crate) async fn authenticate(request: &Request) -> laravel::Result<Option<Us
     }
 
     Ok(None)
+}
+
+/// A runner's own bearer token grants read-only Git access to its one repository, so the
+/// bundled runner can check out the commit it is building.
+async fn runner_can_read(request: &Request, repository: &Repository) -> laravel::Result<bool> {
+    let Some(value) = request.header("authorization") else {
+        return Ok(false);
+    };
+    let Some(token) = value.strip_prefix("Bearer ").or_else(|| value.strip_prefix("bearer ")) else {
+        return Ok(false);
+    };
+
+    Ok(Runner::find_by_token(token.trim())
+        .await?
+        .is_some_and(|runner| runner.repository_id == repository.id))
 }
 
 fn git_response(content_type: &'static str, body: Vec<u8>) -> Response {

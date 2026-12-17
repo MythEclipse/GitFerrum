@@ -102,6 +102,20 @@ Inertia/React web UI, a JSON API, Git Smart HTTP and an SSH Git transport on the
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **CI workflows and bundled runner**: each repository reads JSON workflow definitions from
+  `.gitferrum/workflows/<name>.json` on the default branch (`name`, `jobs`, `on` of `manual`,
+  `push`, `schedule` with a five-field UTC cron `schedule`). A job is a name or an object
+  `{"name": "build", "run": "cargo build"}`; runs start from the Actions page, on pushes to the
+  default branch or on schedule. `/api/runner/jobs/claim` hands the oldest queued job to a
+  runner registered for the repository (`command`, `sha`, `ref`, owner and repository are
+  included), runners post log chunks and a success/failure report, and finished runs record a
+  commit status plus optional artifacts. A runner's bearer token also grants read-only Git HTTP
+  fetch of its one repository. `runner:work --token <runner token>` polls claims, checks out the
+  commit, and runs each job command inside bubblewrap (`--unshare-pid/ipc/uts`, read-only
+  filesystem with only the job directory writable, scrubbed environment; `--no-network` removes
+  network; `--no-sandbox` skips isolation for local development). Add `run` commands to jobs for
+  the bundled runner; jobs without one fail with a clear message and must be handled by an
+  external runner.
 - **Admin organizations and site settings**: `/admin/organizations` lists every organization with
   member and repository counts and lets an admin delete one that has no repositories (audited as
   `organization.deleted`); `/admin/settings` edits two site-wide switches stored in the `settings`
@@ -429,9 +443,8 @@ browser (login, dashboard, repository, tree/file view, commit list and diff).
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- A bundled sandboxed runner (workflow definitions list job names only; job execution is by
-  external runners polling the runner API — an in-process/bundled runner needs a workflow
-  step-command schema and an agreed sandbox) and external integrations beyond webhooks.
+- External integrations beyond webhooks (the plan's wording is open; no specific provider
+  was requested).
 - Push over SSH is supported; `git-lfs-authenticate` over SSH is not.
 - Release asset attachments and downloads, e-mail delivery of organization invitations.
 - Syntax highlighting in the file viewer, shallow clones.

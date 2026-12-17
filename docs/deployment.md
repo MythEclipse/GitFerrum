@@ -146,6 +146,22 @@ not publish it. `/up` is the liveness endpoint for load balancers and monitors.
 - One structured access log line per request is written through `tracing` (`method`, `path`,
   `status`, `duration_ms`). With `LOG_FORMAT=json` each line is a JSON object.
 
+## Bundled runner
+
+Register a runner for a repository from its Actions page (the token is shown once), then start
+the bundled runner as a separate unprivileged OS user, not inside the web process:
+
+```sh
+./GitFerrum runner:work --server http://127.0.0.1:8000 --token <runner token> \
+  --workspace storage/runner
+```
+
+It needs the `bwrap` (bubblewrap) binary; jobs run inside a bubblewrap sandbox with only their
+checkout directory writable and network enabled unless `--no-network` is passed. Use `--once` to
+claim at most one job (cron), and `--no-sandbox` only for local development. Workflow job objects
+need a `run` command (`{"name": "build", "run": "cargo build"}`); name-only jobs are run by
+external runners implementing the same claim/logs/complete API.
+
 ## SSH transport
 
 Generate a host key once (the default path is `storage/ssh_host_ed25519_key`):

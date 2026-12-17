@@ -314,6 +314,7 @@ pub async fn store(
         create!(WorkflowJob {
             workflow_run: &run,
             name: job.as_str(),
+            command: definition.commands.get(job).cloned().unwrap_or_default(),
             status: WorkflowStatus::Queued,
             runner_id: None,
             started_at: None,
@@ -575,15 +576,33 @@ pub async fn claim_job(request: Request) -> laravel::Result<Response> {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
 
+    let repository = Repository::first_where(Repository::id.eq(runner.repository_id)).await?;
+    let owner = match &repository {
+        Some(repository) => match repository.organization_id {
+            Some(organization_id) => {
+                crate::models::Organization::first_where(crate::models::Organization::id.eq(organization_id))
+                    .await?
+                    .map(|organization| organization.slug)
+            }
+            None => User::first_where(User::id.eq(repository.owner_id))
+                .await?
+                .map(|user| user.username),
+        },
+        None => None,
+    };
+
     Ok(Json(json!({
         "job": {
             "id": job.id,
             "name": job.name,
+            "command": job.command,
             "run_id": run.id,
             "workflow_name": run.workflow_name,
             "workflow_path": run.workflow_path,
             "ref": run.reference,
             "sha": run.sha,
+            "owner": owner,
+            "repository": repository.map(|repository| repository.name),
         }
     }))
     .into_response())
@@ -991,6 +1010,7 @@ pub(crate) async fn dispatch_push(repository: &Repository, user: &User, refs: &[
                 create!(WorkflowJob {
                     workflow_run: &run,
                     name: job.as_str(),
+                    command: definition.commands.get(job).cloned().unwrap_or_default(),
                     status: WorkflowStatus::Queued,
                     runner_id: None,
                     started_at: None,

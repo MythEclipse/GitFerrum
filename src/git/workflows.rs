@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Serialize;
@@ -10,13 +11,17 @@ use super::error::GitError;
 pub const WORKFLOW_DIR: &str = ".gitferrum/workflows";
 
 /// A workflow definition read from `.gitferrum/workflows/<stem>.json` on the default branch.
-/// The file is a JSON object `{ "name": "CI", "jobs": ["build", "test"] }`; `name` defaults to
-/// the file stem and jobs are listed in order.
+/// The file is a JSON object `{ "name": "CI", "jobs": ["build", "test"] }`; a job entry may also
+/// be `{ "name": "build", "run": "cargo build" }` to give it a shell command for runners.
+/// `name` defaults to the file stem and jobs are listed in order.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WorkflowDefinition {
     pub path: String,
     pub name: String,
     pub jobs: Vec<String>,
+    /// Shell commands per job name, for object job entries; missing jobs have no command.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub commands: BTreeMap<String, String>,
     /// Events that start this workflow: `manual`, `push` and/or `schedule`; defaults to `manual`.
     pub events: Vec<String>,
     /// Five-field cron expression (UTC) for `schedule`, when present and valid.
@@ -68,15 +73,27 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
         return None;
     }
     let mut jobs: Vec<String> = Vec::new();
+    let mut commands: BTreeMap<String, String> = BTreeMap::new();
     for job in value.get("jobs")?.as_array()? {
-        let Some(job) = job.as_str() else {
-            continue;
+        let (name, command) = match job {
+            serde_json::Value::String(name) => (name.as_str(), None),
+            serde_json::Value::Object(object) => (
+                object.get("name").and_then(|name| name.as_str()).unwrap_or_default(),
+                object.get("run").and_then(|run| run.as_str()).map(str::trim),
+            ),
+            _ => continue,
         };
-        let job = job.trim();
-        if !valid_name(job) || jobs.iter().any(|existing| existing == job) {
+        let name = name.trim();
+        if !valid_name(name) || jobs.iter().any(|existing| existing == name) {
             continue;
         }
-        jobs.push(job.to_owned());
+        if let Some(command) = command.filter(|command| !command.is_empty()) {
+            if command.len() > 4000 {
+                continue;
+            }
+            commands.insert(name.to_owned(), command.to_owned());
+        }
+        jobs.push(name.to_owned());
     }
     if jobs.is_empty() || jobs.len() > 20 {
         return None;
@@ -113,6 +130,7 @@ fn parse(stem: &str, path: &str, bytes: &[u8]) -> Option<WorkflowDefinition> {
         path: path.to_owned(),
         name: name.to_owned(),
         jobs,
+        commands,
         events,
         schedule,
     })
@@ -143,6 +161,23 @@ mod tests {
         assert_eq!(definition.jobs, vec!["build", "test"]);
         assert_eq!(definition.events, vec!["manual", "push"]);
         assert_eq!(definition.schedule, None);
+    }
+
+    #[test]
+    fn object_jobs_carry_their_run_command() {
+        let definition = parse(
+            "ci",
+            ".gitferrum/workflows/ci.json",
+            br#"{"jobs": ["docs", {"name": "build", "run": "  cargo build  "}, {"name": "empty", "run": " "}]}"#,
+        )
+        .expect("a valid definition");
+        assert_eq!(definition.jobs, vec!["docs", "build", "empty"]);
+        assert_eq!(
+            definition.commands.get("build").map(String::as_str),
+            Some("cargo build")
+        );
+        assert!(!definition.commands.contains_key("docs"));
+        assert!(!definition.commands.contains_key("empty"));
     }
 
     #[test]

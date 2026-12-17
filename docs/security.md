@@ -473,3 +473,16 @@ reverse proxy, configure trusted proxies so guest limits key on the real client 
 - Repository storage is local disk only; choose a filesystem with appropriate permissions and
   backups.
 - The independent security audit in PLAN Phase 7 is outside agent scope.
+
+## Bundled runner
+
+- `runner:work` is meant to run as a separate unprivileged OS user, never inside the web
+  process. It checks out the job commit with its runner token (the Git HTTP transport accepts a
+  runner bearer token as read-only access to that runner's one repository) and runs the job's
+  `run` command inside bubblewrap: read-only `/` bind, only the checkout directory writable,
+  fresh `/tmp` and `/proc`, scrubbed environment (PATH/HOME/CI plus job metadata only), and
+  `--unshare-net` when `--no-network` is passed. `--no-sandbox` disables isolation and is for
+  local development only; if bubblewrap is missing the command refuses to run unless
+  `--no-sandbox` is given.
+- Workflow job commands are plain text in the workflow file (at most 4,000 characters) and are
+  stored on the queued job so any runner claiming it sees the same command.

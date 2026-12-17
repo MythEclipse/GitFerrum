@@ -1023,3 +1023,120 @@ pub(crate) async fn dispatch_push(repository: &Repository, user: &User, refs: &[
 
     Ok(())
 }
+
+/// The JSON body of an external workflow dispatch: `ref` names the branch to run on (the
+/// default branch when omitted).
+#[laravel::input]
+#[validate(anyone)]
+pub struct DispatchWorkflowApi {
+    #[serde(rename = "ref")]
+    #[validate(max_length(255))]
+    pub reference: Option<String>,
+}
+
+/// `POST /api/repositories/{owner}/{repository}/actions/workflows/{workflow}/dispatches`: a
+/// personal access token with write access starts a manual workflow run from an external
+/// system. `workflow` is the workflow name or its file name (`ci` / `ci.json`), matched
+/// case-insensitively against definitions on the default branch.
+pub async fn dispatch_api(
+    Params((owner, name, workflow)): Params<(String, String, String)>,
+    valid: ValidRequest<DispatchWorkflowApi>,
+) -> laravel::Result<Response> {
+    let (form, request) = valid.into_parts();
+    let Some(user) = authenticate(&request).await? else {
+        return Ok(unauthenticated());
+    };
+    let Some((repository, owner)) = Repository::lookup(&owner, &name).await? else {
+        return Ok(not_found());
+    };
+    if repository.is_archived() {
+        return Ok(forbidden());
+    }
+    if !repository.can_write(Some(&user)).await? {
+        return Ok(forbidden());
+    }
+    let (root, owner_id, repository_id, default_branch) = (
+        storage::root(),
+        repository.owner_id,
+        repository.id,
+        repository.default_branch.clone(),
+    );
+    let definitions_branch = default_branch.clone();
+    let definitions =
+        blocking(move || workflows::definitions(&root, owner_id, repository_id, &definitions_branch)).await?;
+    let wanted = workflow.trim().to_lowercase();
+    let Some(definition) = definitions.into_iter().find(|definition| {
+        definition.name.to_lowercase() == wanted
+            || definition.path.rsplit('/').next().is_some_and(|file| {
+                file.to_lowercase() == wanted || file.trim_end_matches(".json").to_lowercase() == wanted
+            })
+    }) else {
+        return Ok((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "message": "No workflow with that name exists on the default branch." })),
+        )
+            .into_response());
+    };
+    if !definition.events.iter().any(|event| event == "manual") {
+        invalid!(workflow => "This workflow does not start manually; add \"manual\" to its \"on\" events.");
+    }
+    let branch = form
+        .reference
+        .as_deref()
+        .map(str::trim)
+        .filter(|reference| !reference.is_empty())
+        .unwrap_or(&default_branch)
+        .to_owned();
+    let (root, owner_id, repository_id, wanted_ref) =
+        (storage::root(), repository.owner_id, repository.id, branch.clone());
+    let sha = blocking(move || {
+        let repo = crate::git::engine::open(&root, owner_id, repository_id)?;
+
+        Ok(crate::git::engine::resolve_commit(&repo, &format!("refs/heads/{wanted_ref}"))?.map(|id| id.to_string()))
+    })
+    .await?;
+    let Some(sha) = sha else {
+        invalid!(reference => "There is no such branch in this repository.");
+    };
+    let run = create!(WorkflowRun {
+        repository: &repository,
+        workflow_name: definition.name.as_str(),
+        workflow_path: definition.path.as_str(),
+        event: "manual",
+        reference: branch.as_str(),
+        sha: sha.as_str(),
+        status: WorkflowStatus::Queued,
+        created_by_id: Some(user.id),
+    })
+    .await?;
+    for job in &definition.jobs {
+        create!(WorkflowJob {
+            workflow_run: &run,
+            name: job.as_str(),
+            command: definition.commands.get(job).cloned().unwrap_or_default(),
+            status: WorkflowStatus::Queued,
+            runner_id: None,
+            started_at: None,
+            completed_at: None,
+        })
+        .await?;
+    }
+    audit::record(
+        &user,
+        "workflow.dispatched",
+        format!("Started {} on {}/{} via API", definition.name, repository.name, branch),
+    )
+    .await?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "run_id": run.id,
+            "workflow": definition.name,
+            "ref": branch,
+            "sha": sha,
+            "url": format!("/{}/{}/actions/runs/{}", owner.username(), repository.name, run.id),
+        })),
+    )
+        .into_response())
+}

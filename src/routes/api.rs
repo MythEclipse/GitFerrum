@@ -35,6 +35,10 @@ pub fn routes(route: &mut Router) {
             "/repositories/{owner}/{repository}/packages/{package}/{version}",
             packages::destroy,
         );
+        route.post(
+            "/repositories/{owner}/{repository}/actions/workflows/{workflow}/dispatches",
+            workflows::dispatch_api,
+        );
         route.get("/repositories/{owner}/{repository}/runners", workflows::list_runners);
         route.post("/repositories/{owner}/{repository}/runners", workflows::register_runner);
         route.delete(

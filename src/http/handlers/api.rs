@@ -392,6 +392,9 @@ pub async fn openapi() -> Json<serde_json::Value> {
             "/api/repositories/{owner}/{repository}/commits/{sha}/statuses": {
                 "get": { "summary": "Combined commit state and the individual statuses for a commit" }
             },
+            "/api/repositories/{owner}/{repository}/actions/workflows/{workflow}/dispatches": {
+                "post": { "summary": "Dispatch a manual workflow run from an external system (write access required)", "security": [{ "bearerAuth": [] }] }
+            },
             "/api/repositories/{owner}/{repository}/runners": {
                 "get": { "summary": "List runners (write access required)", "security": [{ "bearerAuth": [] }] },
                 "post": { "summary": "Register a runner, returning its token once (write access required)", "security": [{ "bearerAuth": [] }] }

@@ -102,6 +102,12 @@ Inertia/React web UI, a JSON API, Git Smart HTTP and an SSH Git transport on the
   `/admin/audit` listing recorded actions. Audited actions: user suspend/unsuspend/promote/
   demote, repository delete (user and admin), rename, transfer, branch-protection and webhook
   changes. The Admin link appears in the header for admins.
+- **External integration surface**: personal access tokens (Bearer) for commit statuses, the
+  workflow dispatch API (`POST /api/repositories/{owner}/{repository}/actions/workflows/{workflow}/dispatches`
+  with `{"ref": "branch"}`; the workflow is a name or file name and must list `manual`), the
+  package/Cargo/npm/Composer registries, and signed outbound webhooks with `webhooks:retry`.
+  Incoming HTTP to those endpoints is rate limited and each response documents its auth and
+  failure statuses in [`docs/api.md`](docs/api.md).
 - **CI workflows and bundled runner**: each repository reads JSON workflow definitions from
   `.gitferrum/workflows/<name>.json` on the default branch (`name`, `jobs`, `on` of `manual`,
   `push`, `schedule` with a five-field UTC cron `schedule`). A job is a name or an object
@@ -443,8 +449,8 @@ browser (login, dashboard, repository, tree/file view, commit list and diff).
 
 Later phases of [`PLAN.md`](PLAN.md) remain future work:
 
-- External integrations beyond webhooks (the plan's wording is open; no specific provider
-  was requested).
+- A third-party app marketplace/OAuth apps (external systems integrate with personal access
+  tokens, commit statuses, workflow dispatch, the package registries and signed webhooks).
 - Push over SSH is supported; `git-lfs-authenticate` over SSH is not.
 - Release asset attachments and downloads, e-mail delivery of organization invitations.
 - Syntax highlighting in the file viewer, shallow clones.

@@ -358,3 +358,63 @@ async fn workflows_run_through_registered_runners(app: Application) -> laravel::
 
     Ok(())
 }
+
+#[laravel::test]
+async fn external_api_dispatches_a_manual_workflow(app: Application) -> laravel::Result<()> {
+    let alice = User::factory().create().await?;
+    let bob = User::factory().create().await?;
+    let repository = seeded_repository(&alice).await?;
+    let alice_token = user_token(&alice).await?;
+    let bob_token = user_token(&bob).await?;
+    let base = format!(
+        "/api/repositories/{}/{}/actions/workflows",
+        alice.username, repository.name
+    );
+
+    // Unauthenticated and unrelated tokens are refused.
+    app.post(format!("{base}/ci/dispatches"))
+        .json(json!({ "ref": "main" }))
+        .await
+        .assert_unauthorized();
+    app.post(format!("{base}/ci/dispatches"))
+        .header("authorization", format!("Bearer {bob_token}"))
+        .json(json!({ "ref": "main" }))
+        .await
+        .assert_forbidden();
+    app.post(format!("{base}/nope/dispatches"))
+        .header("authorization", format!("Bearer {alice_token}"))
+        .json(json!({ "ref": "main" }))
+        .await
+        .assert_not_found();
+    app.post(format!("{base}/ci/dispatches"))
+        .header("authorization", format!("Bearer {alice_token}"))
+        .json(json!({ "ref": "missing-branch" }))
+        .await
+        .assert_invalid(&["reference"]);
+
+    // A write token dispatches by file stem (case-insensitive), defaulting to the default branch.
+    app.post(format!("{base}/CI.json/dispatches"))
+        .header("authorization", format!("Bearer {alice_token}"))
+        .json(json!({}))
+        .await
+        .assert_status(201);
+    let run = WorkflowRun::query()
+        .filter(WorkflowRun::repository_id.eq(repository.id))
+        .order_by(WorkflowRun::id.desc())
+        .first()
+        .await?
+        .expect("the run exists");
+    assert_eq!(run.workflow_name, "CI");
+    assert_eq!(run.event, "manual");
+    assert_eq!(run.reference, "main");
+    assert_eq!(run.created_by_id, Some(alice.id));
+    assert_eq!(
+        WorkflowJob::query()
+            .filter(WorkflowJob::workflow_run_id.eq(run.id))
+            .count()
+            .await?,
+        2
+    );
+
+    Ok(())
+}

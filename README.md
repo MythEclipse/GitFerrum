@@ -37,17 +37,13 @@ Inertia/React web UI, a JSON API, Git Smart HTTP and an SSH Git transport on the
   fingerprint, duplicate rejection, revoke. Registered keys and repository deploy keys authenticate the
   SSH transport (clone, fetch and push).
 - **Mirroring**: repository administrators can point a repository at a local bare Git repository
-  path or a remote Git URL (Settings → Mirroring) and click Sync now. A sync copies missing
-  loose objects and pack files from the source (or, for a URL, fetches `refs/heads/*` and
-  `refs/tags/*` with the `git` CLI), force-updates those refs so upstream force-updates are
-  mirrored, deletes target branches/tags that no longer exist upstream, and moves `HEAD` to the
-  source's default branch (from `git ls-remote --symref`) or the first source branch when the
-  current default branch disappeared. The scheduler runs `mirrors:sync` every 15 minutes over
-  every configured mirror; `mirrors:add <owner> <name> <source>` creates a repository and sets
-  its mirror in one step. The last sync time and last error are shown in settings; local paths
-  must open as a bare repository, remote URLs are restricted to `https://`, `http://`, `ssh://`,
-  `file://` and `git@host:path` (no `ext::` or other transports), and every save/sync/removal is
-  audited (`repository.mirror_updated`, `repository.mirrored`, `repository.mirror_removed`).
+  path (Settings → Mirroring) and click Sync now. A sync copies missing loose objects and pack
+  files from the source, points every `refs/heads/*` and `refs/tags/*` at the source ids (so
+  force-updates are mirrored), deletes target branches/tags that no longer exist upstream, and
+  moves `HEAD` to the first source branch when the current default branch disappeared. The last
+  sync time and last error are shown in settings; the source path must open as a bare repository
+  and every save/sync/removal is audited (`repository.mirror_updated`, `repository.mirrored`,
+  `repository.mirror_removed`).
 - **Deploy keys**: repository administrators attach SSH public keys to one repository (title,
   read-only or read/write) from the repository settings page; keys are validated the same way as
   account SSH keys, fingerprints are unique across deploy keys, private keys are refused, and

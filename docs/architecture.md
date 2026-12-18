@@ -116,9 +116,7 @@ src/
 ├── settings.rs               Site-wide key/value settings (registration, maintenance mode, quota)
 ├── statuses.rs               Commit statuses, combined state and required-check evaluation
 ├── git/repack.rs             Loose object packing into a packfile with a v2 index
-├── git/mirror.rs             Pull mirror sync: local bare path (object copy, ref update, HEAD
-│                             fixup) or remote Git URL (git fetch, prune, default branch)
-├── console/mirrors.rs        mirrors:add (create repo + mirror), mirrors:sync (scheduled sync)
+├── git/mirror.rs             Local pull mirror sync (object copy, ref update, HEAD fixup)
 ├── console/maintenance.rs    integrity:check, backup:*, lfs:prune, repo:prune, repo:import,
 │                             repo:repack, webhooks:retry, ssh:serve commands
 ├── lfs.rs                    LFS quota and usage lookups (fits check)

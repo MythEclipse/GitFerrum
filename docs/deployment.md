@@ -211,12 +211,10 @@ push are served; a read-only deploy key can only fetch.
 ## Background work
 
 Nothing in GitFerrum needs a queue worker: notifications are database rows and webhooks are
-delivered inline with a 5 second timeout. The scheduler does matter for scheduled workflows and pull
-mirrors: it runs `workflows:run-due` every minute (plus the starter kit's sample `inspire`
-entry), which starts the workflows whose `schedule` cron expression matches the current UTC
-minute, and `mirrors:sync` every 15 minutes, which refreshes every configured pull mirror (a
-local bare repository path or a remote Git URL). Add one cron entry so due workflows and
-mirrors run:
+delivered inline with a 5 second timeout. The scheduler does matter for scheduled workflows: it
+runs `workflows:run-due` every minute (plus the starter kit's sample `inspire` entry), which
+starts the workflows whose `schedule` cron expression matches the current UTC minute. Add one
+cron entry so due workflows start:
 
 ```cron
 * * * * * cd /srv/gitferrum && ./GitFerrum schedule:run >> /dev/null 2>&1
@@ -228,8 +226,6 @@ Operational maintenance commands are run from cron or by hand in the application
 ./GitFerrum integrity:check [--repository ID]       # verify every ref resolves; no changes
 ./GitFerrum lfs:prune [--repository ID] [--dry-run] # delete unreferenced LFS objects
 ./GitFerrum repo:prune [--repository ID] [--dry-run]# delete unreachable loose Git objects
-./GitFerrum mirrors:add <owner> <name> <url|path>      # create a repository mirrored from a source
-./GitFerrum mirrors:sync [--repository ID]              # sync every configured mirror now
 ```
 
 Run the pruning commands with `--dry-run` first and review the listing.

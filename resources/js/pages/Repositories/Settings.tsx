@@ -356,8 +356,8 @@ export default function RepositorySettings({
             <section className="rounded-lg border border-red-200 p-4 dark:border-red-900">
                 <h2 className="mb-3 text-lg font-medium">Mirroring</h2>
                 <p className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                    Pull branches and tags from a local bare repository path or a remote Git URL (https://, ssh://,
-                    git@host:path). The scheduler syncs every mirror every 15 minutes; Sync now runs it immediately.
+                    Pull branches and tags from a local bare repository (for example one kept in sync by a job on the
+                    host) when you click Sync now.
                 </p>
                 {mirror && (
                     <p className="mb-3 text-sm">
@@ -379,14 +379,14 @@ export default function RepositorySettings({
                     }}
                 >
                     <Field
-                        label="Source"
+                        label="Source path"
                         error={mirrorForm.errors.source_path}
-                        hint="A path on the server to a bare Git repository, or a Git URL."
+                        hint="Path on the server to a bare Git repository."
                     >
                         <Input
                             value={mirrorForm.data.source_path}
                             onChange={(event) => mirrorForm.setData('source_path', event.target.value)}
-                            placeholder="https://github.com/org/project.git"
+                            placeholder="/srv/upstream/project.git"
                         />
                     </Field>
                     <div className="flex gap-2">

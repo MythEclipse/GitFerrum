@@ -16,42 +16,36 @@ pub struct MirrorInput {
 }
 
 /// `PATCH /{owner}/{repo}/mirror`: repository administrators point the pull mirror at a local
-/// bare repository path or a remote Git URL.
+/// bare repository.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     Params((username, name)): Params<(String, String)>,
     Valid(form): Valid<MirrorInput>,
 ) -> laravel::Result<Redirect> {
     let (repository, _owner) = Repository::find_administered(&username, &name, &user).await?;
-    let source = form.source_path.trim().to_owned();
-    if git_mirror::is_remote(&source) {
-        if !git_mirror::valid_remote(&source) {
-            invalid!(source_path => "That is not a supported Git URL.");
-        }
-    } else {
-        let path = PathBuf::from(&source);
-        let is_bare = crate::git::blocking(move || {
-            let repo = gix::open(&path)?;
+    let source = PathBuf::from(form.source_path.trim());
+    let is_bare = crate::git::blocking(move || {
+        let repo = gix::open(&source)?;
 
-            Ok(repo.is_bare())
-        })
-        .await
-        .unwrap_or(false);
-        if !is_bare {
-            invalid!(source_path => "That path is not a local bare Git repository.");
-        }
+        Ok(repo.is_bare())
+    })
+    .await
+    .unwrap_or(false);
+    if !is_bare {
+        invalid!(source_path => "That path is not a local bare Git repository.");
     }
 
+    let source_path = form.source_path.trim().to_owned();
     if let Some(mut mirror) = RepositoryMirror::first_where(RepositoryMirror::repository_id.eq(repository.id)).await? {
         update!(mirror {
-            source_path: source.as_str(),
+            source_path: source_path.as_str(),
             last_error: None::<String>
         })
         .await?;
     } else {
         create!(RepositoryMirror {
             repository: &repository,
-            source_path: source.as_str(),
+            source_path: source_path.as_str(),
             last_synced_at: None,
             last_error: None,
         })
@@ -79,7 +73,7 @@ pub async fn sync(
     };
     let root = storage::root();
     let (owner_id, repository_id) = (repository.owner_id, repository.id);
-    let source = mirror.source_path.clone();
+    let source = PathBuf::from(mirror.source_path.clone());
     let result = crate::git::blocking(move || {
         let target = crate::git::engine::open(&root, owner_id, repository_id)?;
 

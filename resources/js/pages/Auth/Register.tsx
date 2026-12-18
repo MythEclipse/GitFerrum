@@ -1,8 +1,8 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Field, Input, SubmitButton } from '../../components/Form';
-import AppLayout from '../../layouts/AppLayout';
+import AuthLayout from '../../layouts/AuthLayout';
 
 export default function Register() {
     const { data, setData, post, processing, errors } = useForm({
@@ -19,13 +19,28 @@ export default function Register() {
     }
 
     return (
-        <AppLayout>
-            <Head title="Register" />
-            <div className="mx-auto max-w-sm">
-                <h1 className="mb-6 text-2xl font-semibold">Create your account</h1>
-                <form onSubmit={submit} className="space-y-4">
+        <AuthLayout
+            title="Register"
+            heading="Create your account"
+            lead="Pick a username — it becomes the namespace for your repositories."
+            footer={
+                <>
+                    Already have an account?{' '}
+                    <Link href="/login" className="font-medium text-accent hover:underline">
+                        Log in
+                    </Link>
+                </>
+            }
+        >
+            <form onSubmit={submit} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Name" error={errors.name}>
-                        <Input value={data.name} onChange={(event) => setData('name', event.target.value)} required />
+                        <Input
+                            value={data.name}
+                            onChange={(event) => setData('name', event.target.value)}
+                            autoComplete="name"
+                            required
+                        />
                     </Field>
                     <Field
                         label="Username"
@@ -39,15 +54,17 @@ export default function Register() {
                             required
                         />
                     </Field>
-                    <Field label="Email" error={errors.email}>
-                        <Input
-                            type="email"
-                            value={data.email}
-                            onChange={(event) => setData('email', event.target.value)}
-                            autoComplete="email"
-                            required
-                        />
-                    </Field>
+                </div>
+                <Field label="Email" error={errors.email}>
+                    <Input
+                        type="email"
+                        value={data.email}
+                        onChange={(event) => setData('email', event.target.value)}
+                        autoComplete="email"
+                        required
+                    />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Password" error={errors.password}>
                         <Input
                             type="password"
@@ -66,17 +83,11 @@ export default function Register() {
                             required
                         />
                     </Field>
-                    <SubmitButton type="submit" disabled={processing}>
-                        Register
-                    </SubmitButton>
-                </form>
-                <p className="mt-6 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                    Already have an account?{' '}
-                    <Link href="/login" className="underline">
-                        Log in
-                    </Link>
-                </p>
-            </div>
-        </AppLayout>
+                </div>
+                <SubmitButton type="submit" disabled={processing} className="w-full">
+                    {processing ? 'Creating account…' : 'Create account'}
+                </SubmitButton>
+            </form>
+        </AuthLayout>
     );
 }

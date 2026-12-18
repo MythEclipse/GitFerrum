@@ -47,12 +47,12 @@ export default function IssueEdit({ repository, owner, issue, labels, milestones
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Edit #${issue.number} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <form onSubmit={submit} className="max-w-3xl space-y-5">
-                <h1 className="text-lg font-medium">Edit issue #{issue.number}</h1>
+            <form onSubmit={submit} className="max-w-3xl space-y-5 rounded-lg border border-line bg-panel p-4 sm:p-6">
+                <h1 className="text-2xl font-semibold">Edit issue #{issue.number}</h1>
                 <Field label="Title" error={form.errors.title}>
                     <Input value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} />
                 </Field>
@@ -66,11 +66,9 @@ export default function IssueEdit({ repository, owner, issue, labels, milestones
 
                 <fieldset>
                     <legend className="mb-1 text-sm font-medium">Labels</legend>
-                    {form.errors.label_ids && (
-                        <p className="mb-1 text-xs text-red-600 dark:text-red-400">{form.errors.label_ids}</p>
-                    )}
+                    {form.errors.label_ids && <p className="mb-1 text-xs text-danger">{form.errors.label_ids}</p>}
                     {labels.length === 0 ? (
-                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        <p className="text-sm text-muted">
                             This repository has no labels yet.{' '}
                             <Link href={`${base}/labels`} className="underline">
                                 Create one
@@ -83,6 +81,7 @@ export default function IssueEdit({ repository, owner, issue, labels, milestones
                                 <label key={label.id} className="flex items-center gap-1.5 text-sm">
                                     <input
                                         type="checkbox"
+                                        className="size-4 accent-accent"
                                         checked={form.data.label_ids.includes(label.id)}
                                         onChange={() => toggle('label_ids', label.id)}
                                     />
@@ -95,14 +94,13 @@ export default function IssueEdit({ repository, owner, issue, labels, milestones
 
                 <fieldset>
                     <legend className="mb-1 text-sm font-medium">Assignees</legend>
-                    {form.errors.assignee_ids && (
-                        <p className="mb-1 text-xs text-red-600 dark:text-red-400">{form.errors.assignee_ids}</p>
-                    )}
+                    {form.errors.assignee_ids && <p className="mb-1 text-xs text-danger">{form.errors.assignee_ids}</p>}
                     <div className="flex flex-wrap gap-3">
                         {assignees.map((user) => (
                             <label key={user.id} className="flex items-center gap-1.5 text-sm">
                                 <input
                                     type="checkbox"
+                                    className="size-4 accent-accent"
                                     checked={form.data.assignee_ids.includes(user.id)}
                                     onChange={() => toggle('assignee_ids', user.id)}
                                 />
@@ -130,15 +128,13 @@ export default function IssueEdit({ repository, owner, issue, labels, milestones
                     </select>
                 </Field>
 
-                {form.errors.milestone_id && (
-                    <p className="text-xs text-red-600 dark:text-red-400">{form.errors.milestone_id}</p>
-                )}
+                {form.errors.milestone_id && <p className="text-xs text-danger">{form.errors.milestone_id}</p>}
 
                 <div className="flex gap-3">
                     <SubmitButton disabled={form.processing}>Save changes</SubmitButton>
                     <Link
                         href={`${base}/issues/${issue.number}`}
-                        className="px-3 py-2 text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
+                        className="px-3 py-2 text-sm text-muted hover:underline"
                     >
                         Cancel
                     </Link>

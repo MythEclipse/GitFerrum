@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { FileChange, InlineCommentView } from '../types';
 
 const lineColors: Record<string, string> = {
-    add: 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-    delete: 'bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200',
+    add: 'bg-ok-soft text-ok',
+    delete: 'bg-danger-soft text-danger',
     context: '',
 };
 
@@ -19,7 +19,7 @@ interface Props {
     signedIn?: boolean;
 }
 
-/** The unified diff of a commit or pull request, one card per changed file. */
+/** The unified diff of a commit or pull request, one panel per changed file. */
 export default function DiffView({ changes, comments = [], base, pullNumber, signedIn = false }: Props) {
     const [openAt, setOpenAt] = useState<string | null>(null);
     const [draft, setDraft] = useState('');
@@ -57,31 +57,31 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
     }
 
     if (changes.length === 0) {
-        return <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No changes.</p>;
+        return <p className="text-sm text-muted">No changes.</p>;
     }
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-4">
             {changes.map((change) => (
                 <div
                     key={`${change.change}-${change.path}`}
-                    className="overflow-hidden rounded-lg border border-[#e3e3e0] dark:border-[#3E3E3A]"
+                    className="overflow-hidden rounded-lg border border-line bg-panel"
                 >
-                    <div className="flex items-center justify-between gap-3 border-b border-[#e3e3e0] bg-[#FAFAF9] px-4 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#1f1f1e]">
-                        <span className="truncate font-mono">{change.path}</span>
-                        <span className="shrink-0 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                    <div className="flex items-center justify-between gap-3 border-b border-line bg-sunken px-4 py-2 text-sm">
+                        <span className="min-w-0 truncate font-mono text-ink">{change.path}</span>
+                        <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
                             {change.change} · +{change.additions} −{change.deletions}
                         </span>
                     </div>
                     {change.binary ? (
-                        <p className="px-4 py-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">Binary file differs.</p>
+                        <p className="px-4 py-3 text-sm text-muted">Binary file differs.</p>
                     ) : change.hunks.length === 0 ? (
-                        <p className="px-4 py-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">No content changes.</p>
+                        <p className="px-4 py-3 text-sm text-muted">No content changes.</p>
                     ) : (
                         <div className="overflow-x-auto">
                             {change.hunks.map((hunk, hunkIndex) => (
                                 <div key={hunkIndex}>
-                                    <div className="bg-[#f1f1ef] px-4 py-1 font-mono text-xs text-[#706f6c] dark:bg-[#1f1f1e] dark:text-[#A1A09A]">
+                                    <div className="border-y border-line bg-sunken px-4 py-1 font-mono text-xs text-muted first:border-t-0">
                                         {hunk.header}
                                     </div>
                                     <pre className="text-xs leading-5">
@@ -100,10 +100,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                 return (
                                                     <div key={lineIndex}>
                                                         <div className={`flex ${lineColors[line.kind]}`}>
-                                                            <span className="w-10 shrink-0 pr-2 text-right text-[#706f6c] select-none dark:text-[#A1A09A]">
+                                                            <span className="w-9 shrink-0 pr-2 text-right text-muted select-none tabular-nums">
                                                                 {line.old_line ?? ''}
                                                             </span>
-                                                            <span className="w-10 shrink-0 pr-2 text-right text-[#706f6c] select-none dark:text-[#A1A09A]">
+                                                            <span className="w-9 shrink-0 pr-2 text-right text-muted select-none tabular-nums">
                                                                 {line.new_line ?? ''}
                                                             </span>
                                                             <span className="w-4 shrink-0 select-none">
@@ -116,21 +116,21 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                             <span className="pr-4 whitespace-pre">{line.content}</span>
                                                         </div>
                                                         {(lineComments.length > 0 || canAnchor) && (
-                                                            <div className="space-y-1 border-y border-[#e3e3e0] bg-white px-4 py-2 dark:border-[#3E3E3A] dark:bg-[#161615]">
+                                                            <div className="space-y-1.5 border-y border-line bg-panel px-4 py-2 font-sans">
                                                                 {lineComments.map((comment) => (
                                                                     <div
                                                                         key={comment.id}
                                                                         className={`text-xs ${comment.resolved ? 'opacity-60' : ''}`}
                                                                     >
-                                                                        <div className="flex items-center gap-2 text-[#706f6c] dark:text-[#A1A09A]">
-                                                                            <span className="font-medium text-[#1b1b18] dark:text-[#EDEDEC]">
+                                                                        <div className="flex flex-wrap items-center gap-2 text-muted">
+                                                                            <span className="font-medium text-ink">
                                                                                 {comment.author.username}
                                                                             </span>
                                                                             <span>
                                                                                 {comment.created_at.slice(0, 10)}
                                                                             </span>
                                                                             {comment.resolved && (
-                                                                                <span className="rounded bg-emerald-100 px-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                                                                <span className="rounded bg-ok-soft px-1 text-ok">
                                                                                     Resolved
                                                                                 </span>
                                                                             )}
@@ -140,7 +140,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                     onClick={() =>
                                                                                         toggleResolved(comment)
                                                                                     }
-                                                                                    className="hover:text-emerald-700"
+                                                                                    className="hover:text-ok"
                                                                                 >
                                                                                     {comment.resolved
                                                                                         ? 'Reopen'
@@ -151,14 +151,14 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => remove(comment.id)}
-                                                                                    className="hover:text-red-600"
+                                                                                    className="hover:text-danger"
                                                                                 >
                                                                                     Delete
                                                                                 </button>
                                                                             )}
                                                                         </div>
                                                                         <div
-                                                                            className="prose prose-sm max-w-none dark:prose-invert"
+                                                                            className="md max-w-none"
                                                                             dangerouslySetInnerHTML={{
                                                                                 __html: comment.body_html,
                                                                             }}
@@ -167,7 +167,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                 ))}
                                                                 {canAnchor &&
                                                                     (openAt === key ? (
-                                                                        <div className="space-y-1">
+                                                                        <div className="space-y-1.5">
                                                                             <textarea
                                                                                 value={draft}
                                                                                 onChange={(event) =>
@@ -175,7 +175,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                 }
                                                                                 rows={3}
                                                                                 placeholder="Leave a comment on this line"
-                                                                                className="w-full rounded-md border border-[#e3e3e0] bg-white px-2 py-1 font-sans text-xs dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                                                                className="w-full rounded-md border border-line bg-panel px-2.5 py-1.5 font-sans text-xs text-ink outline-none focus:border-accent"
                                                                             />
                                                                             <div className="flex gap-2">
                                                                                 <button
@@ -186,7 +186,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                             line.new_line as number,
                                                                                         )
                                                                                     }
-                                                                                    className="rounded-md bg-[#1b1b18] px-2 py-1 text-xs text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                                                                                    className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-on-accent"
                                                                                 >
                                                                                     Comment
                                                                                 </button>
@@ -196,7 +196,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                         setOpenAt(null);
                                                                                         setDraft('');
                                                                                     }}
-                                                                                    className="text-xs text-[#706f6c] dark:text-[#A1A09A]"
+                                                                                    className="text-xs text-muted"
                                                                                 >
                                                                                     Cancel
                                                                                 </button>
@@ -209,7 +209,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                 setOpenAt(key);
                                                                                 setDraft('');
                                                                             }}
-                                                                            className="text-xs text-[#706f6c] hover:underline dark:text-[#A1A09A]"
+                                                                            className="text-xs text-muted hover:underline"
                                                                         >
                                                                             Comment on this line
                                                                         </button>

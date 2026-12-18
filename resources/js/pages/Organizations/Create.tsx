@@ -15,8 +15,8 @@ export default function OrganizationCreate() {
     return (
         <AppLayout>
             <Head title="New organization" />
-            <h1 className="mb-4 text-lg font-medium">New organization</h1>
-            <form onSubmit={save} className="max-w-2xl space-y-3">
+            <h1 className="mb-4 text-2xl font-semibold">New organization</h1>
+            <form onSubmit={save} className="max-w-2xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-6">
                 <Field label="Name" error={form.errors.name}>
                     <Input
                         value={form.data.name}
@@ -29,7 +29,7 @@ export default function OrganizationCreate() {
                         value={form.data.description}
                         onChange={(event) => form.setData('description', event.target.value)}
                         rows={3}
-                        className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                 </Field>
                 <Field label="Avatar URL" error={form.errors.avatar_url}>
@@ -41,7 +41,7 @@ export default function OrganizationCreate() {
                 </Field>
                 <div className="flex items-center gap-3">
                     <SubmitButton disabled={form.processing}>Create organization</SubmitButton>
-                    <Link href="/organizations" className="text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                    <Link href="/organizations" className="text-sm text-muted hover:underline">
                         Cancel
                     </Link>
                 </div>

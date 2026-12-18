@@ -15,12 +15,15 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
     return (
         <AppLayout>
             <Head title="Organizations" />
-            <div className="mb-4 flex items-center justify-between">
-                <h1 className="text-lg font-medium">Organizations</h1>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p className="text-xs font-medium tracking-wide text-faint uppercase">Teams</p>
+                    <h1 className="mt-1 text-2xl font-semibold">Organizations</h1>
+                </div>
                 {signed_in && (
                     <Link
                         href="/organizations/new"
-                        className="rounded-md bg-[#1b1b18] px-3 py-1.5 text-sm text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                        className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
                     >
                         New organization
                     </Link>
@@ -28,12 +31,12 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
             </div>
 
             {invitations.length > 0 && (
-                <>
-                    <h2 className="mb-3 text-base font-medium">Invitations</h2>
-                    <ul className="mb-6 divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <section className="mb-8">
+                    <h2 className="mb-3 text-lg font-semibold">Invitations</h2>
+                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel text-sm">
                         {invitations.map((invitation) => (
-                            <li key={invitation.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
-                                <span>
+                            <li key={invitation.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                                <span className="min-w-0 flex-1">
                                     <Link
                                         href={`/organizations/${invitation.organization_slug}`}
                                         className="font-medium hover:underline"
@@ -42,18 +45,18 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
                                     </Link>{' '}
                                     invited you as {invitation.role_label.toLowerCase()} (from {invitation.invited_by})
                                 </span>
-                                <span className="ml-auto flex items-center gap-2">
+                                <span className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={() => router.post(`/invitations/${invitation.id}/accept`)}
-                                        className="rounded-md bg-[#1b1b18] px-2 py-1 text-xs text-white dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                                        className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
                                     >
                                         Accept
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => router.delete(`/invitations/${invitation.id}`)}
-                                        className="text-xs text-red-600 hover:underline"
+                                        className="inline-flex min-h-9 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
                                     >
                                         Decline
                                     </button>
@@ -61,34 +64,44 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
                             </li>
                         ))}
                     </ul>
-                </>
+                </section>
             )}
 
             {organizations.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No organizations yet.</p>
+                <div className="rounded-lg border border-dashed border-line px-4 py-10 text-center">
+                    <p className="text-sm font-medium">No organizations yet.</p>
+                    <p className="mt-1 text-sm text-muted">
+                        An organization groups repositories, members and teams under one name.
+                    </p>
+                </div>
             ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
                     {organizations.map((organization) => (
-                        <li key={organization.slug} className="flex items-start gap-3 px-4 py-3">
+                        <li
+                            key={organization.slug}
+                            className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-sunken/60"
+                        >
                             {organization.avatar_url ? (
-                                <img src={organization.avatar_url} alt="" className="h-9 w-9 rounded-md object-cover" />
+                                <img
+                                    src={organization.avatar_url}
+                                    alt=""
+                                    className="size-9 shrink-0 rounded-md border border-line object-cover"
+                                />
                             ) : (
-                                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#f1f1ef] text-sm font-medium uppercase dark:bg-[#262625]">
+                                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-sunken text-sm font-semibold text-muted uppercase">
                                     {organization.name.slice(0, 1)}
                                 </span>
                             )}
                             <div className="min-w-0">
                                 <Link
                                     href={`/organizations/${organization.slug}`}
-                                    className="font-medium hover:underline"
+                                    className="font-medium text-ink hover:text-accent hover:underline"
                                 >
                                     {organization.name}
                                 </Link>
-                                <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{organization.slug}</p>
+                                <p className="font-mono text-xs text-faint">{organization.slug}</p>
                                 {organization.description && (
-                                    <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                                        {organization.description}
-                                    </p>
+                                    <p className="mt-1 text-sm text-muted">{organization.description}</p>
                                 )}
                             </div>
                         </li>

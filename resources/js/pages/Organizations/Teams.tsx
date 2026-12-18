@@ -22,42 +22,46 @@ export default function OrganizationTeams({ organization, teams, can_manage }: P
     return (
         <AppLayout>
             <Head title={`Teams · ${organization.name}`} />
-            <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                <Link href={`/organizations/${organization.slug}`} className="hover:underline">
+            <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+                <Link href={`/organizations/${organization.slug}`} className="hover:text-ink hover:underline">
                     {organization.name}
-                </Link>{' '}
-                / Teams
-            </p>
-            <h1 className="mt-1 mb-4 text-lg font-medium">Teams</h1>
+                </Link>
+                <span className="text-faint">/</span>
+                <span className="text-ink">Teams</span>
+            </nav>
+            <h1 className="mb-6 text-2xl font-semibold">Teams</h1>
 
             {teams.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No teams yet.</p>
+                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                    No teams yet.
+                </p>
             ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel text-sm">
                     {teams.map((team) => (
-                        <li key={team.slug} className="px-4 py-2">
-                            <div className="flex items-center gap-2">
+                        <li key={team.slug} className="px-4 py-3 transition-colors hover:bg-sunken/60">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <Link
                                     href={`/organizations/${organization.slug}/teams/${team.slug}`}
-                                    className="font-medium hover:underline"
+                                    className="font-medium text-ink hover:text-accent hover:underline"
                                 >
                                     {team.name}
                                 </Link>
-                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                <span className="text-xs text-muted">
                                     {team.member_count} {team.member_count === 1 ? 'member' : 'members'}
                                 </span>
                             </div>
-                            {team.description && (
-                                <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{team.description}</p>
-                            )}
+                            {team.description && <p className="mt-0.5 text-xs text-muted">{team.description}</p>}
                         </li>
                     ))}
                 </ul>
             )}
 
             {can_manage && (
-                <form onSubmit={createTeam} className="mt-6 max-w-xl space-y-3">
-                    <h2 className="text-base font-medium">New team</h2>
+                <form
+                    onSubmit={createTeam}
+                    className="mt-6 max-w-xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-5"
+                >
+                    <h2 className="text-base font-semibold">New team</h2>
                     <Field label="Name" error={form.errors.name}>
                         <Input
                             value={form.data.name}

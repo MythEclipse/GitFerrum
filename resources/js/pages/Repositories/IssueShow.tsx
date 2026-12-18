@@ -64,17 +64,14 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
             <Head title={`#${issue.number} ${issue.title} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <div className="mb-4">
-                <h1 className="text-2xl font-semibold">
-                    {issue.title}{' '}
-                    <span className="font-normal text-[#706f6c] dark:text-[#A1A09A]">#{issue.number}</span>
+            <div className="mb-6">
+                <h1 className="text-2xl font-semibold text-balance">
+                    {issue.title} <span className="font-normal text-muted">#{issue.number}</span>
                 </h1>
-                <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                <p className="mt-1 text-sm text-muted">
                     <span
                         className={`mr-2 rounded-full px-2 py-0.5 text-xs font-medium ${
-                            issue.state === 'open'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                                : 'bg-[#ededeb] text-[#706f6c] dark:bg-[#262625] dark:text-[#A1A09A]'
+                            issue.state === 'open' ? 'bg-ok-soft text-ok' : 'bg-sunken text-muted'
                         }`}
                     >
                         {issue.state}
@@ -89,12 +86,12 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
 
             <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
                 <div className="min-w-0 space-y-4">
-                    <article className="rounded-md border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
-                        <header className="border-b border-[#e3e3e0] px-4 py-2 text-sm dark:border-[#3E3E3A]">
+                    <article className="rounded-lg border border-line bg-panel">
+                        <header className="border-b border-line px-4 py-2 text-sm">
                             <strong>{issue.author.username}</strong> commented on {formatDateTime(issue.created_at)}
                         </header>
                         <div
-                            className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
+                            className="md max-w-none px-4 py-3"
                             dangerouslySetInnerHTML={{
                                 __html: issue.body_html ?? '<p><em>No description provided.</em></p>',
                             }}
@@ -109,11 +106,8 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                     </article>
 
                     {comments.map((comment) => (
-                        <article
-                            key={comment.id}
-                            className="rounded-md border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]"
-                        >
-                            <header className="flex items-center justify-between border-b border-[#e3e3e0] px-4 py-2 text-sm dark:border-[#3E3E3A]">
+                        <article key={comment.id} className="rounded-lg border border-line bg-panel">
+                            <header className="flex items-center justify-between border-b border-line px-4 py-2 text-sm">
                                 <span>
                                     <strong>{comment.author.username}</strong> commented on{' '}
                                     {formatDateTime(comment.created_at)}
@@ -122,14 +116,14 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                     <button
                                         type="button"
                                         onClick={() => removeComment(comment)}
-                                        className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
+                                        className="text-xs text-muted hover:text-danger"
                                     >
                                         Delete
                                     </button>
                                 )}
                             </header>
                             <div
-                                className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
+                                className="md max-w-none px-4 py-3"
                                 dangerouslySetInnerHTML={{ __html: comment.body_html }}
                             />
                             <Reactions
@@ -153,7 +147,7 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                 onChange={(event) => commentForm.setData('body', event.target.value)}
                             />
                             {commentForm.errors.body && (
-                                <p className="text-xs text-red-600 dark:text-red-400">{commentForm.errors.body}</p>
+                                <p className="text-xs text-danger">{commentForm.errors.body}</p>
                             )}
                             <SecondaryButton type="submit" disabled={commentForm.processing}>
                                 Comment
@@ -174,14 +168,14 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                         <div className="flex flex-wrap gap-2">
                             <Link
                                 href={`${url}/edit`}
-                                className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                             >
                                 Edit
                             </Link>
                             <button
                                 type="button"
                                 onClick={toggleState}
-                                className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                             >
                                 {issue.state === 'open' ? 'Close issue' : 'Reopen issue'}
                             </button>
@@ -191,16 +185,16 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                         <button
                             type="button"
                             onClick={removeIssue}
-                            className="block text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
+                            className="block text-xs text-muted hover:text-danger"
                         >
                             Delete issue
                         </button>
                     )}
 
-                    <section>
-                        <h2 className="mb-2 font-medium">Labels</h2>
+                    <section className="rounded-lg border border-line bg-panel p-4">
+                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Labels</h2>
                         {issue.labels.length === 0 ? (
-                            <p className="text-[#706f6c] dark:text-[#A1A09A]">None yet</p>
+                            <p className="text-muted">None yet</p>
                         ) : (
                             <div className="flex flex-wrap gap-1">
                                 {issue.labels.map((label) => (
@@ -210,10 +204,10 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                         )}
                     </section>
 
-                    <section>
-                        <h2 className="mb-2 font-medium">Assignees</h2>
+                    <section className="rounded-lg border border-line bg-panel p-4">
+                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Assignees</h2>
                         {issue.assignees.length === 0 ? (
-                            <p className="text-[#706f6c] dark:text-[#A1A09A]">No one assigned</p>
+                            <p className="text-muted">No one assigned</p>
                         ) : (
                             <ul className="space-y-1">
                                 {issue.assignees.map((user) => (
@@ -223,17 +217,15 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                         )}
                     </section>
 
-                    <section>
-                        <h2 className="mb-2 font-medium">Milestone</h2>
+                    <section className="rounded-lg border border-line bg-panel p-4">
+                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Milestone</h2>
                         {issue.milestone ? (
                             <p>
                                 {issue.milestone.title}
-                                {issue.milestone.closed && (
-                                    <span className="ml-1 text-xs text-[#706f6c] dark:text-[#A1A09A]">(closed)</span>
-                                )}
+                                {issue.milestone.closed && <span className="ml-1 text-xs text-muted">(closed)</span>}
                             </p>
                         ) : (
-                            <p className="text-[#706f6c] dark:text-[#A1A09A]">No milestone</p>
+                            <p className="text-muted">No milestone</p>
                         )}
                     </section>
                 </aside>

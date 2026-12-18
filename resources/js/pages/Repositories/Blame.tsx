@@ -23,44 +23,42 @@ export default function RepositoryBlame({ repository, owner, reference, path, li
             <Head title={`Blame · ${path}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 
-            <div className="mb-3 flex items-center justify-between text-sm">
-                <span className="font-mono">{path}</span>
-                <Link href={`${base}/tree/${reference}/${path}`} className="hover:underline">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate font-mono text-ink">{path}</span>
+                <Link
+                    href={`${base}/tree/${reference}/${path}`}
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                >
                     View file
                 </Link>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
+            <div className="overflow-x-auto rounded-lg border border-line bg-panel">
                 <table className="w-full text-xs">
                     <tbody>
                         {lines.map((line, index) => {
                             const first = line.commit !== previousCommit;
                             previousCommit = line.commit;
                             return (
-                                <tr
-                                    key={index}
-                                    className="border-b border-[#f1f1ef] last:border-0 dark:border-[#2a2a28]"
-                                >
-                                    <td className="w-20 px-2 py-0.5 align-top font-mono text-[#706f6c] select-none dark:text-[#A1A09A]">
+                                <tr key={index} className="border-b border-line last:border-0">
+                                    <td className="w-12 px-3 py-1 text-right align-top font-mono text-faint select-none tabular-nums">
                                         {line.line}
                                     </td>
-                                    <td className="w-56 px-2 py-0.5 align-top whitespace-nowrap text-[#706f6c] dark:text-[#A1A09A]">
+                                    <td className="w-56 px-2 py-1 align-top whitespace-nowrap text-muted">
                                         {first && (
                                             <>
-                                                <span className="text-[#1b1b18] dark:text-[#EDEDEC]">
-                                                    {line.author}
-                                                </span>{' '}
+                                                <span className="text-ink">{line.author}</span>{' '}
                                                 <Link
                                                     href={`${base}/commit/${line.commit}`}
-                                                    className="font-mono hover:underline"
+                                                    className="font-mono hover:text-ink hover:underline"
                                                 >
                                                     {line.short_id}
                                                 </Link>
                                             </>
                                         )}
                                     </td>
-                                    <td className="px-2 py-0.5 align-top">
-                                        <pre className="whitespace-pre">{line.content}</pre>
+                                    <td className="px-3 py-1 align-top">
+                                        <pre className="font-mono whitespace-pre">{line.content}</pre>
                                     </td>
                                 </tr>
                             );

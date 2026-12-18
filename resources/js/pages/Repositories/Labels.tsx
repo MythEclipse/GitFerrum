@@ -37,11 +37,7 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
         <li className="px-4 py-3">
             <div className="mb-2 flex items-center justify-between">
                 <LabelPill label={label} />
-                <button
-                    type="button"
-                    onClick={remove}
-                    className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
-                >
+                <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
                     Delete
                 </button>
             </div>
@@ -66,7 +62,7 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
                 <SubmitButton disabled={form.processing}>Save</SubmitButton>
             </form>
             {(form.errors.name || form.errors.color || form.errors.description) && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p className="mt-1 text-xs text-danger">
                     {form.errors.name ?? form.errors.color ?? form.errors.description}
                 </p>
             )}
@@ -92,7 +88,7 @@ export default function Labels({ repository, owner, labels, can_write }: Props) 
             <Head title={`Labels · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <h1 className="mb-4 text-lg font-medium">Labels</h1>
+            <h1 className="mb-4 text-2xl font-semibold">Labels</h1>
 
             {can_write && (
                 <form onSubmit={create} className="mb-6 grid max-w-3xl gap-2 sm:grid-cols-[1fr_8rem_1.5fr_auto]">
@@ -123,18 +119,18 @@ export default function Labels({ repository, owner, labels, can_write }: Props) 
             )}
 
             {labels.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No labels yet.</p>
+                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                    No labels yet.
+                </p>
             ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
                     {labels.map((label) =>
                         can_write ? (
                             <LabelEditor key={label.id} base={base} label={label} />
                         ) : (
                             <li key={label.id} className="flex items-center gap-3 px-4 py-2 text-sm">
                                 <LabelPill label={label} />
-                                {label.description && (
-                                    <span className="text-[#706f6c] dark:text-[#A1A09A]">{label.description}</span>
-                                )}
+                                {label.description && <span className="text-muted">{label.description}</span>}
                             </li>
                         ),
                     )}

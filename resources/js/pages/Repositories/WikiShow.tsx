@@ -28,24 +28,20 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
             <RepoHeader owner={owner.username} repository={repository} active="wiki" canAdmin={auth.user?.is_admin} />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-lg font-medium">{page.title}</h1>
+                <h1 className="text-2xl font-semibold">{page.title}</h1>
                 <div className="flex items-center gap-2 text-sm">
-                    <Link href={`${base}/wiki`} className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                    <Link href={`${base}/wiki`} className="text-muted hover:underline">
                         All pages
                     </Link>
                     {can_write && (
                         <>
                             <Link
                                 href={`${base}/wiki/${page.slug}/edit`}
-                                className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                             >
                                 Edit
                             </Link>
-                            <button
-                                type="button"
-                                onClick={remove}
-                                className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
-                            >
+                            <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
                                 Delete
                             </button>
                         </>
@@ -53,14 +49,11 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
                 </div>
             </div>
 
-            <p className="mb-4 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+            <p className="mb-4 text-xs text-muted">
                 Last edited by {page.author.username} on {page.updated_at.slice(0, 10)}
             </p>
 
-            <div
-                className="prose prose-sm max-w-none dark:prose-invert"
-                dangerouslySetInnerHTML={{ __html: page.body_html }}
-            />
+            <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: page.body_html }} />
         </AppLayout>
     );
 }

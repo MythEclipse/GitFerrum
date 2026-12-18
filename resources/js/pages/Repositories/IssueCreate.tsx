@@ -37,7 +37,7 @@ export default function IssueCreate({ repository, owner, labels, templates }: Pr
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`New issue · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
@@ -49,14 +49,17 @@ export default function IssueCreate({ repository, owner, labels, templates }: Pr
                     to open an issue.
                 </Alert>
             ) : (
-                <form onSubmit={submit} className="max-w-3xl space-y-4">
-                    <h1 className="text-lg font-medium">New issue</h1>
+                <form
+                    onSubmit={submit}
+                    className="max-w-3xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-6"
+                >
+                    <h1 className="text-2xl font-semibold">New issue</h1>
                     {templates.length > 0 && (
                         <Field label="Template">
                             <select
                                 value={templateId}
                                 onChange={(event) => applyTemplate(event.target.value)}
-                                className="rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                             >
                                 <option value="">Blank issue</option>
                                 {templates.map((template) => (
@@ -92,10 +95,7 @@ export default function IssueCreate({ repository, owner, labels, templates }: Pr
                     </Field>
                     <div className="flex gap-3">
                         <SubmitButton disabled={form.processing}>Open issue</SubmitButton>
-                        <Link
-                            href={`${base}/issues`}
-                            className="px-3 py-2 text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
-                        >
+                        <Link href={`${base}/issues`} className="px-3 py-2 text-sm text-muted hover:underline">
                             Cancel
                         </Link>
                     </div>

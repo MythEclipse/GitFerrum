@@ -53,25 +53,25 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
             />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-lg font-medium">
-                    <span className="text-[#706f6c] dark:text-[#A1A09A]">#{discussion.number}</span> {discussion.title}
+                <h1 className="text-2xl font-semibold">
+                    <span className="text-muted">#{discussion.number}</span> {discussion.title}
                 </h1>
                 <div className="flex items-center gap-2 text-sm">
-                    <Link href={`${base}/discussions`} className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                    <Link href={`${base}/discussions`} className="text-muted hover:underline">
                         All discussions
                     </Link>
                     {can_edit && (
                         <>
                             <Link
                                 href={`${url}/edit`}
-                                className="rounded-md border border-[#e3e3e0] px-3 py-1.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                             >
                                 Edit
                             </Link>
                             <button
                                 type="button"
                                 onClick={removeDiscussion}
-                                className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
+                                className="text-xs text-muted hover:text-danger"
                             >
                                 Delete
                             </button>
@@ -80,47 +80,36 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
                 </div>
             </div>
 
-            <p className="mb-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+            <p className="mb-2 text-xs text-muted">
                 {discussion.author.username} opened this on {discussion.created_at.slice(0, 10)}
             </p>
             {discussion.body_html && (
-                <div
-                    className="prose prose-sm max-w-none dark:prose-invert"
-                    dangerouslySetInnerHTML={{ __html: discussion.body_html }}
-                />
+                <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: discussion.body_html }} />
             )}
 
             <section className="mt-6">
-                <h2 className="mb-2 text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]">
+                <h2 className="mb-2 text-sm font-medium text-muted">
                     {replies.length} repl{replies.length === 1 ? 'y' : 'ies'}
                 </h2>
                 <ul className="space-y-3">
                     {replies.map((reply) => (
-                        <li
-                            key={reply.id}
-                            className="rounded-md border border-[#e3e3e0] px-4 py-3 dark:border-[#3E3E3A]"
-                        >
-                            <div className="mb-1 flex items-center justify-between text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                <span className="font-medium text-[#1b1b18] dark:text-[#EDEDEC]">
-                                    {reply.author.username}
-                                </span>
+                        <li key={reply.id} className="rounded-lg border border-line bg-panel px-4 py-3">
+                            <div className="mb-1 flex items-center justify-between text-xs text-muted">
+                                <span className="font-medium text-ink">{reply.author.username}</span>
                                 <span className="flex items-center gap-2">
                                     {reply.created_at.slice(0, 10)}
                                     {reply.can_delete && (
                                         <button
                                             type="button"
                                             onClick={() => removeReply(reply)}
-                                            className="hover:text-red-600"
+                                            className="hover:text-danger"
                                         >
                                             Delete
                                         </button>
                                     )}
                                 </span>
                             </div>
-                            <div
-                                className="prose prose-sm max-w-none dark:prose-invert"
-                                dangerouslySetInnerHTML={{ __html: reply.body_html }}
-                            />
+                            <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: reply.body_html }} />
                         </li>
                     ))}
                 </ul>
@@ -133,13 +122,13 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
                         onChange={(event) => replyForm.setData('body', event.target.value)}
                         rows={4}
                         placeholder="Write a reply"
-                        className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
-                    {replyForm.errors.body && <p className="text-xs text-red-600">{replyForm.errors.body}</p>}
+                    {replyForm.errors.body && <p className="text-xs text-danger">{replyForm.errors.body}</p>}
                     <button
                         type="submit"
                         disabled={replyForm.processing}
-                        className="rounded-md bg-[#1b1b18] px-3 py-1.5 text-sm text-white hover:bg-black dark:bg-[#EDEDEC] dark:text-[#1b1b18]"
+                        className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
                     >
                         Reply
                     </button>

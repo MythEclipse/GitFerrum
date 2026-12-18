@@ -17,6 +17,14 @@ interface Props extends SharedProps {
     viewer_username: string | null;
 }
 
+const card = 'rounded-lg border border-line bg-panel p-4 sm:p-5';
+const selectClass =
+    'min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent';
+const inlineSelect =
+    'min-h-8 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink outline-none focus:border-accent';
+const dangerLink =
+    'inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft';
+
 export default function TeamShow({
     organization,
     team,
@@ -85,182 +93,208 @@ export default function TeamShow({
     return (
         <AppLayout>
             <Head title={`${team.name} · ${organization.name}`} />
-            <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                <Link href={`/organizations/${organization.slug}`} className="hover:underline">
+            <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+                <Link href={`/organizations/${organization.slug}`} className="hover:text-ink hover:underline">
                     {organization.name}
-                </Link>{' '}
-                /{' '}
-                <Link href={`/organizations/${organization.slug}/teams`} className="hover:underline">
+                </Link>
+                <span className="text-faint">/</span>
+                <Link href={`/organizations/${organization.slug}/teams`} className="hover:text-ink hover:underline">
                     Teams
-                </Link>{' '}
-                / {team.name}
-            </p>
-            <h1 className="mt-1 text-lg font-medium">{team.name}</h1>
-            {team.description && <p className="mt-2 text-sm">{team.description}</p>}
+                </Link>
+                <span className="text-faint">/</span>
+                <span className="text-ink">{team.name}</span>
+            </nav>
+            <h1 className="text-2xl font-semibold">{team.name}</h1>
+            {team.description && <p className="mt-1.5 text-sm text-muted">{team.description}</p>}
 
             {can_manage && (
-                <form onSubmit={saveTeam} className="mt-4 flex max-w-2xl flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1">
-                        <Field label="Name" error={editForm.errors.name}>
-                            <Input
-                                value={editForm.data.name}
-                                onChange={(event) => editForm.setData('name', event.target.value)}
-                            />
-                        </Field>
+                <form onSubmit={saveTeam} className={`mt-4 ${card}`}>
+                    <h2 className="mb-3 text-sm font-semibold">Team details</h2>
+                    <div className="flex flex-wrap items-end gap-3">
+                        <div className="min-w-40 flex-1">
+                            <Field label="Name" error={editForm.errors.name}>
+                                <Input
+                                    value={editForm.data.name}
+                                    onChange={(event) => editForm.setData('name', event.target.value)}
+                                />
+                            </Field>
+                        </div>
+                        <div className="min-w-40 flex-1">
+                            <Field label="Description" error={editForm.errors.description}>
+                                <Input
+                                    value={editForm.data.description}
+                                    onChange={(event) => editForm.setData('description', event.target.value)}
+                                />
+                            </Field>
+                        </div>
+                        <SubmitButton disabled={editForm.processing}>Save team</SubmitButton>
                     </div>
-                    <div className="min-w-48 flex-1">
-                        <Field label="Description" error={editForm.errors.description}>
-                            <Input
-                                value={editForm.data.description}
-                                onChange={(event) => editForm.setData('description', event.target.value)}
-                            />
-                        </Field>
-                    </div>
-                    <SubmitButton disabled={editForm.processing}>Save team</SubmitButton>
                 </form>
             )}
 
-            <h2 className="mt-8 mb-3 text-base font-medium">Members</h2>
-            <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                {members.map((member) => (
-                    <li key={member.id} className="flex items-center gap-3 px-4 py-2">
-                        <Link href={`/users/${member.username}`} className="font-medium hover:underline">
-                            {member.username}
-                        </Link>
-                        {member.username === viewer_username && (
-                            <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">you</span>
-                        )}
-                        <span className="ml-auto flex items-center gap-2">
-                            {can_manage ? (
-                                <select
-                                    value={member.role}
-                                    aria-label={`Role for ${member.username}`}
-                                    onChange={(event) => changeRole(member.username, event.target.value)}
-                                    className="rounded-md border border-[#e3e3e0] bg-white px-2 py-1 text-xs dark:border-[#3E3E3A] dark:bg-[#161615]"
-                                >
-                                    <option value="maintainer">Maintainer</option>
-                                    <option value="member">Member</option>
-                                </select>
-                            ) : (
-                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{member.role_label}</span>
-                            )}
-                            {(can_manage || member.username === viewer_username) && (
-                                <button
-                                    type="button"
-                                    onClick={() => removeMember(member.username)}
-                                    className="text-xs text-red-600 hover:underline"
-                                >
-                                    {member.username === viewer_username && !can_manage ? 'Leave' : 'Remove'}
-                                </button>
-                            )}
-                        </span>
-                    </li>
-                ))}
-            </ul>
-
-            {can_manage && (
-                <form onSubmit={addMember} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1">
-                        <Field label="Add member" error={memberForm.errors.username}>
-                            <Input
-                                value={memberForm.data.username}
-                                onChange={(event) => memberForm.setData('username', event.target.value)}
-                                placeholder="username"
-                            />
-                        </Field>
-                    </div>
-                    <select
-                        value={memberForm.data.role}
-                        aria-label="Team role"
-                        onChange={(event) => memberForm.setData('role', event.target.value)}
-                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
-                    >
-                        <option value="member">Member</option>
-                        <option value="maintainer">Maintainer</option>
-                    </select>
-                    <SubmitButton disabled={memberForm.processing}>Add</SubmitButton>
-                </form>
-            )}
-
-            <h2 className="mt-8 mb-3 text-base font-medium">Repositories</h2>
-            {repositories.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No repository access granted yet.</p>
-            ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                    {repositories.map((repository) => (
-                        <li key={repository.id} className="flex items-center gap-3 px-4 py-2">
-                            <Link href={repository.url} className="font-medium hover:underline">
-                                {repository.name}
+            <section className={`mt-6 ${card}`}>
+                <h2 className="text-base font-semibold">Members</h2>
+                <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line text-sm">
+                    {members.map((member) => (
+                        <li key={member.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                            <Link
+                                href={`/users/${member.username}`}
+                                className="font-medium text-ink hover:text-accent hover:underline"
+                            >
+                                {member.username}
                             </Link>
+                            {member.username === viewer_username && (
+                                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+                                    you
+                                </span>
+                            )}
                             <span className="ml-auto flex items-center gap-2">
-                                {is_owner ? (
+                                {can_manage ? (
                                     <select
-                                        value={repository.role}
-                                        aria-label={`Team role on ${repository.name}`}
-                                        onChange={(event) => changeRepositoryRole(repository.name, event.target.value)}
-                                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-1 text-xs dark:border-[#3E3E3A] dark:bg-[#161615]"
+                                        value={member.role}
+                                        aria-label={`Role for ${member.username}`}
+                                        onChange={(event) => changeRole(member.username, event.target.value)}
+                                        className={inlineSelect}
                                     >
-                                        <option value="read">Read</option>
-                                        <option value="write">Write</option>
-                                        <option value="admin">Admin</option>
+                                        <option value="maintainer">Maintainer</option>
+                                        <option value="member">Member</option>
                                     </select>
                                 ) : (
-                                    <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                        {repository.role_label}
-                                    </span>
+                                    <span className="text-xs text-muted">{member.role_label}</span>
                                 )}
-                                {is_owner && (
+                                {(can_manage || member.username === viewer_username) && (
                                     <button
                                         type="button"
-                                        onClick={() => revokeRepository(repository.name)}
-                                        className="text-xs text-red-600 hover:underline"
+                                        onClick={() => removeMember(member.username)}
+                                        className={dangerLink}
                                     >
-                                        Revoke
+                                        {member.username === viewer_username && !can_manage ? 'Leave' : 'Remove'}
                                     </button>
                                 )}
                             </span>
                         </li>
                     ))}
                 </ul>
-            )}
 
-            {is_owner && organization_repositories.length > 0 && (
-                <form onSubmit={grantRepository} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1">
-                        <Field label="Grant access" error={grantForm.errors.repository}>
-                            <select
-                                value={grantForm.data.repository}
-                                onChange={(event) => grantForm.setData('repository', event.target.value)}
-                                className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
-                            >
-                                {organization_repositories.map((name) => (
-                                    <option key={name} value={name}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </select>
-                        </Field>
-                    </div>
-                    <select
-                        value={grantForm.data.role}
-                        aria-label="Permission"
-                        onChange={(event) => grantForm.setData('role', event.target.value)}
-                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
-                    >
-                        <option value="read">Read</option>
-                        <option value="write">Write</option>
-                        <option value="admin">Admin</option>
-                    </select>
-                    <SubmitButton disabled={grantForm.processing}>Grant</SubmitButton>
-                </form>
-            )}
+                {can_manage && (
+                    <form onSubmit={addMember} className="mt-4 flex flex-wrap items-end gap-3">
+                        <div className="min-w-40 flex-1">
+                            <Field label="Add member" error={memberForm.errors.username}>
+                                <Input
+                                    value={memberForm.data.username}
+                                    onChange={(event) => memberForm.setData('username', event.target.value)}
+                                    placeholder="username"
+                                />
+                            </Field>
+                        </div>
+                        <select
+                            value={memberForm.data.role}
+                            aria-label="Team role"
+                            onChange={(event) => memberForm.setData('role', event.target.value)}
+                            className={selectClass}
+                        >
+                            <option value="member">Member</option>
+                            <option value="maintainer">Maintainer</option>
+                        </select>
+                        <SubmitButton disabled={memberForm.processing}>Add</SubmitButton>
+                    </form>
+                )}
+            </section>
+
+            <section className={`mt-6 ${card}`}>
+                <h2 className="text-base font-semibold">Repositories</h2>
+                {repositories.length === 0 ? (
+                    <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                        No repository access granted yet.
+                    </p>
+                ) : (
+                    <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line text-sm">
+                        {repositories.map((repository) => (
+                            <li key={repository.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                                <Link
+                                    href={repository.url}
+                                    className="font-medium text-ink hover:text-accent hover:underline"
+                                >
+                                    {repository.name}
+                                </Link>
+                                <span className="ml-auto flex items-center gap-2">
+                                    {is_owner ? (
+                                        <select
+                                            value={repository.role}
+                                            aria-label={`Team role on ${repository.name}`}
+                                            onChange={(event) =>
+                                                changeRepositoryRole(repository.name, event.target.value)
+                                            }
+                                            className={inlineSelect}
+                                        >
+                                            <option value="read">Read</option>
+                                            <option value="write">Write</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                    ) : (
+                                        <span className="text-xs text-muted">{repository.role_label}</span>
+                                    )}
+                                    {is_owner && (
+                                        <button
+                                            type="button"
+                                            onClick={() => revokeRepository(repository.name)}
+                                            className={dangerLink}
+                                        >
+                                            Revoke
+                                        </button>
+                                    )}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {is_owner && organization_repositories.length > 0 && (
+                    <form onSubmit={grantRepository} className="mt-4 flex flex-wrap items-end gap-3">
+                        <div className="min-w-40 flex-1">
+                            <Field label="Grant access" error={grantForm.errors.repository}>
+                                <select
+                                    value={grantForm.data.repository}
+                                    onChange={(event) => grantForm.setData('repository', event.target.value)}
+                                    className={`w-full ${selectClass}`}
+                                >
+                                    {organization_repositories.map((name) => (
+                                        <option key={name} value={name}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        </div>
+                        <select
+                            value={grantForm.data.role}
+                            aria-label="Permission"
+                            onChange={(event) => grantForm.setData('role', event.target.value)}
+                            className={selectClass}
+                        >
+                            <option value="read">Read</option>
+                            <option value="write">Write</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <SubmitButton disabled={grantForm.processing}>Grant</SubmitButton>
+                    </form>
+                )}
+            </section>
 
             {is_owner && (
-                <p className="mt-8 text-sm">
-                    <button type="button" onClick={destroyTeam} className="text-red-600 hover:underline">
+                <section className="mt-6 rounded-lg border border-danger/40 bg-danger-soft/40 p-4 sm:p-5">
+                    <h2 className="text-base font-semibold text-danger">Delete team</h2>
+                    <p className="mt-1 mb-3 text-sm text-muted">
+                        Members lose this team's repository access immediately.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={destroyTeam}
+                        className="inline-flex min-h-10 items-center rounded-md border border-danger/50 bg-panel px-4 text-sm font-medium text-danger transition-colors hover:bg-danger-soft"
+                    >
                         {confirmDelete ? 'Click again to delete the team' : 'Delete team'}
                     </button>
-                </p>
+                </section>
             )}
         </AppLayout>
     );

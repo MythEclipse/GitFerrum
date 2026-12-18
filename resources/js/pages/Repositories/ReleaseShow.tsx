@@ -32,22 +32,20 @@ export default function ReleaseShow({ repository, owner, release, can_edit, can_
                 <h1 className="text-2xl font-semibold">{release.name}</h1>
                 <Link
                     href={`${base}/tree/${release.tag_name}`}
-                    className="rounded-full bg-[#f1f1ef] px-2 py-0.5 font-mono text-xs underline dark:bg-[#262625]"
+                    className="rounded-full bg-sunken px-2 py-0.5 font-mono text-xs underline"
                 >
                     {release.tag_name}
                 </Link>
                 {release.prerelease && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                    <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
                         pre-release
                     </span>
                 )}
                 {release.draft && (
-                    <span className="rounded-full bg-[#ededeb] px-2 py-0.5 text-xs font-medium text-[#706f6c] dark:bg-[#262625] dark:text-[#A1A09A]">
-                        draft
-                    </span>
+                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">draft</span>
                 )}
             </div>
-            <p className="mb-4 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+            <p className="mb-4 text-sm text-muted">
                 <Link href={`/users/${release.author.username}`} className="hover:underline">
                     {release.author.username}
                 </Link>{' '}
@@ -55,9 +53,9 @@ export default function ReleaseShow({ repository, owner, release, can_edit, can_
                 {release.published_at ? formatDateTime(release.published_at) : formatDateTime(release.created_at)}
             </p>
 
-            <article className="mb-6 rounded-md border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
+            <article className="mb-6 rounded-lg border border-line bg-panel">
                 <div
-                    className="prose prose-sm max-w-none px-4 py-3 dark:prose-invert"
+                    className="md max-w-none px-4 py-3"
                     dangerouslySetInnerHTML={{ __html: release.body_html ?? '<p><em>No release notes.</em></p>' }}
                 />
             </article>
@@ -66,17 +64,13 @@ export default function ReleaseShow({ repository, owner, release, can_edit, can_
                 {can_edit && (
                     <Link
                         href={`${url}/edit`}
-                        className="rounded-md border border-[#e3e3e0] px-3 py-1.5 text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
+                        className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                     >
                         Edit release
                     </Link>
                 )}
                 {can_admin && (
-                    <button
-                        type="button"
-                        onClick={remove}
-                        className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
-                    >
+                    <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
                         Delete release
                     </button>
                 )}

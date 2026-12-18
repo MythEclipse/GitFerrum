@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 
 import ActivityFeed from '../../components/ActivityFeed';
 import RepositoryList from '../../components/RepositoryList';
@@ -30,53 +30,59 @@ export default function UserShow({
         <AppLayout>
             <Head title={profile.username} />
             <div className="mb-8 flex items-start gap-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#e3e3e0] text-xl font-semibold dark:bg-[#3E3E3A]">
-                    {profile.name.slice(0, 1).toUpperCase()}
-                </div>
-                <div>
-                    {profile.avatar_url ? (
-                        <img
-                            src={profile.avatar_url}
-                            alt=""
-                            className="mb-2 h-16 w-16 rounded-full border border-[#e3e3e0] object-cover dark:border-[#3E3E3A]"
-                        />
-                    ) : (
-                        <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-[#e3e3e0] text-xl font-semibold dark:bg-[#3E3E3A]">
-                            {profile.name.slice(0, 1).toUpperCase()}
-                        </div>
-                    )}
-                    <h1 className="text-2xl font-semibold">{profile.name}</h1>
-                    <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                {profile.avatar_url ? (
+                    <img
+                        src={profile.avatar_url}
+                        alt=""
+                        className="size-16 shrink-0 rounded-full border border-line object-cover"
+                    />
+                ) : (
+                    <div className="grid size-16 shrink-0 place-items-center rounded-full bg-sunken text-xl font-semibold text-muted">
+                        {profile.name.slice(0, 1).toUpperCase()}
+                    </div>
+                )}
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-2xl font-semibold break-words">{profile.name}</h1>
+                    <p className="mt-0.5 text-sm text-muted">
                         @{profile.username} · joined {formatDate(profile.created_at)}
                     </p>
-                    {profile.bio && <p className="mt-2 text-sm whitespace-pre-line">{profile.bio}</p>}
-                    <p className="mt-2 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                        {followers} {followers === 1 ? 'follower' : 'followers'} · following {following}
-                    </p>
-                    {can_follow && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                is_following
-                                    ? router.delete(`/users/${profile.username}/follow`, { preserveScroll: true })
-                                    : router.post(`/users/${profile.username}/follow`, {}, { preserveScroll: true })
-                            }
-                            className="mt-2 rounded-md border border-[#e3e3e0] px-3 py-1.5 text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
-                        >
-                            {is_following ? 'Unfollow' : 'Follow'}
-                        </button>
-                    )}
-                    {auth?.user?.username === profile.username && (
-                        <a href="/settings" className="mt-2 inline-block text-sm underline">
-                            Edit profile
-                        </a>
-                    )}
+                    {profile.bio && <p className="mt-3 text-sm whitespace-pre-line text-pretty">{profile.bio}</p>}
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                        <span className="text-muted">
+                            <span className="font-medium text-ink tabular-nums">{followers}</span>{' '}
+                            {followers === 1 ? 'follower' : 'followers'}
+                        </span>
+                        <span className="text-muted">
+                            <span className="font-medium text-ink tabular-nums">{following}</span> following
+                        </span>
+                        {can_follow && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    is_following
+                                        ? router.delete(`/users/${profile.username}/follow`, { preserveScroll: true })
+                                        : router.post(`/users/${profile.username}/follow`, {}, { preserveScroll: true })
+                                }
+                                className="inline-flex min-h-9 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                            >
+                                {is_following ? 'Unfollow' : 'Follow'}
+                            </button>
+                        )}
+                        {auth?.user?.username === profile.username && (
+                            <Link
+                                href="/settings"
+                                className="inline-flex min-h-9 items-center text-sm font-medium text-accent hover:underline"
+                            >
+                                Edit profile
+                            </Link>
+                        )}
+                    </div>
                 </div>
             </div>
-            <h2 className="mb-3 text-lg font-medium">Repositories</h2>
+            <h2 className="mb-3 text-lg font-semibold">Repositories</h2>
             <RepositoryList repositories={repositories} owner={profile.username} />
 
-            <h2 className="mt-8 mb-3 text-lg font-medium">Activity</h2>
+            <h2 className="mt-10 mb-3 text-lg font-semibold">Activity</h2>
             <ActivityFeed items={activity} />
         </AppLayout>
     );

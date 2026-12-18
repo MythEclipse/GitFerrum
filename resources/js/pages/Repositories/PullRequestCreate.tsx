@@ -26,7 +26,7 @@ export default function PullRequestCreate({ repository, owner, branches, can_adm
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`New pull request · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="pulls" canAdmin={can_admin} />
 
@@ -36,8 +36,11 @@ export default function PullRequestCreate({ repository, owner, branches, can_adm
                     {branches.length === 0 ? 'no branches yet' : 'only one branch'}. Push a new branch first.
                 </Alert>
             ) : (
-                <form onSubmit={submit} className="max-w-3xl space-y-4">
-                    <h1 className="text-lg font-medium">New pull request</h1>
+                <form
+                    onSubmit={submit}
+                    className="max-w-3xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-6"
+                >
+                    <h1 className="text-2xl font-semibold">New pull request</h1>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field label="Source branch" error={form.errors.source_branch}>
                             <select
@@ -86,10 +89,7 @@ export default function PullRequestCreate({ repository, owner, branches, can_adm
                     </Field>
                     <div className="flex gap-3">
                         <SubmitButton disabled={form.processing}>Open pull request</SubmitButton>
-                        <Link
-                            href={`${base}/pulls`}
-                            className="px-3 py-2 text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
-                        >
+                        <Link href={`${base}/pulls`} className="px-3 py-2 text-sm text-muted hover:underline">
                             Cancel
                         </Link>
                     </div>

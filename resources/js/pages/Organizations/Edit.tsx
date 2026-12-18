@@ -30,8 +30,8 @@ export default function OrganizationEdit({ organization }: Props) {
     return (
         <AppLayout>
             <Head title={`Edit ${organization.name}`} />
-            <h1 className="mb-4 text-lg font-medium">Edit {organization.name}</h1>
-            <form onSubmit={save} className="max-w-2xl space-y-3">
+            <h1 className="mb-4 text-2xl font-semibold">Edit {organization.name}</h1>
+            <form onSubmit={save} className="max-w-2xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-6">
                 <Field label="Name" error={form.errors.name}>
                     <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                 </Field>
@@ -40,7 +40,7 @@ export default function OrganizationEdit({ organization }: Props) {
                         value={form.data.description}
                         onChange={(event) => form.setData('description', event.target.value)}
                         rows={3}
-                        className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                 </Field>
                 <Field label="Avatar URL" error={form.errors.avatar_url}>
@@ -50,18 +50,15 @@ export default function OrganizationEdit({ organization }: Props) {
                         placeholder="https://example.com/avatar.png"
                     />
                 </Field>
-                <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                <p className="text-xs text-muted">
                     The URL slug <span className="font-mono">{organization.slug}</span> cannot be changed.
                 </p>
                 <div className="flex items-center gap-3">
                     <SubmitButton disabled={form.processing}>Save changes</SubmitButton>
-                    <Link
-                        href={`/organizations/${organization.slug}`}
-                        className="text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
-                    >
+                    <Link href={`/organizations/${organization.slug}`} className="text-sm text-muted hover:underline">
                         Cancel
                     </Link>
-                    <button type="button" onClick={destroy} className="ml-auto text-sm text-red-600 hover:underline">
+                    <button type="button" onClick={destroy} className="ml-auto text-sm text-danger hover:underline">
                         Delete organization
                     </button>
                 </div>

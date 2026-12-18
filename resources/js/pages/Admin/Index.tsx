@@ -19,7 +19,7 @@ export default function AdminIndex({ counts, audit }: Props) {
     useShared<Props>();
     const cards = [
         { label: 'Users', value: counts.users, href: '/admin/users' },
-        { label: 'Suspended users', value: counts.suspended_users, href: '/admin/users' },
+        { label: 'Suspended', value: counts.suspended_users, href: '/admin/users' },
         { label: 'Repositories', value: counts.repositories, href: '/admin/repositories' },
         { label: 'Issues', value: counts.issues, href: '/admin/repositories' },
         { label: 'Pull requests', value: counts.pull_requests, href: '/admin/repositories' },
@@ -28,32 +28,35 @@ export default function AdminIndex({ counts, audit }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <div className="mb-4">
+                <p className="text-xs font-medium tracking-wide text-faint uppercase">Site administration</p>
+                <h1 className="mt-1 text-2xl font-semibold">Administration</h1>
+            </div>
             <AdminNav active="overview" />
 
-            <div className="mb-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
                 {cards.map((card) => (
-                    <Link
-                        key={card.label}
-                        href={card.href}
-                        className="rounded-md border border-[#e3e3e0] p-4 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
-                    >
-                        <div className="text-2xl font-semibold">{card.value}</div>
-                        <div className="text-sm text-[#706f6c] dark:text-[#A1A09A]">{card.label}</div>
+                    <Link key={card.label} href={card.href} className="bg-panel p-4 transition-colors hover:bg-sunken">
+                        <div className="text-2xl font-semibold tabular-nums">{card.value}</div>
+                        <div className="mt-0.5 text-sm text-muted">{card.label}</div>
                     </Link>
                 ))}
             </div>
 
-            <h2 className="mb-2 text-lg font-medium">Recent audit activity</h2>
+            <h2 className="mb-3 text-lg font-semibold">Recent audit activity</h2>
             {audit.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">Nothing recorded yet.</p>
+                <div className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                    Nothing recorded yet.
+                </div>
             ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel text-sm">
                     {audit.map((row) => (
-                        <li key={row.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
-                            <span className="font-mono text-xs text-[#706f6c] dark:text-[#A1A09A]">{row.action}</span>
+                        <li key={row.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2.5">
+                            <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-muted">
+                                {row.action}
+                            </span>
                             <span className="min-w-0 flex-1">{row.summary}</span>
-                            <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                            <span className="text-xs text-faint">
                                 {row.actor?.username ?? 'system'} · {formatDateTime(row.created_at)}
                             </span>
                         </li>

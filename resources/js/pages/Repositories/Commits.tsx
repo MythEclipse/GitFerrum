@@ -35,7 +35,7 @@ export default function RepositoryCommits({
             <Head title={`Commits · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="commits" canAdmin={can_admin} />
 
-            <h2 className="mb-3 text-sm text-[#706f6c] dark:text-[#A1A09A]">
+            <h2 className="mb-3 text-sm text-muted">
                 Commits on <span className="font-mono">{reference}</span>
                 {path && (
                     <>
@@ -52,7 +52,7 @@ export default function RepositoryCommits({
                     {page > 1 && (
                         <Link
                             href={`${url}?page=${page - 1}`}
-                            className="rounded-md border border-[#e3e3e0] px-3 py-1.5 dark:border-[#3E3E3A]"
+                            className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                         >
                             Newer
                         </Link>
@@ -60,7 +60,7 @@ export default function RepositoryCommits({
                     {has_more && (
                         <Link
                             href={`${url}?page=${page + 1}`}
-                            className="rounded-md border border-[#e3e3e0] px-3 py-1.5 dark:border-[#3E3E3A]"
+                            className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
                         >
                             Older
                         </Link>

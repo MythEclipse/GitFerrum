@@ -31,6 +31,10 @@ interface Props extends SharedProps {
     viewer_username: string | null;
 }
 
+const card = 'rounded-lg border border-line bg-panel p-4 sm:p-5';
+const selectClass =
+    'min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent';
+
 export default function OrganizationShow({
     organization,
     members,
@@ -88,30 +92,42 @@ export default function OrganizationShow({
     const canLeave = viewer_role !== null && !(viewer_role === 'owner' && owners <= 1);
 
     return (
-        <AppLayout>
+        <AppLayout wide>
             <Head title={organization.name} />
-            <div className="flex items-start gap-4">
+            <div className="mb-6 flex flex-wrap items-start gap-4">
                 {organization.avatar_url ? (
-                    <img src={organization.avatar_url} alt="" className="h-16 w-16 rounded-md object-cover" />
+                    <img
+                        src={organization.avatar_url}
+                        alt=""
+                        className="size-16 shrink-0 rounded-lg border border-line object-cover"
+                    />
                 ) : (
-                    <span className="flex h-16 w-16 items-center justify-center rounded-md bg-[#f1f1ef] text-2xl font-medium uppercase dark:bg-[#262625]">
+                    <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-sunken text-2xl font-semibold text-muted uppercase">
                         {organization.name.slice(0, 1)}
                     </span>
                 )}
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-lg font-medium">{organization.name}</h1>
-                    <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">@{organization.slug}</p>
+                    <h1 className="text-2xl font-semibold break-words">{organization.name}</h1>
+                    <p className="font-mono text-xs text-faint">@{organization.slug}</p>
                     {organization.description && (
-                        <p className="mt-2 whitespace-pre-line text-sm">{organization.description}</p>
+                        <p className="mt-2 text-sm whitespace-pre-line text-pretty text-muted">
+                            {organization.description}
+                        </p>
                     )}
                 </div>
-                <div className="flex shrink-0 items-center gap-3 text-sm">
-                    <Link href={`/organizations/${organization.slug}/teams`} className="hover:underline">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm">
+                    <Link
+                        href={`/organizations/${organization.slug}/teams`}
+                        className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                    >
                         Teams
                     </Link>
                     {can_manage && (
                         <>
-                            <Link href={`/organizations/${organization.slug}/edit`} className="hover:underline">
+                            <Link
+                                href={`/organizations/${organization.slug}/edit`}
+                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                            >
                                 Edit
                             </Link>
                             <button
@@ -121,7 +137,7 @@ export default function OrganizationShow({
                                         router.delete(`/organizations/${organization.slug}`);
                                     }
                                 }}
-                                className="text-red-600 hover:underline"
+                                className="inline-flex min-h-10 items-center rounded-md px-3 font-medium text-danger hover:bg-danger-soft"
                             >
                                 Delete
                             </button>
@@ -130,7 +146,7 @@ export default function OrganizationShow({
                 </div>
             </div>
 
-            <dl className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+            <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5">
                 {[
                     ['Members', stats.members],
                     ['Repositories', stats.repositories],
@@ -138,149 +154,163 @@ export default function OrganizationShow({
                     ['Open issues', stats.open_issues],
                     ['Open pull requests', stats.open_pull_requests],
                 ].map(([label, value]) => (
-                    <div key={label} className="rounded-md border border-[#e3e3e0] px-3 py-2 dark:border-[#3E3E3A]">
-                        <dt className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{label}</dt>
-                        <dd className="text-lg font-semibold">{value}</dd>
+                    <div key={label} className="bg-panel px-4 py-3">
+                        <dt className="text-xs text-muted">{label}</dt>
+                        <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value}</dd>
                     </div>
                 ))}
             </dl>
 
-            <h2 className="mt-8 mb-3 text-base font-medium">Repositories</h2>
-            {repositories.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No repositories yet.</p>
-            ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                    {repositories.map((repository) => (
-                        <li key={repository.name} className="flex items-start gap-3 px-4 py-2">
-                            <div className="min-w-0 flex-1">
-                                <Link href={repository.url} className="font-medium hover:underline">
-                                    {repository.name}
-                                </Link>
-                                <span className="ml-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                    {repository.visibility}
-                                </span>
-                                {repository.description && (
-                                    <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                        {repository.description}
-                                    </p>
-                                )}
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
-
-            {can_manage && (
-                <form onSubmit={createRepository} className="mt-4 flex max-w-2xl flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1">
-                        <Field label="New repository" error={repositoryForm.errors.name}>
-                            <Input
-                                value={repositoryForm.data.name}
-                                onChange={(event) => repositoryForm.setData('name', event.target.value)}
-                                placeholder="repository-name"
-                            />
-                        </Field>
-                    </div>
-                    <div className="min-w-48 flex-1">
-                        <Field label="Description" error={repositoryForm.errors.description}>
-                            <Input
-                                value={repositoryForm.data.description}
-                                onChange={(event) => repositoryForm.setData('description', event.target.value)}
-                            />
-                        </Field>
-                    </div>
-                    <select
-                        value={repositoryForm.data.visibility}
-                        aria-label="Repository visibility"
-                        onChange={(event) => repositoryForm.setData('visibility', event.target.value)}
-                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
-                    >
-                        <option value="public">Public</option>
-                        <option value="private">Private</option>
-                    </select>
-                    <SubmitButton disabled={repositoryForm.processing}>Create</SubmitButton>
-                </form>
-            )}
-
-            <h2 className="mt-8 mb-3 text-base font-medium">Members</h2>
-            <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                {members.map((member) => (
-                    <li key={member.id} className="flex items-center gap-3 px-4 py-2">
-                        <Link href={`/users/${member.username}`} className="font-medium hover:underline">
-                            {member.username}
-                        </Link>
-                        {member.username === viewer_username && (
-                            <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">you</span>
-                        )}
-                        <span className="ml-auto flex items-center gap-2">
-                            {can_manage ? (
-                                <select
-                                    value={member.role}
-                                    aria-label={`Role for ${member.username}`}
-                                    onChange={(event) => changeRole(member.username, event.target.value)}
-                                    className="rounded-md border border-[#e3e3e0] bg-white px-2 py-1 text-xs dark:border-[#3E3E3A] dark:bg-[#161615]"
-                                >
-                                    <option value="owner">Owner</option>
-                                    <option value="member">Member</option>
-                                </select>
-                            ) : (
-                                <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{member.role_label}</span>
-                            )}
-                            {can_manage && (
-                                <button
-                                    type="button"
-                                    onClick={() => removeMember(member.username)}
-                                    className="text-xs text-red-600 hover:underline"
-                                >
-                                    Remove
-                                </button>
-                            )}
-                        </span>
-                    </li>
-                ))}
-            </ul>
-
-            {can_manage && (
-                <form onSubmit={addMember} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
-                    <div className="min-w-48 flex-1">
-                        <Field label="Add member" error={form.errors.username}>
-                            <Input
-                                value={form.data.username}
-                                onChange={(event) => form.setData('username', event.target.value)}
-                                placeholder="username"
-                            />
-                        </Field>
-                    </div>
-                    <select
-                        value={form.data.role}
-                        aria-label="Member role"
-                        onChange={(event) => form.setData('role', event.target.value)}
-                        className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
-                    >
-                        <option value="member">Member</option>
-                        <option value="owner">Owner</option>
-                    </select>
-                    <SubmitButton disabled={form.processing}>Add</SubmitButton>
-                </form>
-            )}
-
-            {can_manage && (
-                <div className="mt-6">
-                    <h2 className="mb-3 text-base font-medium">Pending invitations</h2>
-                    {invitations.length === 0 ? (
-                        <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No pending invitations.</p>
+            <div className="grid gap-6 lg:grid-cols-2">
+                <section className={card}>
+                    <h2 className="text-base font-semibold">Repositories</h2>
+                    {repositories.length === 0 ? (
+                        <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                            No repositories yet.
+                        </p>
                     ) : (
-                        <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white text-sm dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line text-sm">
+                            {repositories.map((repository) => (
+                                <li key={repository.name} className="px-4 py-3">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Link
+                                            href={repository.url}
+                                            className="font-medium text-ink hover:text-accent hover:underline"
+                                        >
+                                            {repository.name}
+                                        </Link>
+                                        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+                                            {repository.visibility}
+                                        </span>
+                                    </div>
+                                    {repository.description && (
+                                        <p className="mt-0.5 text-xs text-muted">{repository.description}</p>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {can_manage && (
+                        <form onSubmit={createRepository} className="mt-4 flex flex-wrap items-end gap-3">
+                            <div className="min-w-40 flex-1">
+                                <Field label="New repository" error={repositoryForm.errors.name}>
+                                    <Input
+                                        value={repositoryForm.data.name}
+                                        onChange={(event) => repositoryForm.setData('name', event.target.value)}
+                                        placeholder="repository-name"
+                                    />
+                                </Field>
+                            </div>
+                            <div className="min-w-40 flex-1">
+                                <Field label="Description" error={repositoryForm.errors.description}>
+                                    <Input
+                                        value={repositoryForm.data.description}
+                                        onChange={(event) => repositoryForm.setData('description', event.target.value)}
+                                    />
+                                </Field>
+                            </div>
+                            <select
+                                value={repositoryForm.data.visibility}
+                                aria-label="Repository visibility"
+                                onChange={(event) => repositoryForm.setData('visibility', event.target.value)}
+                                className={selectClass}
+                            >
+                                <option value="public">Public</option>
+                                <option value="private">Private</option>
+                            </select>
+                            <SubmitButton disabled={repositoryForm.processing}>Create</SubmitButton>
+                        </form>
+                    )}
+                </section>
+
+                <section className={card}>
+                    <h2 className="text-base font-semibold">Members</h2>
+                    <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line text-sm">
+                        {members.map((member) => (
+                            <li key={member.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                                <Link
+                                    href={`/users/${member.username}`}
+                                    className="font-medium text-ink hover:text-accent hover:underline"
+                                >
+                                    {member.username}
+                                </Link>
+                                {member.username === viewer_username && (
+                                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+                                        you
+                                    </span>
+                                )}
+                                <span className="ml-auto flex items-center gap-2">
+                                    {can_manage ? (
+                                        <select
+                                            value={member.role}
+                                            aria-label={`Role for ${member.username}`}
+                                            onChange={(event) => changeRole(member.username, event.target.value)}
+                                            className="min-h-8 rounded-md border border-line bg-panel px-2 py-1 text-xs text-ink outline-none focus:border-accent"
+                                        >
+                                            <option value="owner">Owner</option>
+                                            <option value="member">Member</option>
+                                        </select>
+                                    ) : (
+                                        <span className="text-xs text-muted">{member.role_label}</span>
+                                    )}
+                                    {can_manage && (
+                                        <button
+                                            type="button"
+                                            onClick={() => removeMember(member.username)}
+                                            className="inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
+                                        >
+                                            Remove
+                                        </button>
+                                    )}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {can_manage && (
+                        <form onSubmit={addMember} className="mt-4 flex flex-wrap items-end gap-3">
+                            <div className="min-w-40 flex-1">
+                                <Field label="Add member" error={form.errors.username}>
+                                    <Input
+                                        value={form.data.username}
+                                        onChange={(event) => form.setData('username', event.target.value)}
+                                        placeholder="username"
+                                    />
+                                </Field>
+                            </div>
+                            <select
+                                value={form.data.role}
+                                aria-label="Member role"
+                                onChange={(event) => form.setData('role', event.target.value)}
+                                className={selectClass}
+                            >
+                                <option value="member">Member</option>
+                                <option value="owner">Owner</option>
+                            </select>
+                            <SubmitButton disabled={form.processing}>Add</SubmitButton>
+                        </form>
+                    )}
+                </section>
+            </div>
+
+            {can_manage && (
+                <section className={`mt-6 ${card}`}>
+                    <h2 className="text-base font-semibold">Pending invitations</h2>
+                    {invitations.length === 0 ? (
+                        <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                            No pending invitations.
+                        </p>
+                    ) : (
+                        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line text-sm">
                             {invitations.map((invitation) => (
-                                <li key={invitation.id} className="flex items-center gap-2 px-4 py-2">
+                                <li key={invitation.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
                                     <span className="font-medium">{invitation.username}</span>
-                                    <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    <span className="text-xs text-muted">
                                         {invitation.role_label.toLowerCase()} · invited by {invitation.invited_by}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={() => revokeInvitation(invitation.id)}
-                                        className="ml-auto text-xs text-red-600 hover:underline"
+                                        className="ml-auto inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
                                     >
                                         Revoke
                                     </button>
@@ -288,8 +318,8 @@ export default function OrganizationShow({
                             ))}
                         </ul>
                     )}
-                    <form onSubmit={invite} className="mt-4 flex max-w-xl flex-wrap items-end gap-2">
-                        <div className="min-w-48 flex-1">
+                    <form onSubmit={invite} className="mt-4 flex flex-wrap items-end gap-3">
+                        <div className="min-w-40 flex-1">
                             <Field label="Invite user" error={invitationForm.errors.username}>
                                 <Input
                                     value={invitationForm.data.username}
@@ -302,25 +332,29 @@ export default function OrganizationShow({
                             value={invitationForm.data.role}
                             aria-label="Invitation role"
                             onChange={(event) => invitationForm.setData('role', event.target.value)}
-                            className="rounded-md border border-[#e3e3e0] bg-white px-2 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                            className={selectClass}
                         >
                             <option value="member">Member</option>
                             <option value="owner">Owner</option>
                         </select>
                         <SubmitButton disabled={invitationForm.processing}>Invite</SubmitButton>
                     </form>
-                </div>
+                </section>
             )}
 
-            <h2 className="mt-8 mb-3 text-base font-medium">Activity</h2>
-            <ActivityFeed items={activity} />
+            <section className={`mt-6 ${card}`}>
+                <h2 className="text-base font-semibold">Activity</h2>
+                <div className="mt-3">
+                    <ActivityFeed items={activity} />
+                </div>
+            </section>
 
             {canLeave && viewer_username && (
-                <p className="mt-6 text-sm">
+                <p className="mt-6">
                     <button
                         type="button"
                         onClick={() => removeMember(viewer_username)}
-                        className="text-red-600 hover:underline"
+                        className="inline-flex min-h-10 items-center rounded-md border border-danger/40 bg-panel px-4 text-sm font-medium text-danger hover:bg-danger-soft"
                     >
                         Leave organization
                     </button>

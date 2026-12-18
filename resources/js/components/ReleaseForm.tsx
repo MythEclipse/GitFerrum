@@ -38,9 +38,9 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
     }
 
     return (
-        <form onSubmit={submit} className="max-w-3xl space-y-4">
+        <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-6">
             {tags.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                <p className="text-sm text-muted">
                     This repository has no tags yet. Push a tag first, then create its release here.
                 </p>
             ) : (
@@ -80,6 +80,7 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                         <label className="flex items-center gap-1.5">
                             <input
                                 type="checkbox"
+                                className="size-4 accent-accent"
                                 checked={form.data.prerelease}
                                 onChange={(event) => form.setData('prerelease', event.target.checked)}
                             />
@@ -88,6 +89,7 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                         <label className="flex items-center gap-1.5">
                             <input
                                 type="checkbox"
+                                className="size-4 accent-accent"
                                 checked={form.data.draft}
                                 onChange={(event) => form.setData('draft', event.target.checked)}
                             />
@@ -96,10 +98,7 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                     </div>
                     <div className="flex gap-3">
                         <SubmitButton disabled={form.processing}>{submitLabel}</SubmitButton>
-                        <Link
-                            href={cancelHref}
-                            className="px-3 py-2 text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
-                        >
+                        <Link href={cancelHref} className="px-3 py-2 text-sm text-muted hover:underline">
                             Cancel
                         </Link>
                     </div>

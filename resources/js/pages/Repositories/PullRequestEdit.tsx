@@ -23,12 +23,12 @@ export default function PullRequestEdit({ repository, owner, pull_request: pull 
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Edit #${pull.number} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="pulls" />
 
-            <form onSubmit={submit} className="max-w-3xl space-y-4">
-                <h1 className="text-lg font-medium">Edit pull request #{pull.number}</h1>
+            <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-6">
+                <h1 className="text-2xl font-semibold">Edit pull request #{pull.number}</h1>
                 <Field label="Title" error={form.errors.title}>
                     <Input value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} />
                 </Field>
@@ -43,7 +43,7 @@ export default function PullRequestEdit({ repository, owner, pull_request: pull 
                     <SubmitButton disabled={form.processing}>Save changes</SubmitButton>
                     <Link
                         href={`${base}/pulls/${pull.number}`}
-                        className="px-3 py-2 text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
+                        className="px-3 py-2 text-sm text-muted hover:underline"
                     >
                         Cancel
                     </Link>

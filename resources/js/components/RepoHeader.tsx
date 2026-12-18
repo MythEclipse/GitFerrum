@@ -42,42 +42,44 @@ export default function RepoHeader({ owner, repository, active, canAdmin = false
 
     return (
         <div className="mb-6">
-            <div className="flex items-center gap-2 text-lg">
-                <Link href={`/users/${owner}`} className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
+                <Link href={`/users/${owner}`} className="text-muted transition-colors hover:text-ink">
                     {owner}
                 </Link>
-                <span className="text-[#706f6c] dark:text-[#A1A09A]">/</span>
-                <Link href={base} className="font-semibold hover:underline">
+                <span className="text-faint">/</span>
+                <Link href={base} className="font-semibold break-all text-ink hover:underline">
                     {repository.name}
                 </Link>
-                <span className="rounded-full border border-[#e3e3e0] px-2 py-0.5 text-xs text-[#706f6c] dark:border-[#3E3E3A] dark:text-[#A1A09A]">
+                <span className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-muted">
                     {repository.visibility}
                 </span>
                 {repository.archived_at && (
-                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    <span className="rounded-full border border-warn/30 bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
                         archived
                     </span>
                 )}
             </div>
-            {repository.description && (
-                <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">{repository.description}</p>
-            )}
-            <nav className="mt-4 flex gap-1 border-b border-[#e3e3e0] dark:border-[#3E3E3A]">
+            {repository.description && <p className="mt-1.5 max-w-3xl text-sm text-muted">{repository.description}</p>}
+            <nav aria-label="Repository" className="gf-scroll mt-4 flex gap-0.5 border-b border-line">
                 {items
                     .filter((item) => item.show !== false)
-                    .map((item) => (
-                        <Link
-                            key={item.key}
-                            href={item.href}
-                            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-                                active === item.key
-                                    ? 'border-[#1b1b18] font-medium text-[#1b1b18] dark:border-[#EDEDEC] dark:text-[#EDEDEC]'
-                                    : 'border-transparent text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white'
-                            }`}
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
+                    .map((item) => {
+                        const isActive = active === item.key;
+                        return (
+                            <Link
+                                key={item.key}
+                                href={item.href}
+                                aria-current={isActive ? 'page' : undefined}
+                                className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
+                                    isActive
+                                        ? 'border-accent font-medium text-ink'
+                                        : 'border-transparent text-muted hover:border-line-strong hover:text-ink'
+                                }`}
+                            >
+                                {item.label}
+                            </Link>
+                        );
+                    })}
             </nav>
         </div>
     );

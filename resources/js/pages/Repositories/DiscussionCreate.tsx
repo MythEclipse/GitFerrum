@@ -23,7 +23,7 @@ export default function DiscussionCreate({ repository, owner }: Props) {
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`New discussion · ${owner.username}/${repository.name}`} />
             <RepoHeader
                 owner={owner.username}
@@ -32,8 +32,8 @@ export default function DiscussionCreate({ repository, owner }: Props) {
                 canAdmin={auth.user?.is_admin}
             />
 
-            <h1 className="mb-4 text-lg font-medium">New discussion</h1>
-            <form onSubmit={save} className="max-w-3xl space-y-3">
+            <h1 className="mb-4 text-2xl font-semibold">New discussion</h1>
+            <form onSubmit={save} className="max-w-3xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-6">
                 <Field label="Title" error={form.errors.title}>
                     <Input
                         value={form.data.title}
@@ -46,15 +46,12 @@ export default function DiscussionCreate({ repository, owner }: Props) {
                         value={form.data.body}
                         onChange={(event) => form.setData('body', event.target.value)}
                         rows={10}
-                        className="w-full rounded-md border border-[#e3e3e0] bg-white px-3 py-2 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                        className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                 </Field>
                 <div className="flex items-center gap-3">
                     <SubmitButton disabled={form.processing}>Start discussion</SubmitButton>
-                    <Link
-                        href={`${base}/discussions`}
-                        className="text-sm text-[#706f6c] hover:underline dark:text-[#A1A09A]"
-                    >
+                    <Link href={`${base}/discussions`} className="text-sm text-muted hover:underline">
                         Cancel
                     </Link>
                 </div>

@@ -35,14 +35,8 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
 
     return (
         <li className="px-4 py-3">
-            <div className="mb-2 flex items-center gap-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                <span
-                    className={`rounded-full px-2 py-0.5 ${
-                        milestone.closed
-                            ? 'bg-[#ededeb] dark:bg-[#262625]'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                    }`}
-                >
+            <div className="mb-2 flex items-center gap-2 text-xs text-muted">
+                <span className={`rounded-full px-2 py-0.5 ${milestone.closed ? 'bg-sunken' : 'bg-ok-soft text-ok'}`}>
                     {milestone.closed ? 'closed' : 'open'}
                 </span>
                 <span>
@@ -69,6 +63,7 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
                     <label className="flex items-center gap-1.5 pb-2 text-sm">
                         <input
                             type="checkbox"
+                            className="size-4 accent-accent"
                             checked={form.data.closed}
                             onChange={(event) => form.setData('closed', event.target.checked)}
                         />
@@ -76,11 +71,7 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
                     </label>
                     <div className="flex gap-2 pb-1">
                         <SubmitButton disabled={form.processing}>Save</SubmitButton>
-                        <button
-                            type="button"
-                            onClick={remove}
-                            className="text-xs text-[#706f6c] hover:text-red-600 dark:text-[#A1A09A]"
-                        >
+                        <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
                             Delete
                         </button>
                     </div>
@@ -115,10 +106,14 @@ export default function Milestones({ repository, owner, milestones, can_write }:
             <Head title={`Milestones · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <h1 className="mb-4 text-lg font-medium">Milestones</h1>
+            <h1 className="mb-4 text-2xl font-semibold">Milestones</h1>
 
             {can_write && (
-                <form onSubmit={create} className="mb-6 max-w-2xl space-y-3">
+                <form
+                    onSubmit={create}
+                    className="mb-6 max-w-2xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-5"
+                >
+                    <h2 className="text-sm font-semibold">New milestone</h2>
                     <div className="grid gap-3 sm:grid-cols-[1.5fr_10rem]">
                         <Field label="Title" error={form.errors.title}>
                             <Input
@@ -147,9 +142,11 @@ export default function Milestones({ repository, owner, milestones, can_write }:
             )}
 
             {milestones.length === 0 ? (
-                <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No milestones yet.</p>
+                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                    No milestones yet.
+                </p>
             ) : (
-                <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
                     {milestones.map((milestone) =>
                         can_write ? (
                             <MilestoneEditor key={milestone.id} base={base} milestone={milestone} />
@@ -159,26 +156,20 @@ export default function Milestones({ repository, owner, milestones, can_write }:
                                     <span className="font-medium">{milestone.title}</span>
                                     <span
                                         className={`rounded-full px-2 py-0.5 text-xs ${
-                                            milestone.closed
-                                                ? 'bg-[#ededeb] text-[#706f6c] dark:bg-[#262625] dark:text-[#A1A09A]'
-                                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                                            milestone.closed ? 'bg-sunken text-muted' : 'bg-ok-soft text-ok'
                                         }`}
                                     >
                                         {milestone.closed ? 'closed' : 'open'}
                                     </span>
                                     {milestone.due_on && (
-                                        <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                            due {formatDate(milestone.due_on)}
-                                        </span>
+                                        <span className="text-xs text-muted">due {formatDate(milestone.due_on)}</span>
                                     )}
-                                    <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                                    <span className="text-xs text-muted">
                                         {milestone.issue_count} {milestone.issue_count === 1 ? 'issue' : 'issues'}
                                     </span>
                                 </div>
                                 {milestone.description && (
-                                    <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                                        {milestone.description}
-                                    </p>
+                                    <p className="mt-1 text-sm text-muted">{milestone.description}</p>
                                 )}
                             </li>
                         ),

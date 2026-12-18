@@ -1,8 +1,8 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Alert, Field, Input, SubmitButton } from '../../components/Form';
-import AppLayout from '../../layouts/AppLayout';
+import AuthLayout from '../../layouts/AuthLayout';
 import { SharedProps, useShared } from '../../types';
 
 interface Props extends SharedProps {
@@ -23,61 +23,76 @@ export default function Login() {
     }
 
     return (
-        <AppLayout>
-            <Head title="Log in" />
-            <div className="mx-auto max-w-sm">
-                <h1 className="mb-6 text-2xl font-semibold">Log in</h1>
-                {errors.email && !errors.password && <Alert>{errors.email}</Alert>}
-                <form onSubmit={submit} className="mt-4 space-y-4">
-                    <Field label="Email" error={errors.email}>
-                        <Input
-                            type="email"
-                            value={data.email}
-                            onChange={(event) => setData('email', event.target.value)}
-                            autoComplete="email"
-                            required
-                        />
-                    </Field>
-                    <Field label="Password" error={errors.password}>
-                        <Input
-                            type="password"
-                            value={data.password}
-                            onChange={(event) => setData('password', event.target.value)}
-                            autoComplete="current-password"
-                            required
-                        />
-                    </Field>
-                    <label className="flex items-center gap-2 text-sm">
+        <AuthLayout
+            title="Log in"
+            heading="Log in"
+            lead="Use your account email and password to continue."
+            footer={
+                <>
+                    New to GitFerrum?{' '}
+                    <Link href="/register" className="font-medium text-accent hover:underline">
+                        Create an account
+                    </Link>
+                </>
+            }
+        >
+            {errors.email && !errors.password && (
+                <div className="mb-4">
+                    <Alert>{errors.email}</Alert>
+                </div>
+            )}
+            <form onSubmit={submit} className="space-y-4">
+                <Field label="Email" error={errors.email}>
+                    <Input
+                        type="email"
+                        value={data.email}
+                        onChange={(event) => setData('email', event.target.value)}
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        required
+                    />
+                </Field>
+                <Field label="Password" error={errors.password}>
+                    <Input
+                        type="password"
+                        value={data.password}
+                        onChange={(event) => setData('password', event.target.value)}
+                        autoComplete="current-password"
+                        required
+                    />
+                </Field>
+                <div className="flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-sm text-muted">
                         <input
                             type="checkbox"
+                            className="size-4 accent-accent"
                             checked={data.remember}
                             onChange={(event) => setData('remember', event.target.checked)}
                         />
                         Remember me
                     </label>
-                    <SubmitButton type="submit" disabled={processing}>
-                        Log in
-                    </SubmitButton>
-                </form>
-                <p className="mt-4 text-sm">
-                    <Link href="/forgot-password" className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
-                        Forgot your password?
+                    <Link href="/forgot-password" className="text-sm text-muted hover:text-ink hover:underline">
+                        Forgot password?
                     </Link>
-                </p>
-                {social_providers.length > 0 && (
-                    <div className="mt-6 space-y-2 border-t border-[#e3e3e0] pt-4 dark:border-[#3E3E3A]">
-                        {social_providers.map((provider) => (
-                            <a
-                                key={provider}
-                                href={`/auth/${provider}/redirect`}
-                                className="block rounded-md border border-[#e3e3e0] px-3 py-2 text-center text-sm hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]"
-                            >
-                                Continue with {provider.charAt(0).toUpperCase() + provider.slice(1)}
-                            </a>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </AppLayout>
+                </div>
+                <SubmitButton type="submit" disabled={processing} className="w-full">
+                    {processing ? 'Logging in…' : 'Log in'}
+                </SubmitButton>
+            </form>
+            {social_providers.length > 0 && (
+                <div className="mt-6 space-y-2 border-t border-line pt-5">
+                    <p className="text-center text-xs text-faint">or continue with</p>
+                    {social_providers.map((provider) => (
+                        <a
+                            key={provider}
+                            href={`/auth/${provider}/redirect`}
+                            className="flex min-h-10 items-center justify-center rounded-md border border-line bg-panel px-3 py-2 text-center text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                        >
+                            Continue with {provider.charAt(0).toUpperCase() + provider.slice(1)}
+                        </a>
+                    ))}
+                </div>
+            )}
+        </AuthLayout>
     );
 }

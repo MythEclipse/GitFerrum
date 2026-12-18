@@ -16,10 +16,10 @@ export default function ReleaseNew({ repository, owner, tags }: Props) {
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`New release · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" />
-            <h1 className="mb-4 text-lg font-medium">New release</h1>
+            <h1 className="mb-4 text-2xl font-semibold">New release</h1>
             <ReleaseForm
                 action={`${base}/releases`}
                 method="post"

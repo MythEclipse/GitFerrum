@@ -31,36 +31,36 @@ export default function AdminHealth({ storage_root, repositories, uptime_seconds
             <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
             <AdminNav active="health" />
 
-            <dl className="mb-6 space-y-1 text-sm">
-                <div>
-                    <dt className="inline text-[#706f6c] dark:text-[#A1A09A]">Storage root: </dt>
-                    <dd className="inline font-mono">{storage_root}</dd>
+            <dl className="mb-6 grid gap-2 rounded-lg border border-line bg-panel p-4 text-sm sm:grid-cols-3">
+                <div className="min-w-0">
+                    <dt className="text-xs text-muted">Storage root</dt>
+                    <dd className="mt-0.5 font-mono text-xs break-all">{storage_root}</dd>
                 </div>
                 <div>
-                    <dt className="inline text-[#706f6c] dark:text-[#A1A09A]">Repositories: </dt>
-                    <dd className="inline">{repositories}</dd>
+                    <dt className="text-xs text-muted">Repositories</dt>
+                    <dd className="mt-0.5 font-medium tabular-nums">{repositories}</dd>
                 </div>
                 <div>
-                    <dt className="inline text-[#706f6c] dark:text-[#A1A09A]">Process uptime: </dt>
-                    <dd className="inline">{uptime_seconds} seconds</dd>
+                    <dt className="text-xs text-muted">Process uptime</dt>
+                    <dd className="mt-0.5 font-medium tabular-nums">{uptime_seconds.toLocaleString()} seconds</dd>
                 </div>
             </dl>
 
-            <div className="overflow-hidden rounded-md border border-[#e3e3e0] dark:border-[#3E3E3A]">
-                <table className="w-full text-sm">
-                    <thead className="bg-[#FAFAF9] text-left text-xs text-[#706f6c] dark:bg-[#1f1f1e] dark:text-[#A1A09A]">
+            <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+                <table className="w-full text-sm whitespace-nowrap">
+                    <thead className="bg-sunken text-left text-xs text-muted">
                         <tr>
-                            <th className="px-3 py-2">Storage area</th>
-                            <th className="px-3 py-2">Files</th>
-                            <th className="px-3 py-2">Size</th>
+                            <th className="px-4 py-2.5">Storage area</th>
+                            <th className="px-4 py-2.5">Files</th>
+                            <th className="px-4 py-2.5">Size</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e3e3e0] dark:divide-[#3E3E3A]">
+                    <tbody className="divide-y divide-line">
                         {usage.map((row) => (
                             <tr key={row.area}>
-                                <td className="px-3 py-2 font-medium">{row.area}</td>
-                                <td className="px-3 py-2">{row.files}</td>
-                                <td className="px-3 py-2">{formatBytes(row.bytes)}</td>
+                                <td className="px-4 py-2.5 font-medium">{row.area}</td>
+                                <td className="px-4 py-2.5">{row.files}</td>
+                                <td className="px-4 py-2.5">{formatBytes(row.bytes)}</td>
                             </tr>
                         ))}
                     </tbody>

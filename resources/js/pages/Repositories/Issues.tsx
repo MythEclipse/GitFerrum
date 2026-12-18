@@ -54,57 +54,62 @@ export default function Issues({
         router.get(`${base}/issues?${params.toString()}`, {}, { preserveState: true, preserveScroll: true });
     }
 
-    const tabClass = (active: boolean) =>
-        `rounded-t-md border border-b-0 px-3 py-1.5 text-sm ${
-            active
-                ? 'border-[#e3e3e0] bg-white font-medium dark:border-[#3E3E3A] dark:bg-[#161615]'
-                : 'border-transparent text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white'
-        }`;
-
     return (
         <AppLayout wide>
             <Head title={`Issues · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" canAdmin={false} />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-4 text-sm">
-                    <Link href={`${base}/labels`} className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                <div className="flex items-center gap-1 text-sm">
+                    <Link
+                        href={`${base}/labels`}
+                        className="inline-flex min-h-9 items-center rounded-md px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
+                    >
                         Labels
                     </Link>
-                    <Link href={`${base}/milestones`} className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
+                    <Link
+                        href={`${base}/milestones`}
+                        className="inline-flex min-h-9 items-center rounded-md px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
+                    >
                         Milestones
                     </Link>
                 </div>
                 <Link
                     href={`${base}/issues/new`}
-                    className="rounded-md bg-[#1b1b18] px-3 py-1.5 text-sm font-medium text-white dark:bg-[#EDEDEC] dark:text-[#1C1C1A]"
+                    className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
                 >
                     New issue
                 </Link>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-end gap-4">
-                <nav className="flex gap-1">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex w-fit shrink-0 rounded-md border border-line bg-panel p-0.5">
                     <button
                         type="button"
-                        className={tabClass(state === 'open')}
                         onClick={() => browse({ state: 'open' })}
+                        aria-pressed={state === 'open'}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
+                            state === 'open' ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink'
+                        }`}
                     >
-                        Open <span className="text-[#706f6c] dark:text-[#A1A09A]">{open_count}</span>
+                        Open <span className="text-muted tabular-nums">{open_count}</span>
                     </button>
                     <button
                         type="button"
-                        className={tabClass(state === 'closed')}
                         onClick={() => browse({ state: 'closed' })}
+                        aria-pressed={state === 'closed'}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
+                            state === 'closed' ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink'
+                        }`}
                     >
-                        Closed <span className="text-[#706f6c] dark:text-[#A1A09A]">{closed_count}</span>
+                        Closed <span className="text-muted tabular-nums">{closed_count}</span>
                     </button>
-                </nav>
+                </div>
 
-                <div className="ml-auto flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                     <select
                         aria-label="Filter by label"
-                        className={`${inputClass} w-auto`}
+                        className={`${inputClass} w-auto min-w-32 flex-1 sm:flex-none`}
                         value={filters.label ?? ''}
                         onChange={(event) => browse({ label: event.target.value ? Number(event.target.value) : null })}
                     >
@@ -117,7 +122,7 @@ export default function Issues({
                     </select>
                     <select
                         aria-label="Filter by assignee"
-                        className={`${inputClass} w-auto`}
+                        className={`${inputClass} w-auto min-w-32 flex-1 sm:flex-none`}
                         value={filters.assignee ?? ''}
                         onChange={(event) =>
                             browse({ assignee: event.target.value ? Number(event.target.value) : null })
@@ -133,27 +138,31 @@ export default function Issues({
                 </div>
             </div>
 
-            <ul className="divide-y divide-[#e3e3e0] rounded-md border border-[#e3e3e0] bg-white dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
                 {issues.map((issue) => (
-                    <li key={issue.number} className="flex gap-3 px-4 py-3">
+                    <li key={issue.number} className="flex gap-3 px-4 py-3.5 transition-colors hover:bg-sunken/60">
                         <span
                             title={issue.state}
-                            className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-                                issue.state === 'open' ? 'bg-emerald-500' : 'bg-[#706f6c] dark:bg-[#A1A09A]'
-                            }`}
+                            className={`mt-1.5 size-2.5 shrink-0 rounded-full ${issue.state === 'open' ? 'bg-ok' : 'bg-faint'}`}
                         />
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <Link href={`${base}/issues/${issue.number}`} className="font-medium hover:underline">
+                                <Link
+                                    href={`${base}/issues/${issue.number}`}
+                                    className="font-medium text-ink hover:text-accent hover:underline"
+                                >
                                     {issue.title}
                                 </Link>
                                 {issue.labels.map((label) => (
                                     <LabelPill key={label.id} label={label} />
                                 ))}
                             </div>
-                            <p className="mt-1 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                            <p className="mt-1 text-xs text-muted">
                                 #{issue.number} opened by{' '}
-                                <Link href={`/users/${issue.author.username}`} className="hover:underline">
+                                <Link
+                                    href={`/users/${issue.author.username}`}
+                                    className="hover:text-ink hover:underline"
+                                >
                                     {issue.author.username}
                                 </Link>{' '}
                                 · updated {formatDateTime(issue.updated_at)} · {issue.comment_count}{' '}
@@ -163,7 +172,7 @@ export default function Issues({
                     </li>
                 ))}
                 {issues.length === 0 && (
-                    <li className="px-4 py-8 text-center text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                    <li className="px-4 py-10 text-center text-sm text-muted">
                         No {state} issues match these filters.
                     </li>
                 )}

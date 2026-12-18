@@ -38,8 +38,8 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
                     title={chip.reacted ? 'Remove your reaction' : 'Add this reaction'}
                     className={
                         chip.reacted
-                            ? 'rounded-full border border-[#1b1b18] bg-[#f1f1ef] px-2 py-0.5 dark:border-[#EDEDEC] dark:bg-[#262625]'
-                            : 'rounded-full border border-[#e3e3e0] px-2 py-0.5 hover:bg-[#f5f5f3] dark:border-[#3E3E3A] dark:hover:bg-[#1f1f1e]'
+                            ? 'rounded-full border border-accent bg-sunken px-2 py-0.5'
+                            : 'rounded-full border border-line px-2 py-0.5 hover:bg-sunken'
                     }
                 >
                     {EMOJI[chip.reaction] ?? chip.reaction} {chip.count}
@@ -52,7 +52,7 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
                     onChange={(event) => {
                         if (event.target.value) toggle(event.target.value);
                     }}
-                    className="rounded-full border border-[#e3e3e0] bg-white px-1.5 py-0.5 dark:border-[#3E3E3A] dark:bg-[#161615]"
+                    className="rounded-full border border-line bg-panel px-1.5 py-0.5"
                 >
                     <option value="">+</option>
                     {Object.entries(EMOJI)

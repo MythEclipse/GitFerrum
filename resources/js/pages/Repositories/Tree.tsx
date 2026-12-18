@@ -39,9 +39,10 @@ export default function RepositoryTree({
             <Head title={`${owner.username}/${repository.name} at ${reference}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 
-            <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:gap-3">
                 <select
-                    className="rounded-md border border-[#e3e3e0] bg-white px-2 py-1.5 text-sm dark:border-[#3E3E3A] dark:bg-[#161615]"
+                    aria-label="Branch"
+                    className="min-h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-ink outline-none focus:border-accent"
                     value={reference}
                     onChange={(event) => router.visit(`${base}/tree/${encodeURIComponent(event.target.value)}/${path}`)}
                 >
@@ -52,48 +53,71 @@ export default function RepositoryTree({
                         </option>
                     ))}
                 </select>
-                <nav className="flex flex-wrap items-center gap-1 text-[#706f6c] dark:text-[#A1A09A]">
-                    <Link href={`${base}/tree/${reference}`} className="font-mono hover:underline">
+                <nav
+                    aria-label="Breadcrumb"
+                    className="gf-scroll flex min-w-0 items-center gap-1 font-mono text-xs text-muted sm:text-sm"
+                >
+                    <Link href={`${base}/tree/${reference}`} className="shrink-0 hover:text-ink hover:underline">
                         {repository.name}
                     </Link>
                     {trail.map((item) => (
-                        <span key={item.path} className="flex items-center gap-1">
-                            <span>/</span>
-                            <Link href={`${base}/tree/${reference}/${item.path}`} className="font-mono hover:underline">
+                        <span key={item.path} className="flex shrink-0 items-center gap-1">
+                            <span className="text-faint">/</span>
+                            <Link
+                                href={`${base}/tree/${reference}/${item.path}`}
+                                className="hover:text-ink hover:underline"
+                            >
                                 {item.name}
                             </Link>
                         </span>
                     ))}
                 </nav>
-                <div className="ml-auto flex gap-3">
-                    <Link href={`${base}/commits/${reference}${path ? `/${path}` : ''}`} className="hover:underline">
-                        History
-                    </Link>
-                </div>
+                <Link
+                    href={`${base}/commits/${reference}${path ? `/${path}` : ''}`}
+                    className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-muted hover:bg-sunken hover:text-ink"
+                >
+                    History
+                </Link>
             </div>
 
             {content.type === 'directory' ? (
-                <div className="overflow-hidden rounded-lg border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
+                <div className="overflow-hidden rounded-lg border border-line bg-panel">
                     {content.directory.entries.length === 0 ? (
-                        <p className="px-4 py-6 text-center text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                            Empty directory.
-                        </p>
+                        <p className="px-4 py-8 text-center text-sm text-muted">Empty directory.</p>
                     ) : (
-                        <ul className="divide-y divide-[#e3e3e0] dark:divide-[#3E3E3A]">
+                        <ul className="divide-y divide-line">
                             {content.directory.entries.map((entry) => (
-                                <li key={entry.path} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                                    <span className="w-14 shrink-0 font-mono text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                                        {entry.kind === 'directory'
-                                            ? 'dir'
-                                            : entry.kind === 'symlink'
-                                              ? 'link'
-                                              : entry.kind === 'submodule'
-                                                ? 'mod'
-                                                : 'file'}
+                                <li
+                                    key={entry.path}
+                                    className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-sunken/60"
+                                >
+                                    <span aria-hidden className="shrink-0 text-muted">
+                                        {entry.kind === 'directory' ? (
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                className="size-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.8"
+                                            >
+                                                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                                            </svg>
+                                        ) : (
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                className="size-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.8"
+                                            >
+                                                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+                                                <path d="M14 3v5h5" />
+                                            </svg>
+                                        )}
                                     </span>
                                     <Link
                                         href={`${base}/tree/${reference}/${entry.path}`}
-                                        className="truncate font-mono hover:underline"
+                                        className="min-w-0 truncate font-mono text-ink hover:text-accent hover:underline"
                                     >
                                         {entry.name}
                                         {entry.kind === 'directory' ? '/' : ''}
@@ -104,38 +128,50 @@ export default function RepositoryTree({
                     )}
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-lg border border-[#e3e3e0] bg-white dark:border-[#3E3E3A] dark:bg-[#161615]">
-                    <div className="flex items-center justify-between gap-3 border-b border-[#e3e3e0] px-4 py-2 text-xs dark:border-[#3E3E3A]">
-                        <span className="text-[#706f6c] dark:text-[#A1A09A]">
+                <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/60 px-4 py-2 text-xs">
+                        <span className="min-w-0 truncate font-mono text-muted">
                             {content.file.name} · {content.file.size.toLocaleString()} bytes
                         </span>
-                        <span className="flex gap-3">
-                            <Link href={`${base}/blame/${reference}/${content.file.path}`} className="hover:underline">
+                        <span className="flex shrink-0 gap-3">
+                            <Link
+                                href={`${base}/blame/${reference}/${content.file.path}`}
+                                className="text-muted hover:text-ink hover:underline"
+                            >
                                 Blame
                             </Link>
                             <Link
                                 href={`${base}/commits/${reference}/${content.file.path}`}
-                                className="hover:underline"
+                                className="text-muted hover:text-ink hover:underline"
                             >
                                 History
                             </Link>
-                            <a href={`${base}/raw/${reference}/${content.file.path}`} className="hover:underline">
+                            <a
+                                href={`${base}/raw/${reference}/${content.file.path}`}
+                                className="text-muted hover:text-ink hover:underline"
+                            >
                                 Raw
                             </a>
                         </span>
                     </div>
                     {content.file.binary ? (
-                        <p className="px-4 py-6 text-center text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        <p className="px-4 py-8 text-center text-sm text-muted">
                             Binary file —{' '}
-                            <a href={`${base}/raw/${reference}/${content.file.path}`} className="underline">
+                            <a
+                                href={`${base}/raw/${reference}/${content.file.path}`}
+                                className="font-medium text-accent underline"
+                            >
                                 download it
                             </a>
                             .
                         </p>
                     ) : content.file.truncated ? (
-                        <p className="px-4 py-6 text-center text-sm text-[#706f6c] dark:text-[#A1A09A]">
+                        <p className="px-4 py-8 text-center text-sm text-muted">
                             This file is too large to display —{' '}
-                            <a href={`${base}/raw/${reference}/${content.file.path}`} className="underline">
+                            <a
+                                href={`${base}/raw/${reference}/${content.file.path}`}
+                                className="font-medium text-accent underline"
+                            >
                                 download it
                             </a>
                             .
@@ -145,7 +181,7 @@ export default function RepositoryTree({
                             <code>
                                 {content.file.content.split('\n').map((line, index) => (
                                     <div key={index} className="flex">
-                                        <span className="w-12 shrink-0 border-r border-[#e3e3e0] pr-3 text-right text-[#706f6c] select-none dark:border-[#3E3E3A] dark:text-[#A1A09A]">
+                                        <span className="w-11 shrink-0 border-r border-line bg-sunken/40 pr-2 text-right text-faint select-none tabular-nums">
                                             {index + 1}
                                         </span>
                                         <span className="px-3 whitespace-pre">{line}</span>
@@ -158,14 +194,14 @@ export default function RepositoryTree({
             )}
 
             {commit && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     <span>{commit.author.name}</span>
-                    <span>·</span>
-                    <Link href={`${base}/commit/${commit.id}`} className="font-mono hover:underline">
+                    <span aria-hidden>·</span>
+                    <Link href={`${base}/commit/${commit.id}`} className="font-mono hover:text-ink hover:underline">
                         {commit.short_id}
                     </Link>
-                    <span>·</span>
-                    <span>{commit.title}</span>
+                    <span aria-hidden>·</span>
+                    <span className="min-w-0">{commit.title}</span>
                 </div>
             )}
         </AppLayout>

@@ -4,39 +4,49 @@ import { Repository, formatDate } from '../types';
 
 export default function RepositoryList({ repositories, owner }: { repositories: Repository[]; owner: string }) {
     if (repositories.length === 0) {
-        return <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">No repositories yet.</p>;
+        return (
+            <div className="rounded-lg border border-dashed border-line px-4 py-10 text-center">
+                <p className="text-sm font-medium text-ink">No repositories yet.</p>
+                <p className="mt-1 text-sm text-muted">Create one to start pushing commits.</p>
+                <Link
+                    href="/repositories/create"
+                    className="mt-4 inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                >
+                    New repository
+                </Link>
+            </div>
+        );
     }
 
     return (
-        <ul className="divide-y divide-[#e3e3e0] rounded-lg border border-[#e3e3e0] bg-white dark:divide-[#3E3E3A] dark:border-[#3E3E3A] dark:bg-[#161615]">
+        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
             {repositories.map((repository) => (
-                <li key={repository.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                <li
+                    key={repository.id}
+                    className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-sunken/60 sm:items-center"
+                >
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Link
                                 href={`/${owner}/${repository.name}`}
-                                className="truncate font-medium hover:underline"
+                                className="truncate font-medium text-ink hover:text-accent hover:underline"
                             >
                                 {repository.name}
                             </Link>
-                            <span className="rounded-full border border-[#e3e3e0] px-2 py-0.5 text-xs text-[#706f6c] dark:border-[#3E3E3A] dark:text-[#A1A09A]">
+                            <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
                                 {repository.visibility}
                             </span>
                             {repository.archived_at && (
-                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                <span className="rounded-full border border-warn/30 bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
                                     archived
                                 </span>
                             )}
                         </div>
                         {repository.description && (
-                            <p className="truncate text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                                {repository.description}
-                            </p>
+                            <p className="mt-1 truncate text-sm text-muted">{repository.description}</p>
                         )}
                     </div>
-                    <span className="shrink-0 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                        Updated {formatDate(repository.updated_at)}
-                    </span>
+                    <span className="shrink-0 text-xs text-faint">Updated {formatDate(repository.updated_at)}</span>
                 </li>
             ))}
         </ul>

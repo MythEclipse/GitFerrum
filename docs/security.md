@@ -295,11 +295,19 @@ Git routes are outside that group on purpose (git clients have no session or tok
 ## Mirroring
 
 - Mirror configuration, sync and removal go through `Repository::find_administered` (repository
-  administrators only). The source path must open as a bare Git repository in the server's
+  administrators only). A local source path must open as a bare Git repository in the server's
   filesystem; only administrators who already control the repository can point it at a path, and
   a failed sync stores the error on the row without changing refs (objects already copied are
   content-addressed and harmless). Writes to local paths remain an operator-trust boundary like
   `repo:import`.
+- A remote source is restricted to `https://`, `http://`, `ssh://`, `file://` and `git@host:path`
+  URLs: no whitespace or control characters, and no other transport (so `ext::`, `-c`-style option
+  injection and local command helpers cannot be selected). The URL is passed to `git fetch` as an
+  argument after `--git-dir`, never through a shell, with `GIT_TERMINAL_PROMPT=0` so a private
+  source without credentials fails instead of hanging on a prompt.
+- `mirrors:sync` is console-only (cron/scheduler): it takes the per-repository lock, syncs every
+  mirror row, records `last_synced_at` or `last_error`, updates `default_branch` when the source
+  reports a different one, and audits each sync as the system actor.
 
 ## Deploy keys
 

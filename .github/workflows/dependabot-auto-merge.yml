@@ -1,10 +1,21 @@
-# Auto-merge for Dependabot PRs.
+# Auto-merge for Dependabot PRs — installed on EVERY repo, GMW included, at
+# `.github/workflows/dependabot-auto-merge.yml`.
+#
+# WHY THE PATH IS THE WHOLE POINT. This file used to be installed one level up,
+# at `.github/dependabot-auto-merge.yml`, and GitHub only ever executes workflow
+# files from `.github/workflows/`. So it was never scheduled once: `GET
+# /repos/{repo}/actions/workflows` on a repo holding the old copy listed ci.yml,
+# deploy.yml and release.yml and nothing else. Every "auto-merge is configured"
+# claim was reading a file the runner does not look at. If you move this file,
+# move `AUTO_MERGE_PATH` in `syncHooks.ts` with it — the pair is the feature.
 #
 # WHY IT MERGES DIRECTLY INSTEAD OF ENABLING AUTO-MERGE. `enablePullRequestAutoMerge`
 # (and `gh pr merge --auto`) needs the repository setting `allow_auto_merge`,
-# which is often off, so that route fails on every PR until someone flips a
-# setting. `gh pr merge --merge` needs no repository setting at all, so this
-# works on a repo with nothing configured. Merge commits must be enabled.
+# which is OFF on every repo in this fleet, so that route fails on every PR until
+# someone flips a setting per repo — eighteen separate API calls that nothing
+# reminds you about. `gh pr merge --merge` needs no repository setting at all,
+# so this works on a repo with nothing configured. Merge commits are enabled
+# everywhere in this fleet, which is what makes `--merge` the right method.
 #
 # WHY `pull_request_target` AND NOT `pull_request`. It runs from the BASE
 # branch's copy of this file, so a PR cannot edit the workflow that judges it,
@@ -22,7 +33,9 @@
 #   2. The head branch lives in THIS repository, not in a fork.
 #   3. The PR is not a draft.
 #   4. No `dependabot-no-auto-merge` label. This is OPT-OUT on purpose: a bump
-#      merges by default, and a maintainer holds one back by labelling it.
+#      merges by default, and a maintainer holds one back by labelling it. The
+#      previous template required a `dependabot-auto-merge` label that no config
+#      ever applied and no repo even defined, so it could never fire.
 #   5. CI on the EXACT head SHA has settled green, or the repo genuinely has no
 #      CI. Red, pending past the deadline, or unreadable all leave it open.
 #
@@ -64,7 +77,8 @@ jobs:
       #
       # `GET /commits/{sha}/check-runs` returns the check runs of EVERY app,
       # including this workflow's own run — so without the exclusion below the
-      # gate reads itself as CI. Two ways that deadlocks:
+      # gate reads itself as CI. Two ways that deadlocks, both observed on the
+      # first live run (MythEclipse/9router#2):
       #   - the in-flight run reports `status: in_progress`, so `pending` never
       #     reaches 0 and the job waits out the full 1800s deadline;
       #   - `concurrency.cancel-in-progress` cancels a superseded run, whose

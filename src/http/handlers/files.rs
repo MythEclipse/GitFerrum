@@ -96,12 +96,7 @@ pub async fn create(
     editor_page(&view, reference, directory, true).await
 }
 
-async fn editor_page(
-    view: &Access,
-    reference: String,
-    path: String,
-    creating: bool,
-) -> laravel::Result<Page> {
+async fn editor_page(view: &Access, reference: String, path: String, creating: bool) -> laravel::Result<Page> {
     let root = storage::root();
     let (owner_id, repository_id) = (view.repository.owner_id, view.repository.id);
     let (branch_for_git, path_for_git) = (reference.clone(), path.clone());
@@ -192,7 +187,15 @@ pub async fn update(
     }
     let message = commit_message(form.message.as_deref(), "Update", &path);
     let base = form.base.clone();
-    commit(&view, &form.branch, &path, form.content.clone(), message, Kind::Update(base)).await?;
+    commit(
+        &view,
+        &form.branch,
+        &path,
+        form.content.clone(),
+        message,
+        Kind::Update(base),
+    )
+    .await?;
 
     Ok(Redirect::to(file_url(&view, &form.branch, &path)).with("status", "File saved."))
 }
@@ -218,7 +221,14 @@ pub async fn destroy(
         if !edit::is_file(&repo, &branch, &target)? {
             return Err(GitError::NotFound);
         }
-        edit::commit_edits(&repo, &branch, &[edit::Edit::Delete { path: target }], &actor, &message, false)?;
+        edit::commit_edits(
+            &repo,
+            &branch,
+            &[edit::Edit::Delete { path: target }],
+            &actor,
+            &message,
+            false,
+        )?;
 
         Ok(())
     })
@@ -270,7 +280,11 @@ pub async fn move_file(
         let content = edit::read_text(&repo, &branch, &from_for_git)?
             .ok_or_else(|| GitError::invalid("binary or oversized files can't be moved here"))?;
         let edits = [
-            edit::Edit::Upsert { path: to_for_git.clone(), content, executable: false },
+            edit::Edit::Upsert {
+                path: to_for_git.clone(),
+                content,
+                executable: false,
+            },
             edit::Edit::Delete { path: from_for_git },
         ];
         edit::commit_edits(&repo, &branch, &edits, &actor, &message, false)?;
@@ -393,7 +407,11 @@ async fn commit(
 }
 
 fn file_url(view: &Access, branch: &str, path: &str) -> String {
-    format!("/{}/{}/tree/{branch}/{path}", view.owner.username(), view.repository.name)
+    format!(
+        "/{}/{}/tree/{branch}/{path}",
+        view.owner.username(),
+        view.repository.name
+    )
 }
 
 fn directory_url(view: &Access, branch: &str, path: &str) -> String {

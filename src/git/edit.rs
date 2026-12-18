@@ -17,8 +17,14 @@ pub struct CommitOutcome {
 /// A single change to the tree of a branch: write a file (create or overwrite) or delete one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Edit {
-    Upsert { path: String, content: Vec<u8>, executable: bool },
-    Delete { path: String },
+    Upsert {
+        path: String,
+        content: Vec<u8>,
+        executable: bool,
+    },
+    Delete {
+        path: String,
+    },
 }
 
 impl Edit {
@@ -58,7 +64,11 @@ pub fn commit_edits(
     let mut editor = repo.edit_tree(parent_tree)?;
     for edit in edits {
         match edit {
-            Edit::Upsert { path, content, executable } => {
+            Edit::Upsert {
+                path,
+                content,
+                executable,
+            } => {
                 let blob = repo.write_blob(content)?.detach();
                 let kind = if *executable {
                     EntryKind::BlobExecutable

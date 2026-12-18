@@ -3,6 +3,7 @@ use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn login_and_register_share_a_per_client_auth_throttle(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
     let ip = [203, 0, 113, 7];
     let login = [("email", "nobody@example.com"), ("password", "not-the-password")];
     for _ in 0..10 {
@@ -42,6 +43,7 @@ async fn login_and_register_share_a_per_client_auth_throttle(app: Application) -
 
 #[laravel::test]
 async fn the_api_and_git_http_endpoints_are_throttled(app: Application) {
+    app.freeze_time();
     let api_ip = [203, 0, 113, 20];
     for _ in 0..60 {
         app.get("/api/user").with_ip(api_ip).await;

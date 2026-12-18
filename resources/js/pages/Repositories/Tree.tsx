@@ -1,5 +1,6 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
+import FileList from '../../components/FileList';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Commit, Profile, Repository, SharedProps, TreeContent, useShared } from '../../types';
@@ -24,6 +25,7 @@ export default function RepositoryTree({
     commit,
     branches,
     content,
+    can_write,
     can_admin,
 }: Props) {
     useShared<Props>();
@@ -40,19 +42,6 @@ export default function RepositoryTree({
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 
             <div className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:gap-3">
-                <select
-                    aria-label="Branch"
-                    className="min-h-9 rounded-md border border-line bg-panel px-2.5 text-sm text-ink outline-none focus:border-accent"
-                    value={reference}
-                    onChange={(event) => router.visit(`${base}/tree/${encodeURIComponent(event.target.value)}/${path}`)}
-                >
-                    {!branches.includes(reference) && <option value={reference}>{reference}</option>}
-                    {branches.map((branch) => (
-                        <option key={branch} value={branch}>
-                            {branch}
-                        </option>
-                    ))}
-                </select>
                 <nav
                     aria-label="Breadcrumb"
                     className="gf-scroll flex min-w-0 items-center gap-1 font-mono text-xs text-muted sm:text-sm"
@@ -81,59 +70,30 @@ export default function RepositoryTree({
             </div>
 
             {content.type === 'directory' ? (
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
-                    {content.directory.entries.length === 0 ? (
-                        <p className="px-4 py-8 text-center text-sm text-muted">Empty directory.</p>
-                    ) : (
-                        <ul className="divide-y divide-line">
-                            {content.directory.entries.map((entry) => (
-                                <li
-                                    key={entry.path}
-                                    className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-sunken/60"
-                                >
-                                    <span aria-hidden className="shrink-0 text-muted">
-                                        {entry.kind === 'directory' ? (
-                                            <svg
-                                                viewBox="0 0 24 24"
-                                                className="size-4"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                strokeWidth="1.8"
-                                            >
-                                                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-                                            </svg>
-                                        ) : (
-                                            <svg
-                                                viewBox="0 0 24 24"
-                                                className="size-4"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                strokeWidth="1.8"
-                                            >
-                                                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
-                                                <path d="M14 3v5h5" />
-                                            </svg>
-                                        )}
-                                    </span>
-                                    <Link
-                                        href={`${base}/tree/${reference}/${entry.path}`}
-                                        className="min-w-0 truncate font-mono text-ink hover:text-accent hover:underline"
-                                    >
-                                        {entry.name}
-                                        {entry.kind === 'directory' ? '/' : ''}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
+                <FileList
+                    owner={owner.username}
+                    repository={repository.name}
+                    branch={reference}
+                    branches={branches}
+                    directory={content.directory}
+                    commit={commit}
+                    canWrite={can_write}
+                />
             ) : (
                 <div className="overflow-hidden rounded-lg border border-line bg-panel">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/60 px-4 py-2 text-xs">
                         <span className="min-w-0 truncate font-mono text-muted">
                             {content.file.name} · {content.file.size.toLocaleString()} bytes
                         </span>
-                        <span className="flex shrink-0 gap-3">
+                        <span className="flex flex-wrap items-center gap-3">
+                            {can_write && !content.file.binary && !content.file.truncated && (
+                                <Link
+                                    href={`${base}/edit/${reference}/${content.file.path}`}
+                                    className="font-medium text-accent hover:underline"
+                                >
+                                    Edit
+                                </Link>
+                            )}
                             <Link
                                 href={`${base}/blame/${reference}/${content.file.path}`}
                                 className="text-muted hover:text-ink hover:underline"

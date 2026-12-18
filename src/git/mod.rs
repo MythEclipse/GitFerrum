@@ -1,5 +1,6 @@
 pub mod backup;
 pub mod browse;
+pub mod edit;
 pub mod engine;
 pub mod error;
 pub mod gc;

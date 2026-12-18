@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CommitTable from '../../components/CommitTable';
+import FileList from '../../components/FileList';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, Snapshot, useShared } from '../../types';
@@ -28,6 +29,7 @@ export default function RepositoryShow({
     owner,
     snapshot,
     can_admin,
+    can_write,
     clone_path,
     stars,
     starred,
@@ -170,28 +172,32 @@ git push -u origin ${branch}`}</pre>
                         </section>
                     ) : (
                         <>
-                            <section>
-                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                    <h2 className="text-sm font-semibold">Latest commits</h2>
-                                    <Link
-                                        href={`/${owner.username}/${repository.name}/tree/${branch}`}
-                                        className="inline-flex min-h-9 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                                    >
-                                        Browse files · <span className="font-mono">{branch}</span>
-                                    </Link>
-                                </div>
-                                <CommitTable
-                                    commits={snapshot.commits}
+                            {snapshot.tree && (
+                                <FileList
                                     owner={owner.username}
                                     repository={repository.name}
+                                    branch={branch}
+                                    branches={snapshot.branches.map((item) => item.name)}
+                                    directory={snapshot.tree}
+                                    commit={snapshot.head}
+                                    canWrite={can_write}
                                 />
-                            </section>
+                            )}
 
                             {snapshot.readme && (
                                 <section className="rounded-lg border border-line bg-panel p-4 sm:p-6">
                                     <div className="md" dangerouslySetInnerHTML={{ __html: snapshot.readme }} />
                                 </section>
                             )}
+
+                            <section>
+                                <h2 className="mb-3 text-sm font-semibold">Latest commits</h2>
+                                <CommitTable
+                                    commits={snapshot.commits}
+                                    owner={owner.username}
+                                    repository={repository.name}
+                                />
+                            </section>
                         </>
                     )}
                 </div>

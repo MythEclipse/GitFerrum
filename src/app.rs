@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TrimStrings;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
@@ -32,6 +33,9 @@ pub fn configure() -> ApplicationBuilder {
             middleware.trust_proxies(["127.0.0.1", "::1"]);
             middleware.append(record_request_metrics);
             middleware.append(maintenance_mode);
+            // The file editor posts the exact bytes of a file; trimming its content would
+            // silently drop leading/trailing whitespace and the trailing newline.
+            middleware.replace(TrimStrings::except(["content"]));
             middleware.web(|web| {
                 web.append(reject_deleted_accounts)
                     .append(inertia::middleware(HandleInertiaRequests))

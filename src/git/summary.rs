@@ -29,6 +29,8 @@ pub struct Snapshot {
     pub head: Option<CommitInfo>,
     pub commits: Vec<CommitInfo>,
     pub readme: Option<String>,
+    /// Root directory of the default branch, shown as the file list on the overview page.
+    pub tree: Option<browse::Directory>,
 }
 
 const README_NAMES: &[&str] = &[
@@ -62,11 +64,16 @@ pub fn snapshot(root: &Path, owner_id: u64, repository_id: u64, default_branch: 
     let mut head = None;
     let mut commits = Vec::new();
     let mut readme = None;
+    let mut tree = None;
 
     if let Some(commit) = head_commit {
         head = browse::commit_info(&repo, commit)?;
         commits = browse::history(&repo, commit, 0, 10)?.0;
         readme = read_readme(&repo, commit)?;
+        tree = match browse::lookup(&repo, commit, "")? {
+            browse::Lookup::Directory(directory) => Some(directory),
+            _ => None,
+        };
     }
 
     Ok(Snapshot {
@@ -76,6 +83,7 @@ pub fn snapshot(root: &Path, owner_id: u64, repository_id: u64, default_branch: 
         head,
         commits,
         readme,
+        tree,
     })
 }
 

@@ -3,9 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, branch_protections, browser, dashboard, deploy_keys, discussions, email_verification, issue_comments,
-    issues, labels, milestones, mirror, notifications, organization_invitations, organizations, packages,
-    password_reset, personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments,
+    admin, auth, branch_protections, browser, dashboard, deploy_keys, discussions, email_verification, files,
+    issue_comments, issues, labels, milestones, mirror, notifications, organization_invitations, organizations,
+    packages, password_reset, personal_access_tokens, profiles, pull_request_comments, pull_request_inline_comments,
     pull_request_reviewers, pull_request_reviews, pull_requests, reactions, releases, repositories,
     repository_collaborators, settings, settings_password, social, ssh_keys, teams, two_factor, webhooks, welcome,
     wiki, workflows,
@@ -126,6 +126,15 @@ pub fn routes(route: &mut Router) {
     route.get("/{username}/{repository}/commits/{reference}", browser::commits_root);
     route.get("/{username}/{repository}/commits/{reference}/{*path}", browser::commits);
     route.get("/{username}/{repository}/blame/{reference}/{*path}", browser::blame);
+    route.middleware(Authenticate).group(|route| {
+        route.get("/{username}/{repository}/edit/{reference}/{*path}", files::edit);
+        route.get("/{username}/{repository}/new/{reference}", files::create_root);
+        route.get("/{username}/{repository}/new/{reference}/{*path}", files::create);
+        route.post("/{username}/{repository}/files", files::store);
+        route.post("/{username}/{repository}/files/move", files::move_file);
+        route.put("/{username}/{repository}/files/{*path}", files::update);
+        route.delete("/{username}/{repository}/files/{*path}", files::destroy);
+    });
     route.get("/{username}/{repository}/branches", browser::branches);
     route.get("/{username}/{repository}/tags", browser::tags);
 

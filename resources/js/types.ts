@@ -82,6 +82,7 @@ export interface Snapshot {
     head: Commit | null;
     commits: Commit[];
     readme: string | null;
+    tree: Directory | null;
 }
 
 export interface Node {

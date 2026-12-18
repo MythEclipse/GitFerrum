@@ -257,35 +257,55 @@ spare host or a scratch database goes:
 
 ## Deploying (CI)
 
-Every push to `main` runs `.github/workflows/deploy.yml`:
+The repository ships an optional CI deploy pipeline in `.github/workflows/deploy.yml`. Every push
+to `main`:
 
 1. the `rust` and `frontend` jobs run the same checks as `ci.yml`, so a red gate stops the
    release;
 2. the `build` job compiles the binary (`cargo build --release --locked`), builds the dashboard,
    and uploads `payload.tar.gz` and `payload.sha256` as the `gitferrum-release` artifact of that
    run;
-3. the `deploy` job connects with an SSH key whose forced command on the host is
-   `/usr/local/bin/gh-actions-gitferrum` (allowlist: `status` and `deploy <run-id> <sha>`) and
-   runs `deploy <run-id> <sha>`.
+3. the `deploy` job connects with an SSH key to the host, where a forced command (for example
+   `/usr/local/bin/gh-actions-gitferrum`, allowlist `status` and `deploy <run-id> <sha>`) runs
+   `deploy <run-id> <sha>`.
+
+All host-specific values live in repository configuration and on the host, not in the workflow:
+
+| Where | Name | Purpose |
+| --- | --- | --- |
+| repository secret | `DEPLOY_HOST` | SSH host (hostname or address) |
+| repository secret | `DEPLOY_USER` | SSH user |
+| repository secret | `DEPLOY_SSH_KEY` | private key allowed by the forced command |
+| repository variable | `DEPLOY_URL` | public base URL checked at `/up` |
 
 The runner never pushes a payload. The host side, `deploy/deploy.sh`, pulls the artifact of that
 run from the GitHub API with the host's own `gh` login, checks the sha256 before unpacking, then:
 
-- installs the release into `/opt/gitferrum/releases/<sha>/` (binary, `public/`, `resources/`);
-- runs `migrate --force` through `bws-exec gitferrum`, the same secret wrapper the unit uses;
-- flips `/opt/gitferrum/current` atomically, restarts `gitferrum.service` and
-  `gitferrum-ssh.service`, and requires `http://127.0.0.1:8400/up` to answer 200 — on failure it
-  restores the previous symlink;
+- installs the release into `<app root>/releases/<sha>/` (binary, `public/`, `resources/`);
+- runs `migrate --force` as the service user, optionally through a secret-manager wrapper;
+- flips `<app root>/current` atomically, restarts the web unit (and the SSH unit when
+  configured), and requires the health URL to answer 200 — on failure it restores the previous
+  symlink;
 - keeps the five newest releases.
+
+`deploy/deploy.sh` reads its host settings from `/etc/gitferrum/deploy.env` (override with
+`GITFERRUM_DEPLOY_ENV`): `DEPLOY_REPO`, `DEPLOY_APP_ROOT`, `DEPLOY_APP_USER`, `DEPLOY_SERVICE`,
+`DEPLOY_SSH_SERVICE`, `DEPLOY_HEALTH_URL`, `DEPLOY_SECRET_WRAPPER` (an optional command prefix
+that supplies the app environment from a secret manager) and `DEPLOY_KEEP_RELEASES`. A minimal
+example:
+
+```ini
+DEPLOY_REPO=owner/GitFerrum
+DEPLOY_APP_ROOT=/opt/gitferrum
+DEPLOY_APP_USER=gitferrum
+DEPLOY_SERVICE=gitferrum.service
+DEPLOY_SSH_SERVICE=gitferrum-ssh.service
+DEPLOY_HEALTH_URL=http://127.0.0.1:8000/up
+DEPLOY_KEEP_RELEASES=5
+```
 
 Re-reading itself from the repository at the sha being deployed makes a fix to the deploy script
 take effect with the release that carries it.
-
-Host layout: code in `/opt/gitferrum` (`releases/`, `current`), data in `/var/lib/gitferrum`
-(`GIT_STORAGE_PATH` and the SSH host key), Caddy serving `git.imrnes.team` → `127.0.0.1:8400`,
-SSH transport on `:2223` (`ssh://git@git.imrnes.team:2223/{owner}/{repo}.git`), configuration in
-Bitwarden Secrets Manager under the `gitferrum_` prefix (`gitferrum_database_url` →
-`DATABASE_URL`, and so on). Repository secrets: `IMRNES_HOST`, `IMRNES_USER`, `IMRNES_SSH_KEY`.
 
 ## Security checklist
 

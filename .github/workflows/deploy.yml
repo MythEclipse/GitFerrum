@@ -1,16 +1,20 @@
 name: Deploy
 
-# Deploys main to the imrnes VPS as a native systemd service behind
-# https://git.imrnes.team (Caddy -> 127.0.0.1:8400, SSH transport on :2223).
+# Deploys main to the deployment host as a native systemd service behind the
+# site URL.
 #
 # The runner never pushes a payload. It builds the release binary and the
 # dashboard bundle, uploads them as a workflow artifact, then asks the host to
-# deploy over an SSH key whose forced command is /usr/local/bin/gh-actions-gitferrum
+# deploy over an SSH key whose forced command is a deploy dispatcher
 # (`deploy <run-id> <sha>`). The host pulls the artifact of that run from the
 # GitHub API with its own gh login, verifies the digest, installs the release,
-# runs migrations, flips /opt/gitferrum/current, restarts the units and checks
-# /up. deploy/deploy.sh is the host-side script; it re-reads itself from the repo
-# at the sha being deployed, so a fix to it travels with the commit.
+# runs migrations, flips the current symlink, restarts the units and checks /up.
+# deploy/deploy.sh is the host-side script; it re-reads itself from the repo at
+# the sha being deployed, so a fix to it travels with the commit.
+#
+# Host-specific values come from repository configuration, never from this file:
+#   secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY
+#   variable: DEPLOY_URL (public base URL, e.g. https://git.example.com)
 on:
     push:
         branches: [main]
@@ -24,8 +28,9 @@ permissions:
     contents: read
 
 env:
-    IMRNES_HOST: ${{ secrets.IMRNES_HOST }}
-    IMRNES_USER: ${{ secrets.IMRNES_USER }}
+    DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    DEPLOY_URL: ${{ vars.DEPLOY_URL }}
 
 jobs:
     # Everything that must be true before a release can ship. Both jobs gate the
@@ -122,7 +127,7 @@ jobs:
             - name: Build the dashboard
               run: npm run build
 
-            # The payload is what the host installs as /opt/gitferrum/releases/<sha>/:
+            # The payload is what the host installs as <app root>/releases/<sha>/:
             # the binary, the page templates (resources/views) and the built assets.
             - name: Assemble the release payload
               run: |
@@ -148,7 +153,7 @@ jobs:
                   retention-days: 14
 
     deploy:
-        name: Deploy to imrnes
+        name: Deploy
         needs: build
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
@@ -156,7 +161,7 @@ jobs:
         steps:
             - name: Install the deploy key
               env:
-                  KEY: ${{ secrets.IMRNES_SSH_KEY }}
+                  KEY: ${{ secrets.DEPLOY_SSH_KEY }}
               run: |
                   set -euo pipefail
                   mkdir -p ~/.ssh
@@ -172,11 +177,11 @@ jobs:
                   # ssh-keyscan intermittently fails (the host rate-limits concurrent
                   # handshakes); retry instead of dying before a byte is shipped.
                   for attempt in 1 2 3 4 5; do
-                    if ssh-keyscan -H "$IMRNES_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+                    if ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
                       break
                     fi
                     if [ "$attempt" = "5" ]; then
-                      echo "::error::could not read host key for $IMRNES_HOST after 5 attempts"
+                      echo "::error::could not read host key for $DEPLOY_HOST after 5 attempts"
                       exit 1
                     fi
                     sleep $((attempt * 3))
@@ -186,13 +191,13 @@ jobs:
               run: |
                   set -euo pipefail
                   ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
-                      "$IMRNES_USER@$IMRNES_HOST" "status"
+                      "$DEPLOY_USER@$DEPLOY_HOST" "status"
 
                   # Negative control. If the forced command ever lets a shell
                   # through, the key is not restricted and the deploy must not
                   # proceed.
                   if ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
-                       "$IMRNES_USER@$IMRNES_HOST" "id" 2>/dev/null; then
+                       "$DEPLOY_USER@$DEPLOY_HOST" "id" 2>/dev/null; then
                     echo "::error::the deploy key obtained a shell - refusing to deploy"
                     exit 1
                   fi
@@ -205,7 +210,7 @@ jobs:
               run: |
                   set -euo pipefail
                   ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
-                      "$IMRNES_USER@$IMRNES_HOST" "deploy ${{ github.run_id }} ${{ github.sha }}"
+                      "$DEPLOY_USER@$DEPLOY_HOST" "deploy ${{ github.run_id }} ${{ github.sha }}"
 
             # Proves the public path — DNS, TLS, Caddy and the app together —
             # because a unit can be active while Caddy serves a 502.
@@ -215,8 +220,8 @@ jobs:
                   ok=0
                   for attempt in $(seq 1 12); do
                     code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
-                             "https://git.imrnes.team/up" || echo 000)
-                    echo "attempt $attempt: https://git.imrnes.team/up -> $code"
+                             "$DEPLOY_URL/up" || echo 000)
+                    echo "attempt $attempt: $DEPLOY_URL/up -> $code"
                     if [ "$code" = "200" ]; then
                       ok=1
                       break
@@ -224,13 +229,13 @@ jobs:
                     sleep 5
                   done
                   if [ "$ok" != "1" ]; then
-                    echo "::error::https://git.imrnes.team/up did not return 200"
+                    echo "::error::$DEPLOY_URL/up did not return 200"
                     exit 1
                   fi
-                  echo "git.imrnes.team is serving"
+                  echo "$DEPLOY_URL is serving"
 
             - name: Probe the deploy allowlist on failure
               if: failure()
               run: |
                   ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
-                      "$IMRNES_USER@$IMRNES_HOST" "status" 2>&1 || true
+                      "$DEPLOY_USER@$DEPLOY_HOST" "status" 2>&1 || true

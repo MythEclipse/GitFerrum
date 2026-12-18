@@ -1,40 +1,59 @@
 #!/usr/bin/env bash
-# ─── GitFerrum host-side deploy (imrnes) ─────────────────────────────────────
+# ─── GitFerrum host-side deploy ──────────────────────────────────────────────
 #
-# Runs ON imrnes, as root, from the SSH forced command
-# /usr/local/bin/gh-actions-gitferrum as `deploy <run-id> <sha>`.
+# Runs ON the deployment host, as root, from the SSH forced command
+# `/usr/local/bin/gh-actions-gitferrum` as `deploy <run-id> <sha>`.
 #
-# The runner never pushes a payload. It only asks for this script to run, and the
-# host pulls the release artifact of that run from the GitHub API with its own
-# `gh` login, verifies the digest, installs the release, migrates, flips the
-# `current` symlink, restarts the units and proves /up answers 200.
+# The CI workflow never pushes a payload. It only asks for this script to run,
+# and the host pulls the release artifact of that run from the GitHub API with
+# its own `gh` login, verifies the digest, installs the release, runs
+# migrations, flips the `current` symlink, restarts the units and proves /up
+# answers 200.
 #
-# Layout on the host:
-#   /opt/gitferrum/releases/<sha>/   GitFerrum, public/, resources/views/
-#   /opt/gitferrum/current           symlink -> releases/<newest>
-#   /opt/gitferrum/deploy.sh         this script (self-updates from the repo at <sha>)
-#   /var/lib/gitferrum/              GIT_STORAGE_PATH (repositories/, lfs/) + ssh host key
+# Host-specific settings live in $GITFERRUM_DEPLOY_ENV (default
+# /etc/gitferrum/deploy.env), not in this file:
+#
+#   DEPLOY_REPO=owner/GitFerrum        GitHub repository (required)
+#   DEPLOY_APP_ROOT=/opt/gitferrum     releases/<sha>/, current symlink
+#   DEPLOY_APP_USER=gitferrum          service user that runs migrations
+#   DEPLOY_SERVICE=gitferrum.service   web service unit
+#   DEPLOY_SSH_SERVICE=                optional SSH transport unit
+#   DEPLOY_HEALTH_URL=http://127.0.0.1:8000/up
+#   DEPLOY_SECRET_WRAPPER=             optional prefix that supplies the app's
+#                                      environment (e.g. a secret-manager wrapper)
+#   DEPLOY_KEEP_RELEASES=5
 #
 # Usage: deploy.sh <run-id> <sha>
 set -Eeuo pipefail
 
-REPO=MythEclipse/GitFerrum
-APP_ROOT=/opt/gitferrum
+log() { echo "[deploy $(date -u +%H:%M:%S)] $*"; }
+die() { echo "[deploy $(date -u +%H:%M:%S)] ERROR: $*" >&2; exit 1; }
+
+DEPLOY_ENV="${GITFERRUM_DEPLOY_ENV:-/etc/gitferrum/deploy.env}"
+if [[ -r "$DEPLOY_ENV" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$DEPLOY_ENV"
+  set +a
+fi
+
+REPO="${DEPLOY_REPO:-}"
+APP_ROOT="${DEPLOY_APP_ROOT:-/opt/gitferrum}"
 RELEASES="$APP_ROOT/releases"
 CURRENT="$APP_ROOT/current"
-SERVICE=gitferrum.service
-SSH_SERVICE=gitferrum-ssh.service
-APP_USER=gitferrum
-HEALTH_URL=http://127.0.0.1:8400/up
-KEEP_RELEASES=5
+SERVICE="${DEPLOY_SERVICE:-gitferrum.service}"
+SSH_SERVICE="${DEPLOY_SSH_SERVICE:-}"
+APP_USER="${DEPLOY_APP_USER:-gitferrum}"
+HEALTH_URL="${DEPLOY_HEALTH_URL:-http://127.0.0.1:8000/up}"
+SECRET_WRAPPER="${DEPLOY_SECRET_WRAPPER:-}"
+KEEP_RELEASES="${DEPLOY_KEEP_RELEASES:-5}"
+
+[[ -n "$REPO" ]] || die "DEPLOY_REPO is not set (configure $DEPLOY_ENV)"
 
 RUN_ID="${1:-}"
 SHA="${2:-}"
 [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "usage: deploy.sh <run-id> <sha>" >&2; exit 2; }
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: deploy.sh <run-id> <sha>" >&2; exit 2; }
-
-log() { echo "[deploy $(date -u +%H:%M:%S)] $*"; }
-die() { echo "[deploy $(date -u +%H:%M:%S)] ERROR: $*" >&2; exit 1; }
 
 # ─── self-update: the deploy script travels with the commit it deploys ───────
 # Fetch this file from the repo at $SHA. If it differs from the copy that is
@@ -98,14 +117,18 @@ mv "$REL.new" "$REL"
 log "release $SHA installed at $REL"
 
 # ─── apply pending migrations with the NEW binary, before it serves ──────────
-# bws-exec supplies DATABASE_URL / APP_KEY / ... from Bitwarden Secrets Manager
-# exactly as the unit does, so the migration sees the same environment.
 log "running migrations"
 # cd into the release: the framework reads `.env` from the working directory and
 # an unreadable one (e.g. /root/.env, when runuser inherits root's cwd) is fatal,
-# not optional. The release dir has no .env; the env comes from bws-exec.
-if ! ( cd "$REL" && runuser -u "$APP_USER" -- /usr/local/bin/bws-exec gitferrum \
-         "$REL/GitFerrum" migrate --force ); then
+# not optional. The release dir has no .env; the environment comes from the
+# process environment (optionally through DEPLOY_SECRET_WRAPPER).
+MIGRATE=(runuser -u "$APP_USER" --)
+if [[ -n "$SECRET_WRAPPER" ]]; then
+  read -r -a WRAPPER_WORDS <<< "$SECRET_WRAPPER"
+  MIGRATE+=("${WRAPPER_WORDS[@]}")
+fi
+MIGRATE+=("$REL/GitFerrum" migrate --force)
+if ! ( cd "$REL" && "${MIGRATE[@]}" ); then
   die "migration failed — current symlink untouched, service left on the previous release"
 fi
 
@@ -114,7 +137,7 @@ prev="$(readlink -f "$CURRENT" 2>/dev/null || true)"
 ln -sfn "$REL" "$APP_ROOT/current.next"
 mv -Tf "$APP_ROOT/current.next" "$CURRENT"
 systemctl restart "$SERVICE"
-if systemctl cat "$SSH_SERVICE" >/dev/null 2>&1; then
+if [[ -n "$SSH_SERVICE" ]] && systemctl cat "$SSH_SERVICE" >/dev/null 2>&1; then
   systemctl restart "$SSH_SERVICE" || true
 fi
 

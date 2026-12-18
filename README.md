@@ -4,6 +4,8 @@ Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) 
 Inertia/React web UI, a JSON API, Git Smart HTTP and an SSH Git transport on the same server, with
 [gitoxide](https://github.com/GitoxideLabs/gitoxide) (`gix`) as the Git engine.
 
+**Live:** <https://git.imrnes.team>
+
 ## What works today (Phases 0–6; the remaining PLAN.md items are listed under "Not implemented yet")
 
 - **Accounts**: register, log in/out, profile settings, password change, suspended accounts

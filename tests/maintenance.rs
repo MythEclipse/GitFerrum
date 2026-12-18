@@ -107,7 +107,18 @@ async fn integrity_check_reports_clean_and_broken_repositories(app: Application)
 }
 
 fn backup_directory(repository: &Repository) -> std::path::PathBuf {
-    let directory = std::env::temp_dir().join(format!("gitferrum-backup-{}-{}", std::process::id(), repository.id));
+    // Tests run in parallel and each gets its own isolated database, so repository ids repeat
+    // (every test's first repository is #1). The nanosecond clock keeps each test's directory
+    // distinct even when the process id and repository id are the same.
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or_default();
+    let directory = std::env::temp_dir().join(format!(
+        "gitferrum-backup-{}-{}-{nanos}",
+        std::process::id(),
+        repository.id
+    ));
     let _ = std::fs::remove_dir_all(&directory);
     directory
 }

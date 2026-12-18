@@ -136,8 +136,8 @@ jobs:
                   mkdir -p payload/public payload/resources
                   cp target/release/GitFerrum payload/GitFerrum
                   chmod 0755 payload/GitFerrum
-                  cp -a public/build payload/public/build
-                  [ -f public/favicon.ico ] && cp public/favicon.ico payload/public/
+                  cp -a public/. payload/public/
+                  rm -f payload/public/hot
                   cp -a resources/views payload/resources/views
                   tar -C payload -czf payload.tar.gz .
                   sha256sum payload.tar.gz | awk '{print $1}' > payload.sha256

@@ -126,6 +126,11 @@
 }
 
 @layer components {
+    /* Crisp nearest-neighbor scaling for pixel-art brand assets. */
+    .gf-pixelated {
+        image-rendering: pixelated;
+    }
+
     /* Thin hairline grid behind the welcome page. */
     .gf-grid {
         background-image:

@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import { ReactNode } from 'react';
 
+import BrandMark from '../components/BrandMark';
+
 interface Props {
     title: string;
     heading: string;
@@ -17,20 +19,7 @@ export default function AuthLayout({ title, heading, lead, children, footer }: P
             <div className="flex min-h-dvh flex-col bg-ground text-ink">
                 <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
                     <Link href="/" className="flex items-center gap-2 font-semibold">
-                        <span
-                            aria-hidden
-                            className="grid size-7 place-items-center rounded-md bg-accent text-on-accent"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                className="size-4"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                            >
-                                <path d="M6 4v16M6 12l8-8M6 12l8 8" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                        </span>
+                        <BrandMark />
                         GitFerrum
                     </Link>
                     <Link

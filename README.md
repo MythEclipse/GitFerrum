@@ -1,3 +1,5 @@
+<p><img src="public/logo-mark.png" alt="GitFerrum" width="64" height="64"></p>
+
 # GitFerrum
 
 Self-hosted Git forge built as one [Laravel for Rust](https://laravel.com/rust) application:

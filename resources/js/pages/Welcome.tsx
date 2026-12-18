@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import BrandMark from '../components/BrandMark';
 import ThemeToggle from '../components/ThemeToggle';
 import { SharedProps, formatDate, useShared } from '../types';
 
@@ -17,34 +18,6 @@ interface Props extends SharedProps {
     repositories: RepositoryCard[];
 }
 
-/** The forge: a small lattice of iron cubes that marks the product on the landing page. */
-function Lattice() {
-    const cells: { x: number; y: number; hot: boolean }[] = [];
-    for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 4; col++) {
-            cells.push({ x: col * 30, y: row * 30, hot: (col + row) % 5 === 0 || (col === 2 && row === 2) });
-        }
-    }
-
-    return (
-        <svg viewBox="0 0 130 130" aria-hidden className="size-full">
-            {cells.map(({ x, y, hot }) => (
-                <g key={`${x}-${y}`} transform={`translate(${x + 8} ${y + 8})`}>
-                    <polygon
-                        points="0,0 10,-5 22,0 12,5"
-                        fill={hot ? 'var(--color-accent)' : 'var(--color-line-strong)'}
-                    />
-                    <polygon
-                        points="0,0 12,5 12,17 0,12"
-                        fill={hot ? 'var(--color-accent-hover)' : 'var(--color-sunken)'}
-                    />
-                    <polygon points="12,5 22,0 22,12 12,17" fill={hot ? 'var(--color-accent)' : 'var(--color-line)'} />
-                </g>
-            ))}
-        </svg>
-    );
-}
-
 export default function Welcome({ repositories }: Props) {
     const { auth, registration_enabled } = useShared<Props>();
     const user = auth?.user;
@@ -55,20 +28,7 @@ export default function Welcome({ repositories }: Props) {
             <div className="min-h-dvh bg-ground text-ink">
                 <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
                     <span className="flex items-center gap-2 font-semibold">
-                        <span
-                            aria-hidden
-                            className="grid size-7 place-items-center rounded-md bg-accent text-on-accent"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                className="size-4"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                            >
-                                <path d="M6 4v16M6 12l8-8M6 12l8 8" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                        </span>
+                        <BrandMark />
                         GitFerrum
                     </span>
                     <nav className="flex items-center gap-1 text-sm sm:gap-2">
@@ -149,8 +109,14 @@ export default function Welcome({ repositories }: Props) {
                         </div>
 
                         <div className="hidden lg:block">
-                            <div className="mx-auto aspect-square w-full max-w-sm rounded-lg border border-line bg-panel p-6">
-                                <Lattice />
+                            <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-lg border border-line bg-panel p-2">
+                                <img
+                                    src="/hero-forge.png"
+                                    alt="GitFerrum pixel-art iron forge"
+                                    width={512}
+                                    height={512}
+                                    className="gf-pixelated size-full rounded-md object-cover"
+                                />
                             </div>
                         </div>
                     </div>

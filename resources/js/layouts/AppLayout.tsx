@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { ReactNode, useEffect, useState } from 'react';
 
+import BrandMark from '../components/BrandMark';
 import { SharedProps, useShared } from '../types';
 
 interface Props {
@@ -55,16 +56,6 @@ function ThemeButton({ dark, onToggle }: { dark: boolean; onToggle: () => void }
     );
 }
 
-function Mark() {
-    return (
-        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M6 4v16M6 12l8-8M6 12l8 8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-        </span>
-    );
-}
-
 export default function AppLayout({ children, wide = false }: Props) {
     const { auth, status, notifications_unread, registration_enabled } = useShared<SharedProps>();
     const user = auth?.user;
@@ -93,7 +84,7 @@ export default function AppLayout({ children, wide = false }: Props) {
             <header className="sticky top-0 z-30 border-b border-line bg-ground/95">
                 <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
                     <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold">
-                        <Mark />
+                        <BrandMark />
                         <span className="text-[0.95rem]">GitFerrum</span>
                     </Link>
 

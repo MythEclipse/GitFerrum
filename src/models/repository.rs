@@ -71,15 +71,18 @@ impl Repository {
     }
 
     /// Resolves `owner/repository` from the URL against trusted database rows. The owner segment
-    /// is a user account when one has that username, otherwise an organization slug. Returns the
-    /// repository and its owner, or `None` when either doesn't exist.
+    /// is a user account when one has that username, otherwise an organization slug. Repository
+    /// names are stored lowercase but matched case-insensitively, as GitHub URLs are (so
+    /// `/mimin/NodeBB` reaches the `nodebb` repository). Returns the repository and its owner,
+    /// or `None` when either doesn't exist.
     pub async fn lookup(owner: &str, name: &str) -> laravel::Result<Option<(Repository, Owner)>> {
+        let name = name.to_lowercase();
         if let Some(user) = User::first_where(User::username.eq(owner)).await? {
             let repository = Repository::query()
                 .filter(
                     Repository::owner_id.eq(user.id)
                         & Repository::organization_id.is_null()
-                        & Repository::name.eq(name),
+                        & Repository::name.eq(&name),
                 )
                 .first()
                 .await?;
@@ -90,7 +93,7 @@ impl Repository {
             return Ok(None);
         };
         let repository = Repository::query()
-            .filter(Repository::organization_id.eq(organization.id) & Repository::name.eq(name))
+            .filter(Repository::organization_id.eq(organization.id) & Repository::name.eq(&name))
             .first()
             .await?;
 

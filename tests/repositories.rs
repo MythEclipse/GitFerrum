@@ -107,6 +107,33 @@ async fn a_private_repository_is_hidden_from_other_users(app: Application) -> la
 }
 
 #[laravel::test]
+async fn a_repository_url_is_matched_case_insensitively(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let repository = repository(&owner, "nodebb", Visibility::Public).await?;
+    let base = format!("/{}/{}", owner.username, repository.name);
+
+    // Repository names are stored lowercase but GitHub-style URLs are case-insensitive.
+    app.get(format!("/{}/NodeBB", owner.username))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Repositories/Show")
+        .equals("repository.name", "nodebb");
+    app.get(format!("/{}/NODEBB/branches", owner.username))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Repositories/Branches");
+    app.get(format!("/{}/NodeBB/settings", owner.username))
+        .acting_as(&owner)
+        .await
+        .assert_ok();
+    app.get(format!("{base}/issues")).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_collaborator_can_see_a_private_repository(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let collaborator = User::factory().create().await?;

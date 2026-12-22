@@ -41,4 +41,4 @@ All notable changes to GitFerrum are recorded here. The format follows
 
 - Rate limit tests freeze time so results are deterministic.
 - Deployment runs migrations from the release directory and uses the same `DATABASE_URL` as CI.
-- Bumped `minimatch` for GHSA-3924-r96c-gp9w, GHSA-c859-jr93-m5j4, and GHSA-g3hv-75wg-m249.
+- `vite-plus` 1.11.1 is aligned with `vite-plus-core` 8.4.4001 so the dependabot bump no longer fails the Frontend check.

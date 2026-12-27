@@ -78,14 +78,13 @@ impl russh::server::Server for GitSshServer {
 
 /// Serves SSH Git connections on `listener` until the listener fails.
 pub async fn serve(listener: TcpListener, host_key: russh::keys::PrivateKey) -> Result<(), std::io::Error> {
-    let config = Arc::new(Config {
-        inactivity_timeout: Some(Duration::from_secs(300)),
-        auth_rejection_time: Duration::from_secs(1),
-        auth_rejection_time_initial: Some(Duration::from_secs(0)),
-        keys: vec![host_key],
-        preferred: Preferred::default(),
-        ..Config::default()
-    });
+    let mut config = Config::default();
+    config.inactivity_timeout = Some(Duration::from_secs(300));
+    config.auth_rejection_time = Duration::from_secs(1);
+    config.auth_rejection_time_initial = Some(Duration::from_secs(0));
+    config.keys = vec![host_key];
+    config.preferred = Preferred::default();
+    let config = Arc::new(config);
     let mut server = GitSshServer {
         context: Context::current(),
     };

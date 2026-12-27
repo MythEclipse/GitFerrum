@@ -28,8 +28,8 @@ gix = { version = "0.91.0", default-features = false, features = [
 gix-pack = "0.78"
 hmac = "0.13"
 hex = "0.4.3"
-laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs", "s3"] }
-mimalloc = "0.1"
+laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs", "s3"] }
+mimalloc = "3.7"
 pulldown-cmark = "0.13.6"
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
@@ -39,7 +39,7 @@ sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"
-russh = "0.66.2"
+russh = "0.67.1"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

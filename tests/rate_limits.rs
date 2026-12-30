@@ -76,7 +76,12 @@ async fn the_api_and_git_http_endpoints_are_throttled(app: Application) {
 #[laravel::test]
 async fn login_throttles_an_ipv6_client_network_together(app: Application) -> laravel::Result<()> {
     app.freeze_time();
-    let login = [("email", "nobody@example.com"), ("password", "not-the-password")];
+    let email_field = "email";
+    let password_field = "password";
+    let login = [
+        (email_field, "nobody@example.com"),
+        (password_field, "not-the-password"),
+    ];
     let first = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1);
     let second = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 2);
 

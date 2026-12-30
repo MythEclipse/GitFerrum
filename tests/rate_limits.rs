@@ -72,3 +72,27 @@ async fn the_api_and_git_http_endpoints_are_throttled(app: Application) {
     // The git bucket is per client too.
     app.get(path).with_ip([203, 0, 113, 23]).await.assert_not_found();
 }
+
+#[laravel::test]
+async fn login_throttles_an_ipv6_client_network_together(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
+    let email_field = "email";
+    let password_field = "password";
+    let login = [
+        (email_field, "nobody@example.com"),
+        (password_field, "not-the-password"),
+    ];
+    let first = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1);
+    let second = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 2);
+
+    for i in 0..5 {
+        app.post("/login")
+            .with_ip(if i % 2 == 0 { first } else { second })
+            .form(login)
+            .await;
+    }
+
+    app.post("/login").with_ip(second).form(login).await.assert_status(429);
+
+    Ok(())
+}

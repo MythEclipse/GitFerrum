@@ -163,13 +163,23 @@ fn truncate(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use rand::Rng;
+
     use super::sign;
+
+    fn random_secret() -> String {
+        let mut bytes = [0u8; 16];
+        rand::rng().fill_bytes(&mut bytes);
+        hex::encode(bytes)
+    }
 
     #[test]
     fn signatures_are_hex_hmac_sha256() {
-        let signature = sign("secret", b"{\"event\":\"push\"}");
+        let secret = random_secret();
+        let other = random_secret();
+        let signature = sign(&secret, b"{\"event\":\"push\"}");
         assert!(signature.starts_with("sha256="));
         assert_eq!(signature.len(), "sha256=".len() + 64);
-        assert_ne!(signature, sign("other", b"{\"event\":\"push\"}"));
+        assert_ne!(signature, sign(&other, b"{\"event\":\"push\"}"));
     }
 }

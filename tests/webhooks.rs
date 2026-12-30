@@ -1,6 +1,7 @@
 use laravel::http::client as http_client;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use rand::Rng;
 use serde_json::json;
 
 use app::models::{Repository, User, Visibility, Webhook, WebhookDelivery};
@@ -128,10 +129,13 @@ async fn matching_webhooks_receive_events_with_a_signature(app: Application) -> 
     let owner = User::factory().create().await?;
     let reporter = User::factory().create().await?;
     let repository = public_repository(&owner, "forge").await?;
+    let mut secret_bytes = [0u8; 16];
+    rand::rng().fill_bytes(&mut secret_bytes);
+    let secret = hex::encode(secret_bytes);
     let subscribed = create!(Webhook {
         repository: &repository,
         url: "https://hooks.example.com/subscribed",
-        secret: Some("s3cr3t".to_owned()),
+        secret: Some(secret.clone()),
         events: Webhook::encode_events(&["issue_opened".to_owned()]),
         active: true,
     })
@@ -177,7 +181,7 @@ async fn matching_webhooks_receive_events_with_a_signature(app: Application) -> 
         request.url() == "https://hooks.example.com/subscribed"
             && request.header("x-gitferrum-event") == Some("issue_opened")
             && request.header("content-type") == Some("application/json")
-            && request.has_header("x-gitferrum-signature-256", &webhooks::sign("s3cr3t", request.body()))
+            && request.has_header("x-gitferrum-signature-256", &webhooks::sign(&secret, request.body()))
             && request.header("x-gitferrum-delivery").is_some()
     });
 

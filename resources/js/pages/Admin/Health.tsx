@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { Card, EmptyState, PageHeader } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { SharedProps, StorageUsageRow } from '../../types';
 
@@ -28,44 +29,58 @@ export default function AdminHealth({ storage_root, repositories, uptime_seconds
     return (
         <AppLayout wide>
             <Head title="Admin health" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="health" />
 
-            <dl className="mb-6 grid gap-2 rounded-lg border border-line bg-panel p-4 text-sm sm:grid-cols-3">
-                <div className="min-w-0">
-                    <dt className="text-xs text-muted">Storage root</dt>
-                    <dd className="mt-0.5 font-mono text-xs break-all">{storage_root}</dd>
-                </div>
-                <div>
-                    <dt className="text-xs text-muted">Repositories</dt>
-                    <dd className="mt-0.5 font-medium tabular-nums">{repositories}</dd>
-                </div>
-                <div>
-                    <dt className="text-xs text-muted">Process uptime</dt>
-                    <dd className="mt-0.5 font-medium tabular-nums">{uptime_seconds.toLocaleString()} seconds</dd>
-                </div>
+            <dl className="mb-6 grid gap-3 sm:grid-cols-3">
+                <Card className="min-w-0 p-4">
+                    <dt className="gf-eyebrow">Storage root</dt>
+                    <dd className="mt-1 font-mono text-xs break-all text-ink">{storage_root}</dd>
+                </Card>
+                <Card className="p-4">
+                    <dt className="gf-eyebrow">Repositories</dt>
+                    <dd className="mt-1 text-2xl font-semibold gf-tabular">{repositories}</dd>
+                </Card>
+                <Card className="p-4">
+                    <dt className="gf-eyebrow">Process uptime</dt>
+                    <dd className="mt-1 text-2xl font-semibold gf-tabular">
+                        {uptime_seconds.toLocaleString()}
+                        <span className="ml-1 text-sm font-normal text-muted">seconds</span>
+                    </dd>
+                </Card>
             </dl>
 
-            <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-                <table className="w-full text-sm whitespace-nowrap">
-                    <thead className="bg-sunken text-left text-xs text-muted">
-                        <tr>
-                            <th className="px-4 py-2.5">Storage area</th>
-                            <th className="px-4 py-2.5">Files</th>
-                            <th className="px-4 py-2.5">Size</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                        {usage.map((row) => (
-                            <tr key={row.area}>
-                                <td className="px-4 py-2.5 font-medium">{row.area}</td>
-                                <td className="px-4 py-2.5">{row.files}</td>
-                                <td className="px-4 py-2.5">{formatBytes(row.bytes)}</td>
+            {usage.length === 0 ? (
+                <EmptyState
+                    title="No storage usage recorded"
+                    description="Storage areas will appear after the first write."
+                />
+            ) : (
+                <div className="gf-card overflow-x-auto">
+                    <table className="gf-table whitespace-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">Storage area</th>
+                                <th scope="col" data-numeric>
+                                    Files
+                                </th>
+                                <th scope="col" data-numeric>
+                                    Size
+                                </th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {usage.map((row) => (
+                                <tr key={row.area}>
+                                    <td className="font-medium">{row.area}</td>
+                                    <td data-numeric>{row.files}</td>
+                                    <td data-numeric>{formatBytes(row.bytes)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </AppLayout>
     );
 }

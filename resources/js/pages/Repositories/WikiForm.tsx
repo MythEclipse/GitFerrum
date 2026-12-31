@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton } from '../../components/Form';
+import { Card, Field, Input, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, WikiPageView, useShared } from '../../types';
@@ -35,34 +35,38 @@ export default function WikiForm({ repository, owner, page }: Props) {
             <Head title={`${page ? 'Edit' : 'New'} wiki page · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="wiki" canAdmin={auth.user?.is_admin} />
 
-            <h1 className="mb-4 text-2xl font-semibold">{page ? 'Edit wiki page' : 'New wiki page'}</h1>
+            <PageHeader eyebrow="Wiki" title={page ? 'Edit wiki page' : 'New wiki page'} />
 
-            <form onSubmit={save} className="max-w-3xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-6">
-                <Field label="Title" error={form.errors.title}>
-                    <Input
-                        value={form.data.title}
-                        onChange={(event) => form.setData('title', event.target.value)}
-                        placeholder="Getting started"
-                    />
-                </Field>
-                <Field label="Body" error={form.errors.body}>
-                    <textarea
-                        value={form.data.body}
-                        onChange={(event) => form.setData('body', event.target.value)}
-                        rows={16}
-                        className="w-full rounded-md border border-line bg-panel px-3 py-2 font-mono text-sm"
-                    />
-                </Field>
-                <div className="flex items-center gap-3">
-                    <SubmitButton disabled={form.processing}>{page ? 'Save page' : 'Create page'}</SubmitButton>
-                    <Link
-                        href={page ? `${base}/wiki/${page.slug}` : `${base}/wiki`}
-                        className="text-sm text-muted hover:underline"
-                    >
-                        Cancel
-                    </Link>
-                </div>
-            </form>
+            <Card className="max-w-3xl p-4 sm:p-6">
+                <form onSubmit={save} className="space-y-4">
+                    <Field label="Title" error={form.errors.title}>
+                        <Input
+                            value={form.data.title}
+                            onChange={(event) => form.setData('title', event.target.value)}
+                            placeholder="Getting started"
+                        />
+                    </Field>
+                    <Field label="Body" error={form.errors.body}>
+                        <Textarea
+                            value={form.data.body}
+                            onChange={(event) => form.setData('body', event.target.value)}
+                            rows={16}
+                            className="font-mono"
+                        />
+                    </Field>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                            {page ? 'Save page' : 'Create page'}
+                        </SubmitButton>
+                        <Link
+                            href={page ? `${base}/wiki/${page.slug}` : `${base}/wiki`}
+                            className={buttonClass('ghost')}
+                        >
+                            Cancel
+                        </Link>
+                    </div>
+                </form>
+            </Card>
         </AppLayout>
     );
 }

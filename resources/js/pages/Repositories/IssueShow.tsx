@@ -4,7 +4,7 @@ import Reactions from '../../components/Reactions';
 import Timeline from '../../components/Timeline';
 import type { FormEvent } from 'react';
 
-import { Alert, SecondaryButton, Textarea } from '../../components/Form';
+import { Alert, Avatar, Badge, Card, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -27,6 +27,24 @@ interface Props extends SharedProps {
     timeline: TimelineEntry[];
     can_edit: boolean;
     can_admin: boolean;
+}
+
+function CommentIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            className="size-3.5"
+        >
+            <path
+                d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v5A1.5 1.5 0 0 1 14.5 12H9l-3 2.5V12h-.5A1.5 1.5 0 0 1 4 10.5v-5Z"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
 }
 
 export default function IssueShow({ repository, owner, issue, comments, timeline, can_edit, can_admin }: Props) {
@@ -64,31 +82,56 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
             <Head title={`#${issue.number} ${issue.title} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <div className="mb-6">
-                <h1 className="text-2xl font-semibold text-balance">
-                    {issue.title} <span className="font-normal text-muted">#{issue.number}</span>
-                </h1>
-                <p className="mt-1 text-sm text-muted">
-                    <span
-                        className={`mr-2 rounded-full px-2 py-0.5 text-xs font-medium ${
-                            issue.state === 'open' ? 'bg-ok-soft text-ok' : 'bg-sunken text-muted'
-                        }`}
-                    >
-                        {issue.state}
+            <PageHeader
+                eyebrow="Issue"
+                title={
+                    <span className="inline-flex flex-wrap items-baseline gap-2">
+                        <span>{issue.title}</span>
+                        <span className="font-mono text-lg font-normal text-muted">#{issue.number}</span>
+                        <Badge tone={issue.state === 'open' ? 'ok' : 'neutral'}>{issue.state}</Badge>
                     </span>
-                    <Link href={`/users/${issue.author.username}`} className="hover:underline">
-                        {issue.author.username}
-                    </Link>{' '}
-                    opened this issue on {formatDateTime(issue.created_at)} · {comments.length}{' '}
-                    {comments.length === 1 ? 'comment' : 'comments'}
-                </p>
-            </div>
+                }
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Avatar
+                            name={issue.author.name || issue.author.username}
+                            src={issue.author.avatar_url}
+                            size="sm"
+                        />
+                        <Link
+                            href={`/users/${issue.author.username}`}
+                            className="inline-flex min-h-10 items-center font-medium text-ink hover:underline"
+                        >
+                            {issue.author.username}
+                        </Link>
+                        <span>
+                            opened this issue on <span className="gf-tabular">{formatDateTime(issue.created_at)}</span>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                            <CommentIcon />
+                            <span className="gf-tabular">{comments.length}</span>
+                            <span className="sr-only">{comments.length === 1 ? 'comment' : 'comments'}</span>
+                        </span>
+                    </span>
+                }
+            />
 
             <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
                 <div className="min-w-0 space-y-4">
-                    <article className="rounded-lg border border-line bg-panel">
-                        <header className="border-b border-line px-4 py-2 text-sm">
-                            <strong>{issue.author.username}</strong> commented on {formatDateTime(issue.created_at)}
+                    <Card className="overflow-hidden">
+                        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-sunken/60 px-4 py-2.5 text-sm">
+                            <span className="flex min-w-0 items-center gap-2">
+                                <Avatar
+                                    name={issue.author.name || issue.author.username}
+                                    src={issue.author.avatar_url}
+                                    size="sm"
+                                />
+                                <span className="min-w-0">
+                                    <strong className="font-medium text-ink">{issue.author.username}</strong> commented
+                                    on <span className="gf-tabular text-muted">{formatDateTime(issue.created_at)}</span>
+                                </span>
+                            </span>
                         </header>
                         <div
                             className="md max-w-none px-4 py-3"
@@ -96,27 +139,39 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                 __html: issue.body_html ?? '<p><em>No description provided.</em></p>',
                             }}
                         />
-                        <Reactions
-                            base={base}
-                            target="issue"
-                            targetId={issue.id}
-                            chips={issue.reactions}
-                            signedIn={!!auth.user}
-                        />
-                    </article>
+                        <div className="px-4 pb-3">
+                            <Reactions
+                                base={base}
+                                target="issue"
+                                targetId={issue.id}
+                                chips={issue.reactions}
+                                signedIn={!!auth.user}
+                            />
+                        </div>
+                    </Card>
 
                     {comments.map((comment) => (
-                        <article key={comment.id} className="rounded-lg border border-line bg-panel">
-                            <header className="flex items-center justify-between border-b border-line px-4 py-2 text-sm">
-                                <span>
-                                    <strong>{comment.author.username}</strong> commented on{' '}
-                                    {formatDateTime(comment.created_at)}
+                        <Card key={comment.id} className="overflow-hidden">
+                            <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-sunken/60 px-4 py-2.5 text-sm">
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <Avatar
+                                        name={comment.author.name || comment.author.username}
+                                        src={comment.author.avatar_url}
+                                        size="sm"
+                                    />
+                                    <span className="min-w-0">
+                                        <strong className="font-medium text-ink">{comment.author.username}</strong>{' '}
+                                        commented on{' '}
+                                        <span className="gf-tabular text-muted">
+                                            {formatDateTime(comment.created_at)}
+                                        </span>
+                                    </span>
                                 </span>
                                 {comment.can_delete && (
                                     <button
                                         type="button"
                                         onClick={() => removeComment(comment)}
-                                        className="text-xs text-muted hover:text-danger"
+                                        className={buttonClass('danger', 'sm')}
                                     >
                                         Delete
                                     </button>
@@ -126,33 +181,42 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                 className="md max-w-none px-4 py-3"
                                 dangerouslySetInnerHTML={{ __html: comment.body_html }}
                             />
-                            <Reactions
-                                base={base}
-                                target="issue_comment"
-                                targetId={comment.id}
-                                chips={comment.reactions}
-                                signedIn={!!auth.user}
-                            />
-                        </article>
+                            <div className="px-4 pb-3">
+                                <Reactions
+                                    base={base}
+                                    target="issue_comment"
+                                    targetId={comment.id}
+                                    chips={comment.reactions}
+                                    signedIn={!!auth.user}
+                                />
+                            </div>
+                        </Card>
                     ))}
 
                     <Timeline entries={timeline} />
 
                     {auth.user ? (
-                        <form onSubmit={addComment} className="space-y-2">
-                            <Textarea
-                                rows={4}
-                                placeholder="Leave a comment"
-                                value={commentForm.data.body}
-                                onChange={(event) => commentForm.setData('body', event.target.value)}
-                            />
-                            {commentForm.errors.body && (
-                                <p className="text-xs text-danger">{commentForm.errors.body}</p>
-                            )}
-                            <SecondaryButton type="submit" disabled={commentForm.processing}>
-                                Comment
-                            </SecondaryButton>
-                        </form>
+                        <Card className="p-4">
+                            <form onSubmit={addComment} className="space-y-3">
+                                <Textarea
+                                    aria-label="Leave a comment"
+                                    rows={4}
+                                    placeholder="Leave a comment"
+                                    value={commentForm.data.body}
+                                    onChange={(event) => commentForm.setData('body', event.target.value)}
+                                />
+                                {commentForm.errors.body && <Alert tone="error">{commentForm.errors.body}</Alert>}
+                                <div className="flex justify-end">
+                                    <SubmitButton
+                                        type="submit"
+                                        disabled={commentForm.processing}
+                                        aria-busy={commentForm.processing}
+                                    >
+                                        Comment
+                                    </SubmitButton>
+                                </div>
+                            </form>
+                        </Card>
                     ) : (
                         <Alert tone="info">
                             <Link href="/login" className="underline">
@@ -166,33 +230,24 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                 <aside className="space-y-4 text-sm">
                     {can_edit && (
                         <div className="flex flex-wrap gap-2">
-                            <Link
-                                href={`${url}/edit`}
-                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                            >
+                            <Link href={`${url}/edit`} className={buttonClass('secondary')}>
                                 Edit
                             </Link>
-                            <button
-                                type="button"
-                                onClick={toggleState}
-                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                            >
+                            <button type="button" onClick={toggleState} className={buttonClass('secondary')}>
                                 {issue.state === 'open' ? 'Close issue' : 'Reopen issue'}
                             </button>
                         </div>
                     )}
                     {can_admin && (
-                        <button
-                            type="button"
-                            onClick={removeIssue}
-                            className="block text-xs text-muted hover:text-danger"
-                        >
-                            Delete issue
-                        </button>
+                        <div>
+                            <button type="button" onClick={removeIssue} className={buttonClass('danger', 'sm')}>
+                                Delete issue
+                            </button>
+                        </div>
                     )}
 
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Labels</h2>
+                    <Card className="p-4">
+                        <h2 className="gf-eyebrow mb-2">Labels</h2>
                         {issue.labels.length === 0 ? (
                             <p className="text-muted">None yet</p>
                         ) : (
@@ -202,32 +257,35 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                 ))}
                             </div>
                         )}
-                    </section>
+                    </Card>
 
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Assignees</h2>
+                    <Card className="p-4">
+                        <h2 className="gf-eyebrow mb-2">Assignees</h2>
                         {issue.assignees.length === 0 ? (
                             <p className="text-muted">No one assigned</p>
                         ) : (
-                            <ul className="space-y-1">
+                            <ul className="space-y-2">
                                 {issue.assignees.map((user) => (
-                                    <li key={user.username}>{user.username}</li>
+                                    <li key={user.username} className="flex items-center gap-2">
+                                        <Avatar name={user.name || user.username} src={user.avatar_url} size="sm" />
+                                        <span>{user.username}</span>
+                                    </li>
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Card>
 
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <h2 className="mb-2 text-xs font-semibold tracking-wide text-faint uppercase">Milestone</h2>
+                    <Card className="p-4">
+                        <h2 className="gf-eyebrow mb-2">Milestone</h2>
                         {issue.milestone ? (
-                            <p>
-                                {issue.milestone.title}
-                                {issue.milestone.closed && <span className="ml-1 text-xs text-muted">(closed)</span>}
+                            <p className="flex flex-wrap items-center gap-2">
+                                <span>{issue.milestone.title}</span>
+                                {issue.milestone.closed && <Badge tone="neutral">closed</Badge>}
                             </p>
                         ) : (
                             <p className="text-muted">No milestone</p>
                         )}
-                    </section>
+                    </Card>
                 </aside>
             </div>
         </AppLayout>

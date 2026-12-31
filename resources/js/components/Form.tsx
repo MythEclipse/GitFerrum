@@ -1,7 +1,62 @@
-import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+import {
+    ButtonHTMLAttributes,
+    InputHTMLAttributes,
+    ReactNode,
+    TextareaHTMLAttributes,
+    useEffect,
+    useId,
+    useRef,
+} from 'react';
 
 export const inputClass =
-    'w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-faint outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted';
+    'w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger aria-invalid:focus:ring-danger/25 disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type ButtonSize = 'sm' | 'md';
+
+const buttonBase =
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-md font-medium transition-[background-color,border-color,color,box-shadow] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-busy:opacity-75';
+
+const buttonVariants: Record<ButtonVariant, string> = {
+    primary: 'bg-accent text-on-accent hover:bg-accent-hover',
+    secondary: 'border border-line bg-panel text-ink hover:border-line-strong hover:bg-panel-hover',
+    danger: 'border border-danger/40 bg-danger-soft text-danger hover:bg-danger hover:text-on-accent',
+    ghost: 'text-muted hover:bg-panel-hover hover:text-ink',
+};
+
+const buttonSizes: Record<ButtonSize, string> = {
+    sm: 'px-3 py-1.5 text-xs',
+    md: 'px-4 py-2 text-sm',
+};
+
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className = '') {
+    return `${buttonBase} ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`.trim();
+}
+
+function BusySpinner() {
+    return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-3.5 motion-safe:animate-spin">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+function ActionButton({
+    variant,
+    className,
+    children,
+    ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant: ButtonVariant }) {
+    const busy = props['aria-busy'] === true || props['aria-busy'] === 'true';
+
+    return (
+        <button {...props} className={buttonClass(variant, 'md', className)}>
+            {busy && <BusySpinner />}
+            {children}
+        </button>
+    );
+}
 
 export function Field({
     label,
@@ -14,13 +69,60 @@ export function Field({
     children: ReactNode;
     hint?: string;
 }) {
+    const id = useId();
+    const hintId = `${id}-hint`;
+    const errorId = `${id}-error`;
+    const rootRef = useRef<HTMLLabelElement>(null);
+
+    useEffect(() => {
+        const control = rootRef.current?.querySelector<HTMLElement>('input, textarea, select');
+        if (!control) return;
+
+        const existing = (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+        const ids = [hint ? hintId : null, error ? errorId : null].filter((value): value is string => Boolean(value));
+        const describedBy = [...existing.filter((value) => value !== hintId && value !== errorId), ...ids];
+
+        if (describedBy.length) control.setAttribute('aria-describedby', describedBy.join(' '));
+        else control.removeAttribute('aria-describedby');
+
+        if (error) control.setAttribute('aria-invalid', 'true');
+        else control.removeAttribute('aria-invalid');
+
+        return () => {
+            const current = (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+            const remaining = current.filter((value) => value !== hintId && value !== errorId);
+            if (remaining.length) control.setAttribute('aria-describedby', remaining.join(' '));
+            else control.removeAttribute('aria-describedby');
+            control.removeAttribute('aria-invalid');
+        };
+    }, [hint, error, hintId, errorId]);
+
     return (
-        <label className="block">
+        <label ref={rootRef} className="block">
             <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
             {children}
-            {hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}
+            {hint && (
+                <span id={hintId} className="mt-1.5 block text-xs text-muted">
+                    {hint}
+                </span>
+            )}
             {error && (
-                <span className="mt-1.5 block text-xs font-medium text-danger" role="alert">
+                <span
+                    id={errorId}
+                    role="alert"
+                    className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger"
+                >
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        className="mt-px size-3.5 shrink-0"
+                    >
+                        <circle cx="8" cy="8" r="6.25" />
+                        <path d="M8 4.75v3.5M8 11.25h.01" strokeLinecap="round" />
+                    </svg>
                     {error}
                 </span>
             )}
@@ -36,44 +138,109 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     return <textarea {...props} className={`${inputClass} ${className ?? ''}`} />;
 }
 
-const primaryButton =
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
-
-const secondaryButton =
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-panel px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-sunken active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
-
 export function SubmitButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
     return (
-        <button {...props} className={primaryButton}>
+        <ActionButton variant="primary" {...props}>
             {children}
-        </button>
+        </ActionButton>
     );
 }
 
 export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
     return (
-        <button {...props} className={secondaryButton}>
+        <ActionButton variant="secondary" {...props}>
             {children}
-        </button>
+        </ActionButton>
     );
 }
 
-export function Alert({ tone = 'error', children }: { tone?: 'error' | 'info'; children: ReactNode }) {
-    const colors = tone === 'error' ? 'border-danger/40 bg-danger-soft text-danger' : 'border-line bg-panel text-muted';
+export function DangerButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+    return (
+        <ActionButton variant="danger" {...props}>
+            {children}
+        </ActionButton>
+    );
+}
+
+export function GhostButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+    return (
+        <ActionButton variant="ghost" {...props}>
+            {children}
+        </ActionButton>
+    );
+}
+
+export type AlertTone = 'error' | 'info' | 'success' | 'warn';
+
+const alertTones: Record<AlertTone, string> = {
+    error: 'border-danger/40 bg-danger-soft text-danger',
+    info: 'border-info/40 bg-info-soft text-info',
+    success: 'border-ok/40 bg-ok-soft text-ok',
+    warn: 'border-warn/40 bg-warn-soft text-warn',
+};
+
+function AlertIcon({ tone }: { tone: AlertTone }) {
+    const paths: Record<AlertTone, ReactNode> = {
+        error: (
+            <>
+                <circle cx="10" cy="10" r="7.5" />
+                <path d="M10 6.5v4M10 13.5h.01" strokeLinecap="round" />
+            </>
+        ),
+        info: (
+            <>
+                <circle cx="10" cy="10" r="7.5" />
+                <path d="M10 9v4.5M10 6.2h.01" strokeLinecap="round" />
+            </>
+        ),
+        success: (
+            <>
+                <circle cx="10" cy="10" r="7.5" />
+                <path d="m6.5 10.2 2.4 2.4 4.6-4.8" strokeLinecap="round" strokeLinejoin="round" />
+            </>
+        ),
+        warn: (
+            <>
+                <path d="M10 2.8 17.9 16.7H2.1L10 2.8Z" strokeLinejoin="round" />
+                <path d="M10 8v3.4M10 14h.01" strokeLinecap="round" />
+            </>
+        ),
+    };
 
     return (
-        <div role={tone === 'error' ? 'alert' : undefined} className={`rounded-md border px-4 py-3 text-sm ${colors}`}>
-            {children}
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            className="mt-0.5 size-4 shrink-0"
+        >
+            {paths[tone]}
+        </svg>
+    );
+}
+
+export function Alert({ tone = 'error', children }: { tone?: AlertTone; children: ReactNode }) {
+    return (
+        <div
+            role={tone === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-sm ${alertTones[tone]}`}
+        >
+            <AlertIcon tone={tone} />
+            <div className="min-w-0 flex-1">{children}</div>
         </div>
     );
 }
 
-/** Small count/status chip. `tone` picks the semantic token family. */
+/** Small status chip. `tone` picks the semantic token family. */
 export function Badge({
     tone = 'neutral',
+    mono = false,
     children,
 }: {
     tone?: 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'accent';
+    mono?: boolean;
     children: ReactNode;
 }) {
     const tones: Record<string, string> = {
@@ -87,9 +254,111 @@ export function Badge({
 
     return (
         <span
-            className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${tones[tone]}`}
+            className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs leading-5 font-medium tabular-nums ${mono ? 'font-mono' : ''} ${tones[tone]}`}
         >
             {children}
         </span>
     );
+}
+
+export function Card({
+    children,
+    className = '',
+    hover = false,
+}: {
+    children: ReactNode;
+    className?: string;
+    hover?: boolean;
+}) {
+    return <div className={`gf-card ${hover ? 'gf-card-hover' : ''} ${className}`.trim()}>{children}</div>;
+}
+
+export function PageHeader({
+    eyebrow,
+    title,
+    description,
+    actions,
+    className = '',
+}: {
+    eyebrow?: string;
+    title: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <header className={`mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className}`.trim()}>
+            <div className="min-w-0">
+                {eyebrow && <p className="gf-eyebrow mb-1.5">{eyebrow}</p>}
+                <h1 className="gf-page-title">{title}</h1>
+                {description && <p className="mt-2 max-w-2xl text-sm text-pretty text-muted">{description}</p>}
+            </div>
+            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        </header>
+    );
+}
+
+export function EmptyState({
+    title,
+    description,
+    action,
+    icon,
+    className = '',
+}: {
+    title: ReactNode;
+    description?: ReactNode;
+    action?: ReactNode;
+    icon?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={`gf-empty ${className}`.trim()}>
+            {icon && <div className="mb-1 text-faint">{icon}</div>}
+            <h2 className="gf-section-title text-ink">{title}</h2>
+            {description && <p className="max-w-md text-sm text-pretty text-muted">{description}</p>}
+            {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
+        </div>
+    );
+}
+
+const avatarSizes = { sm: 'size-7 text-[0.65rem]', md: 'size-9 text-xs', lg: 'size-12 text-sm' };
+const avatarPixels = { sm: 28, md: 36, lg: 48 };
+
+export function Avatar({
+    name,
+    src,
+    size = 'md',
+    className = '',
+}: {
+    name: string;
+    src?: string | null;
+    size?: keyof typeof avatarSizes;
+    className?: string;
+}) {
+    const initial = name.trim().charAt(0).toUpperCase() || '?';
+
+    if (src) {
+        return (
+            <img
+                src={src}
+                alt=""
+                width={avatarPixels[size]}
+                height={avatarPixels[size]}
+                className={`${avatarSizes[size]} shrink-0 rounded-full border border-line object-cover ${className}`.trim()}
+            />
+        );
+    }
+
+    return (
+        <span
+            aria-hidden="true"
+            className={`grid shrink-0 place-items-center rounded-full border border-line bg-sunken font-semibold text-muted ${avatarSizes[size]} ${className}`.trim()}
+        >
+            {initial}
+        </span>
+    );
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+    return <div aria-hidden="true" className={`gf-skeleton ${className}`.trim()} />;
 }

@@ -28,21 +28,24 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
     }
 
     return (
-        <div className="mt-2 flex flex-wrap items-center gap-1 text-sm">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
             {chips.map((chip) => (
                 <button
                     key={chip.reaction}
                     type="button"
                     disabled={!signedIn}
                     onClick={() => toggle(chip.reaction)}
+                    aria-pressed={chip.reacted}
+                    aria-label={`${chip.reaction} reaction: ${chip.count}`}
                     title={chip.reacted ? 'Remove your reaction' : 'Add this reaction'}
-                    className={
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                         chip.reacted
-                            ? 'rounded-full border border-accent bg-sunken px-2 py-0.5'
-                            : 'rounded-full border border-line px-2 py-0.5 hover:bg-sunken'
-                    }
+                            ? 'border-accent bg-accent-soft font-medium text-accent'
+                            : 'border-line bg-panel text-ink hover:border-line-strong hover:bg-panel-hover'
+                    }`}
                 >
-                    {EMOJI[chip.reaction] ?? chip.reaction} {chip.count}
+                    <span aria-hidden="true">{EMOJI[chip.reaction] ?? chip.reaction}</span>
+                    <span className="gf-tabular">{chip.count}</span>
                 </button>
             ))}
             {signedIn && (
@@ -52,7 +55,7 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
                     onChange={(event) => {
                         if (event.target.value) toggle(event.target.value);
                     }}
-                    className="rounded-full border border-line bg-panel px-1.5 py-0.5"
+                    className="min-h-10 rounded-full border border-line bg-panel px-3 text-sm text-muted outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-line-strong hover:text-ink focus:border-accent focus:ring-2 focus:ring-accent-ring"
                 >
                     <option value="">+</option>
                     {Object.entries(EMOJI)

@@ -18,7 +18,7 @@ export default function BrandMark({ size = 'sm', decorative = true, className = 
             aria-hidden={decorative ? true : undefined}
             width={256}
             height={256}
-            className={`gf-pixelated shrink-0 rounded-md ring-1 ring-line ${sizeClasses[size]} ${className}`.trim()}
+            className={`gf-pixelated shrink-0 rounded-md bg-panel ring-1 ring-line shadow-card ${sizeClasses[size]} ${className}`.trim()}
         />
     );
 }

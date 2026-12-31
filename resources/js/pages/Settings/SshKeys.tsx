@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import { Card, EmptyState, Field, Input, SubmitButton, Textarea, buttonClass } from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, SshKey, formatDate, useShared } from '../../types';
 
@@ -27,13 +27,18 @@ export default function SettingsSshKeys({ keys }: Props) {
             <div className="max-w-2xl space-y-6">
                 <p className="text-sm text-pretty text-muted">
                     SSH keys are stored with their fingerprint. Copy your public key (for example{' '}
-                    <code className="rounded bg-sunken px-1 font-mono text-xs">~/.ssh/id_ed25519.pub</code>) and paste
-                    it below.
+                    <code className="rounded-sm border border-line bg-code-bg px-1 font-mono text-xs text-ink">
+                        ~/.ssh/id_ed25519.pub
+                    </code>
+                    ) and paste it below.
                 </p>
 
-                <section className="rounded-lg border border-line bg-panel p-4 sm:p-5">
-                    <h2 className="mb-3 text-sm font-semibold">Add a key</h2>
-                    <form onSubmit={add} className="space-y-4">
+                <Card className="p-4 sm:p-5">
+                    <h2 className="gf-section-title">Add a key</h2>
+                    <p className="mt-1 mb-4 text-sm text-muted">
+                        Only the public half of the key ever leaves your machine.
+                    </p>
+                    <form onSubmit={add} className="space-y-4" aria-busy={form.processing}>
                         <Field label="Title" error={form.errors.title}>
                             <Input
                                 value={form.data.title}
@@ -52,15 +57,22 @@ export default function SettingsSshKeys({ keys }: Props) {
                                 required
                             />
                         </Field>
-                        <SubmitButton type="submit" disabled={form.processing}>
+                        <SubmitButton type="submit" disabled={form.processing} aria-busy={form.processing}>
                             Add SSH key
                         </SubmitButton>
                     </form>
-                </section>
+                </Card>
 
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                <Card className="overflow-hidden">
+                    <div className="border-b border-line px-4 py-3">
+                        <h2 className="gf-section-title">Your keys</h2>
+                    </div>
                     {keys.length === 0 ? (
-                        <p className="px-4 py-8 text-center text-sm text-muted">No SSH keys yet.</p>
+                        <EmptyState
+                            className="m-4 border-0"
+                            title="No SSH keys yet"
+                            description="Add a public key above to clone and push over SSH."
+                        />
                     ) : (
                         <ul className="divide-y divide-line">
                             {keys.map((key) => (
@@ -70,15 +82,23 @@ export default function SettingsSshKeys({ keys }: Props) {
                                 >
                                     <div className="min-w-0">
                                         <div className="font-medium">{key.title}</div>
-                                        <div className="truncate font-mono text-xs text-muted">{key.fingerprint}</div>
-                                        <div className="text-xs text-faint">added {formatDate(key.created_at)}</div>
+                                        <div title={key.fingerprint} className="truncate font-mono text-xs text-muted">
+                                            {key.fingerprint}
+                                        </div>
+                                        <div className="text-xs text-faint gf-tabular">
+                                            added {formatDate(key.created_at)}
+                                        </div>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() =>
                                             router.delete(`/settings/ssh-keys/${key.id}`, { preserveScroll: true })
                                         }
-                                        className="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
+                                        className={buttonClass(
+                                            'ghost',
+                                            'sm',
+                                            'text-danger hover:bg-danger-soft hover:text-danger',
+                                        )}
                                     >
                                         Remove
                                     </button>
@@ -86,7 +106,7 @@ export default function SettingsSshKeys({ keys }: Props) {
                             ))}
                         </ul>
                     )}
-                </div>
+                </Card>
             </div>
         </SettingsLayout>
     );

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import CommitTable from '../../components/CommitTable';
 import FileList from '../../components/FileList';
+import { Badge, Card, EmptyState, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, Snapshot, useShared } from '../../types';
@@ -20,9 +21,6 @@ interface Props extends SharedProps {
     topics: string[];
     forked_from: { owner: Profile; name: string; url: string } | null;
 }
-
-const actionButton =
-    'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-sunken';
 
 export default function RepositoryShow({
     repository,
@@ -70,7 +68,11 @@ export default function RepositoryShow({
                             : router.post(`/${owner.username}/${repository.name}/star`, {}, { preserveScroll: true })
                     }
                     aria-pressed={starred}
-                    className={`${actionButton} ${starred ? 'border-accent/40 bg-accent-soft text-accent' : ''}`}
+                    className={buttonClass(
+                        'secondary',
+                        'md',
+                        'aria-pressed:border-accent/40 aria-pressed:bg-accent-soft aria-pressed:text-accent',
+                    )}
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -85,7 +87,7 @@ export default function RepositoryShow({
                         />
                     </svg>
                     {starred ? 'Starred' : 'Star'}
-                    <span className="text-muted tabular-nums">{stars}</span>
+                    <span className="gf-tabular text-muted">{stars}</span>
                 </button>
                 <button
                     type="button"
@@ -95,7 +97,11 @@ export default function RepositoryShow({
                             : router.post(`/${owner.username}/${repository.name}/watch`, {}, { preserveScroll: true })
                     }
                     aria-pressed={watching}
-                    className={actionButton}
+                    className={buttonClass(
+                        'secondary',
+                        'md',
+                        'aria-pressed:border-accent/40 aria-pressed:bg-accent-soft aria-pressed:text-accent',
+                    )}
                 >
                     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
                         <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
@@ -107,10 +113,11 @@ export default function RepositoryShow({
                     <button
                         type="button"
                         disabled={forkForm.processing}
+                        aria-busy={forkForm.processing}
                         onClick={() =>
                             forkForm.post(`/${owner.username}/${repository.name}/fork`, { preserveScroll: true })
                         }
-                        className={actionButton}
+                        className={buttonClass('secondary')}
                     >
                         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <circle cx="6" cy="5" r="2.2" />
@@ -121,7 +128,11 @@ export default function RepositoryShow({
                         Fork
                     </button>
                 )}
-                {forkErrors.name && <span className="text-xs text-danger">{forkErrors.name}</span>}
+                {forkErrors.name && (
+                    <span role="alert" className="text-xs font-medium text-danger">
+                        {forkErrors.name}
+                    </span>
+                )}
                 {forked_from && (
                     <span className="text-muted">
                         Forked from{' '}
@@ -134,21 +145,17 @@ export default function RepositoryShow({
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
                 <div className="min-w-0 space-y-6">
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                            <h2 className="text-sm font-semibold">Clone</h2>
+                    <Card className="p-4">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="gf-eyebrow">Clone</h2>
                             <span className="text-xs text-faint">HTTP · token as password</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-sunken px-3 py-2 font-mono text-xs text-ink">
+                            <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-code-bg px-3 py-2 font-mono text-xs text-ink">
                                 {cloneUrl}
                             </code>
-                            <button
-                                type="button"
-                                onClick={copy}
-                                className="inline-flex min-h-10 shrink-0 items-center rounded-md border border-line bg-panel px-3 text-xs font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                            >
-                                {copied ? 'Copied' : 'Copy'}
+                            <button type="button" onClick={copy} className={buttonClass('secondary', 'sm', 'shrink-0')}>
+                                <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
                             </button>
                         </div>
                         <p className="mt-2 text-xs text-muted">
@@ -158,18 +165,21 @@ export default function RepositoryShow({
                             </Link>
                             .
                         </p>
-                    </section>
+                    </Card>
 
                     {snapshot.head === null ? (
-                        <section className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted sm:p-8">
-                            <p className="mb-3 font-medium text-ink">This repository is empty.</p>
-                            <pre className="mx-auto inline-block max-w-full overflow-x-auto rounded-md bg-sunken p-4 text-left text-xs">{`git init
+                        <EmptyState
+                            title="This repository is empty."
+                            description="Push an existing repository from your machine to get started."
+                            action={
+                                <pre className="mx-auto inline-block max-w-full overflow-x-auto rounded-md border border-line bg-code-bg p-4 text-left font-mono text-xs text-ink">{`git init
 git add .
 git commit -m "Initial commit"
 git branch -M ${branch}
 git remote add origin ${cloneUrl}
 git push -u origin ${branch}`}</pre>
-                        </section>
+                            }
+                        />
                     ) : (
                         <>
                             {snapshot.tree && (
@@ -185,13 +195,13 @@ git push -u origin ${branch}`}</pre>
                             )}
 
                             {snapshot.readme && (
-                                <section className="rounded-lg border border-line bg-panel p-4 sm:p-6">
+                                <Card className="p-4 sm:p-6">
                                     <div className="md" dangerouslySetInnerHTML={{ __html: snapshot.readme }} />
-                                </section>
+                                </Card>
                             )}
 
                             <section>
-                                <h2 className="mb-3 text-sm font-semibold">Latest commits</h2>
+                                <h2 className="gf-section-title mb-3">Latest commits</h2>
                                 <CommitTable
                                     commits={snapshot.commits}
                                     owner={owner.username}
@@ -203,8 +213,8 @@ git push -u origin ${branch}`}</pre>
                 </div>
 
                 <aside className="space-y-4 text-sm">
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <h2 className="mb-2 text-sm font-semibold">About</h2>
+                    <Card className="p-4">
+                        <h2 className="gf-eyebrow mb-2">About</h2>
                         {repository.description ? (
                             <p className="text-pretty text-muted">{repository.description}</p>
                         ) : (
@@ -213,38 +223,35 @@ git push -u origin ${branch}`}</pre>
                         {topics.length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-1.5">
                                 {topics.map((topic) => (
-                                    <span
-                                        key={topic}
-                                        className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"
-                                    >
+                                    <Badge key={topic} tone="accent">
                                         {topic}
-                                    </span>
+                                    </Badge>
                                 ))}
                             </div>
                         )}
                         <dl className="mt-4 space-y-2 border-t border-line pt-3">
                             <div className="flex items-center justify-between gap-2">
                                 <dt className="text-muted">Branches</dt>
-                                <dd className="font-medium tabular-nums">{snapshot.branches.length}</dd>
+                                <dd className="gf-tabular font-medium">{snapshot.branches.length}</dd>
                             </div>
                             <div className="flex items-center justify-between gap-2">
                                 <dt className="text-muted">Tags</dt>
-                                <dd className="font-medium tabular-nums">{snapshot.tags.length}</dd>
+                                <dd className="gf-tabular font-medium">{snapshot.tags.length}</dd>
                             </div>
                             <div className="flex items-center justify-between gap-2">
                                 <dt className="text-muted">Default branch</dt>
                                 <dd className="font-mono text-xs">{branch}</dd>
                             </div>
                         </dl>
-                    </section>
+                    </Card>
 
-                    <section className="rounded-lg border border-line bg-panel p-4">
-                        <h2 className="mb-2 text-sm font-semibold">Quick links</h2>
-                        <ul className="space-y-1.5">
+                    <Card className="p-4">
+                        <h2 className="gf-eyebrow mb-2">Quick links</h2>
+                        <ul className="space-y-1">
                             <li>
                                 <Link
                                     href={`/${owner.username}/${repository.name}/issues`}
-                                    className="text-muted hover:text-ink hover:underline"
+                                    className="inline-flex min-h-10 items-center text-muted hover:text-ink hover:underline"
                                 >
                                     Issues
                                 </Link>
@@ -252,7 +259,7 @@ git push -u origin ${branch}`}</pre>
                             <li>
                                 <Link
                                     href={`/${owner.username}/${repository.name}/pulls`}
-                                    className="text-muted hover:text-ink hover:underline"
+                                    className="inline-flex min-h-10 items-center text-muted hover:text-ink hover:underline"
                                 >
                                     Pull requests
                                 </Link>
@@ -260,7 +267,7 @@ git push -u origin ${branch}`}</pre>
                             <li>
                                 <Link
                                     href={`/${owner.username}/${repository.name}/releases`}
-                                    className="text-muted hover:text-ink hover:underline"
+                                    className="inline-flex min-h-10 items-center text-muted hover:text-ink hover:underline"
                                 >
                                     Releases
                                 </Link>
@@ -268,13 +275,13 @@ git push -u origin ${branch}`}</pre>
                             <li>
                                 <Link
                                     href={`/${owner.username}/${repository.name}/actions`}
-                                    className="text-muted hover:text-ink hover:underline"
+                                    className="inline-flex min-h-10 items-center text-muted hover:text-ink hover:underline"
                                 >
                                     Actions
                                 </Link>
                             </li>
                         </ul>
-                    </section>
+                    </Card>
                 </aside>
             </div>
         </AppLayout>

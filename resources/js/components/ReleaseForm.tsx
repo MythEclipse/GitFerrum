@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton, Textarea, inputClass } from './Form';
+import { Alert, Field, Input, SubmitButton, Textarea, buttonClass, inputClass } from './Form';
 
 interface Props {
     action: string;
@@ -38,14 +38,14 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
     }
 
     return (
-        <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-6">
+        <form onSubmit={submit} className="gf-card max-w-3xl space-y-5 p-5 sm:p-6">
             {tags.length === 0 ? (
-                <p className="text-sm text-muted">
+                <Alert tone="info">
                     This repository has no tags yet. Push a tag first, then create its release here.
-                </p>
+                </Alert>
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Tag" error={form.errors.tag_name}>
                             <select
                                 className={inputClass}
@@ -76,8 +76,8 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                             onChange={(event) => form.setData('body', event.target.value)}
                         />
                     </Field>
-                    <div className="flex flex-wrap gap-4 text-sm">
-                        <label className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap gap-x-5 gap-y-1 rounded-md border border-line bg-ground/50 px-3.5 py-1.5 text-sm">
+                        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ink">
                             <input
                                 type="checkbox"
                                 className="size-4 accent-accent"
@@ -86,7 +86,7 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                             />
                             Mark as a pre-release
                         </label>
-                        <label className="flex items-center gap-1.5">
+                        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ink">
                             <input
                                 type="checkbox"
                                 className="size-4 accent-accent"
@@ -96,9 +96,11 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
                             Save as draft
                         </label>
                     </div>
-                    <div className="flex gap-3">
-                        <SubmitButton disabled={form.processing}>{submitLabel}</SubmitButton>
-                        <Link href={cancelHref} className="px-3 py-2 text-sm text-muted hover:underline">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                        <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                            {submitLabel}
+                        </SubmitButton>
+                        <Link href={cancelHref} className={buttonClass('ghost')}>
                             Cancel
                         </Link>
                     </div>

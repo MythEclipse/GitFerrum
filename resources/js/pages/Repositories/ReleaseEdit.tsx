@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { PageHeader } from '../../components/Form';
 import ReleaseForm from '../../components/ReleaseForm';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -20,7 +21,7 @@ export default function ReleaseEdit({ repository, owner, release, tags }: Props)
         <AppLayout>
             <Head title={`Edit release · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" />
-            <h1 className="mb-4 text-2xl font-semibold">Edit release</h1>
+            <PageHeader eyebrow="Releases" title="Edit release" />
             <ReleaseForm
                 action={`${base}/releases/${release.id}`}
                 method="patch"

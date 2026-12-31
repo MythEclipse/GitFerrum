@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Badge, Field, Input, SecondaryButton, SubmitButton } from '../../components/Form';
+import { Alert, Badge, Card, Field, Input, SecondaryButton, SubmitButton } from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps } from '../../types';
 
@@ -46,27 +46,30 @@ export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url
                 </div>
 
                 {enabled && recovery_codes.length > 0 && (
-                    <section className="rounded-lg border border-warn/40 bg-warn-soft p-4 text-sm">
+                    <Card className="border-warn/40 bg-warn-soft p-4 text-sm">
                         <p className="mb-2 font-medium text-warn">
                             Save these recovery codes now — they are shown only once.
                         </p>
                         <ul className="grid grid-cols-2 gap-1 font-mono text-xs text-ink sm:grid-cols-4">
                             {recovery_codes.map((code) => (
-                                <li key={code} className="rounded bg-panel/60 px-2 py-1 text-center">
+                                <li
+                                    key={code}
+                                    className="rounded-sm border border-line bg-panel px-2 py-1 text-center gf-tabular"
+                                >
                                     {code}
                                 </li>
                             ))}
                         </ul>
-                    </section>
+                    </Card>
                 )}
 
                 {enabled ? (
-                    <section className="rounded-lg border border-line bg-panel p-4 sm:p-5">
-                        <p className="mb-4 text-sm text-ok">
+                    <Card className="p-4 sm:p-5">
+                        <Alert tone="success">
                             Two-factor authentication is enabled. Signing in asks for a code from your authenticator
                             app.
-                        </p>
-                        <form onSubmit={turnOff} className="space-y-4">
+                        </Alert>
+                        <form onSubmit={turnOff} className="mt-4 space-y-4" aria-busy={disable.processing}>
                             <Field label="Confirm your password to disable it" error={disable.errors.current_password}>
                                 <Input
                                     type="password"
@@ -76,23 +79,31 @@ export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url
                                     required
                                 />
                             </Field>
-                            <SecondaryButton type="submit" disabled={disable.processing}>
+                            <SecondaryButton type="submit" disabled={disable.processing} aria-busy={disable.processing}>
                                 Disable two-factor authentication
                             </SecondaryButton>
                         </form>
-                    </section>
+                    </Card>
                 ) : pending_secret ? (
-                    <section className="space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-5">
-                        <p className="text-sm text-muted">
-                            Add this secret to your authenticator app (or open the otpauth link), then confirm a 6-digit
-                            code.
-                        </p>
-                        <div className="rounded-md border border-line bg-sunken p-3">
-                            <p className="mb-1 text-xs font-medium text-faint uppercase">Secret</p>
+                    <Card className="space-y-4 p-4 sm:p-5">
+                        <h2 className="gf-section-title">Set up your authenticator</h2>
+                        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted">
+                            <li>Add the secret below to your authenticator app, or open the otpauth link.</li>
+                            <li>
+                                Enter the 6-digit code from the app to confirm and enable two-factor authentication.
+                            </li>
+                        </ol>
+                        <div className="rounded-md border border-line bg-code-bg p-3">
+                            <p className="gf-eyebrow mb-1">Secret</p>
                             <p className="font-mono text-sm break-all text-ink">{pending_secret}</p>
                         </div>
-                        {otpauth_url && <p className="font-mono text-xs break-all text-muted">{otpauth_url}</p>}
-                        <form onSubmit={confirm} className="space-y-4">
+                        {otpauth_url && (
+                            <div className="rounded-md border border-line bg-code-bg p-3">
+                                <p className="gf-eyebrow mb-1">otpauth link</p>
+                                <p className="font-mono text-xs break-all text-muted">{otpauth_url}</p>
+                            </div>
+                        )}
+                        <form onSubmit={confirm} className="space-y-4" aria-busy={confirmCode.processing}>
                             <Field label="Code" error={confirmCode.errors.code}>
                                 <Input
                                     value={confirmCode.data.code}
@@ -103,22 +114,27 @@ export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url
                                     required
                                 />
                             </Field>
-                            <SubmitButton type="submit" disabled={confirmCode.processing}>
+                            <SubmitButton
+                                type="submit"
+                                disabled={confirmCode.processing}
+                                aria-busy={confirmCode.processing}
+                            >
                                 Confirm and enable
                             </SubmitButton>
                         </form>
-                    </section>
+                    </Card>
                 ) : (
-                    <section className="rounded-lg border border-line bg-panel p-4 sm:p-5">
-                        <p className="mb-4 text-sm text-muted">
+                    <Card className="p-4 sm:p-5">
+                        <h2 className="gf-section-title">Authenticator app</h2>
+                        <p className="mt-1 mb-4 text-sm text-muted">
                             Start setup to generate a secret for your authenticator app.
                         </p>
-                        <form onSubmit={begin}>
-                            <SubmitButton type="submit" disabled={start.processing}>
+                        <form onSubmit={begin} aria-busy={start.processing}>
+                            <SubmitButton type="submit" disabled={start.processing} aria-busy={start.processing}>
                                 Set up two-factor authentication
                             </SubmitButton>
                         </form>
-                    </section>
+                    </Card>
                 )}
             </div>
         </SettingsLayout>

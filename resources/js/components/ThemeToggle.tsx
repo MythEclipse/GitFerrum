@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 /** Reads and flips the `dark` class on <html>; the initial class is set by the inline script in app.html. */
 export function useTheme() {
-    const [dark, setDark] = useState(false);
-
-    useEffect(() => {
-        setDark(document.documentElement.classList.contains('dark'));
-    }, []);
+    const [dark, setDark] = useState(() =>
+        typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
+    );
 
     function toggle() {
         const next = !dark;
@@ -27,7 +25,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
             onClick={toggle}
             aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={dark ? 'Light theme' : 'Dark theme'}
-            className={`grid size-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-ink ${className}`}
+            className={`grid size-10 shrink-0 place-items-center rounded-md border border-transparent text-muted transition-[background-color,border-color,color] duration-150 hover:border-line hover:bg-panel-hover hover:text-ink ${className}`.trim()}
         >
             {dark ? (
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">

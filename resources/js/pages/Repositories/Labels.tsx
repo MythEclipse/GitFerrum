@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton } from '../../components/Form';
+import { Alert, Card, EmptyState, Field, Input, PageHeader, SubmitButton, buttonClass } from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -35,9 +35,9 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
 
     return (
         <li className="px-4 py-3">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between gap-2">
                 <LabelPill label={label} />
-                <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
+                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                     Delete
                 </button>
             </div>
@@ -59,12 +59,14 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
                     onChange={(event) => form.setData('description', event.target.value)}
                     placeholder="Description"
                 />
-                <SubmitButton disabled={form.processing}>Save</SubmitButton>
+                <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                    Save
+                </SubmitButton>
             </form>
             {(form.errors.name || form.errors.color || form.errors.description) && (
-                <p className="mt-1 text-xs text-danger">
-                    {form.errors.name ?? form.errors.color ?? form.errors.description}
-                </p>
+                <div className="mt-2">
+                    <Alert tone="error">{form.errors.name ?? form.errors.color ?? form.errors.description}</Alert>
+                </div>
             )}
         </li>
     );
@@ -88,48 +90,60 @@ export default function Labels({ repository, owner, labels, can_write }: Props) 
             <Head title={`Labels · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <h1 className="mb-4 text-2xl font-semibold">Labels</h1>
+            <PageHeader
+                eyebrow="Issues"
+                title="Labels"
+                description="Categorise issues and pull requests to make them easier to find."
+            />
 
             {can_write && (
-                <form onSubmit={create} className="mb-6 grid max-w-3xl gap-2 sm:grid-cols-[1fr_8rem_1.5fr_auto]">
-                    <Field label="Name" error={form.errors.name}>
-                        <Input
-                            value={form.data.name}
-                            onChange={(event) => form.setData('name', event.target.value)}
-                            placeholder="bug"
-                        />
-                    </Field>
-                    <Field label="Colour" error={form.errors.color}>
-                        <Input
-                            value={form.data.color}
-                            onChange={(event) => form.setData('color', event.target.value)}
-                            placeholder="d73a4a"
-                        />
-                    </Field>
-                    <Field label="Description" error={form.errors.description}>
-                        <Input
-                            value={form.data.description}
-                            onChange={(event) => form.setData('description', event.target.value)}
-                        />
-                    </Field>
-                    <div className="self-end">
-                        <SubmitButton disabled={form.processing}>Create</SubmitButton>
-                    </div>
-                </form>
+                <Card className="mb-6 max-w-3xl p-4 sm:p-5">
+                    <h2 className="gf-section-title">New label</h2>
+                    <form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-[1fr_8rem_1.5fr_auto]">
+                        <Field label="Name" error={form.errors.name}>
+                            <Input
+                                value={form.data.name}
+                                onChange={(event) => form.setData('name', event.target.value)}
+                                placeholder="bug"
+                            />
+                        </Field>
+                        <Field label="Colour" error={form.errors.color}>
+                            <Input
+                                value={form.data.color}
+                                onChange={(event) => form.setData('color', event.target.value)}
+                                placeholder="d73a4a"
+                            />
+                        </Field>
+                        <Field label="Description" error={form.errors.description}>
+                            <Input
+                                value={form.data.description}
+                                onChange={(event) => form.setData('description', event.target.value)}
+                            />
+                        </Field>
+                        <div className="self-end">
+                            <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                                Create
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </Card>
             )}
 
             {labels.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No labels yet.
-                </p>
+                <EmptyState title="No labels yet." description="Labels help group issues by type, priority, or area." />
             ) : (
-                <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+                <ul className="gf-card divide-y divide-line overflow-hidden">
                     {labels.map((label) =>
                         can_write ? (
                             <LabelEditor key={label.id} base={base} label={label} />
                         ) : (
-                            <li key={label.id} className="flex items-center gap-3 px-4 py-2 text-sm">
-                                <LabelPill label={label} />
+                            <li key={label.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-3 shrink-0 rounded-full ring-1 ring-black/10 ring-inset dark:ring-white/15"
+                                    style={{ backgroundColor: `#${label.color}` }}
+                                />
+                                <span className="font-medium text-ink">{label.name}</span>
                                 {label.description && <span className="text-muted">{label.description}</span>}
                             </li>
                         ),

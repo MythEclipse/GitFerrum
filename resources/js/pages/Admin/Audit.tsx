@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { Badge, EmptyState, PageHeader } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AuditRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -14,33 +15,31 @@ export default function AdminAudit({ audit }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin audit log" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="audit" />
 
             {audit.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    Nothing recorded yet.
-                </p>
+                <EmptyState title="Nothing recorded yet" description="Admin and security events will appear here." />
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-                    <table className="w-full text-sm whitespace-nowrap">
-                        <thead className="bg-sunken text-left text-xs text-muted">
+                <div className="gf-card overflow-x-auto">
+                    <table className="gf-table whitespace-nowrap">
+                        <thead>
                             <tr>
-                                <th className="px-4 py-2.5">When</th>
-                                <th className="px-4 py-2.5">Actor</th>
-                                <th className="px-4 py-2.5">Action</th>
-                                <th className="px-4 py-2.5">Summary</th>
+                                <th scope="col">When</th>
+                                <th scope="col">Actor</th>
+                                <th scope="col">Action</th>
+                                <th scope="col">Summary</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-line">
+                        <tbody>
                             {audit.map((row) => (
-                                <tr key={row.id} className="transition-colors hover:bg-sunken/50">
-                                    <td className="px-4 py-2.5 text-xs whitespace-nowrap text-muted">
-                                        {formatDateTime(row.created_at)}
+                                <tr key={row.id}>
+                                    <td className="text-xs text-muted gf-tabular">{formatDateTime(row.created_at)}</td>
+                                    <td>{row.actor?.username ?? 'system'}</td>
+                                    <td>
+                                        <Badge mono>{row.action}</Badge>
                                     </td>
-                                    <td className="px-4 py-2.5">{row.actor?.username ?? 'system'}</td>
-                                    <td className="px-4 py-2.5 font-mono text-xs">{row.action}</td>
-                                    <td className="px-4 py-2.5">{row.summary}</td>
+                                    <td className="whitespace-normal">{row.summary}</td>
                                 </tr>
                             ))}
                         </tbody>

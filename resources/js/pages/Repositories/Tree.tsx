@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
 
 import FileList from '../../components/FileList';
+import { Avatar, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
-import { Commit, Profile, Repository, SharedProps, TreeContent, useShared } from '../../types';
+import { Commit, Profile, Repository, SharedProps, TreeContent, formatDate, useShared } from '../../types';
 
 interface Props extends SharedProps {
     repository: Repository;
@@ -63,7 +64,7 @@ export default function RepositoryTree({
                 </nav>
                 <Link
                     href={`${base}/commits/${reference}${path ? `/${path}` : ''}`}
-                    className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-muted hover:bg-sunken hover:text-ink"
+                    className={buttonClass('ghost', 'sm', 'ml-auto shrink-0')}
                 >
                     History
                 </Link>
@@ -80,35 +81,36 @@ export default function RepositoryTree({
                     canWrite={can_write}
                 />
             ) : (
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/60 px-4 py-2 text-xs">
-                        <span className="min-w-0 truncate font-mono text-muted">
-                            {content.file.name} · {content.file.size.toLocaleString()} bytes
+                <div className="gf-card overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/50 px-4 py-2 text-xs">
+                        <span title={content.file.name} className="min-w-0 truncate font-mono text-muted">
+                            {content.file.name} ·{' '}
+                            <span className="gf-tabular">{content.file.size.toLocaleString()} bytes</span>
                         </span>
-                        <span className="flex flex-wrap items-center gap-3">
+                        <span className="flex flex-wrap items-center gap-1.5">
                             {can_write && !content.file.binary && !content.file.truncated && (
                                 <Link
                                     href={`${base}/edit/${reference}/${content.file.path}`}
-                                    className="font-medium text-accent hover:underline"
+                                    className={buttonClass('secondary', 'sm')}
                                 >
                                     Edit
                                 </Link>
                             )}
                             <Link
                                 href={`${base}/blame/${reference}/${content.file.path}`}
-                                className="text-muted hover:text-ink hover:underline"
+                                className={buttonClass('ghost', 'sm')}
                             >
                                 Blame
                             </Link>
                             <Link
                                 href={`${base}/commits/${reference}/${content.file.path}`}
-                                className="text-muted hover:text-ink hover:underline"
+                                className={buttonClass('ghost', 'sm')}
                             >
                                 History
                             </Link>
                             <a
                                 href={`${base}/raw/${reference}/${content.file.path}`}
-                                className="text-muted hover:text-ink hover:underline"
+                                className={buttonClass('ghost', 'sm')}
                             >
                                 Raw
                             </a>
@@ -137,11 +139,11 @@ export default function RepositoryTree({
                             .
                         </p>
                     ) : (
-                        <pre className="overflow-x-auto text-xs leading-5">
+                        <pre className="overflow-x-auto bg-code-bg text-xs leading-5">
                             <code>
                                 {content.file.content.split('\n').map((line, index) => (
                                     <div key={index} className="flex">
-                                        <span className="w-11 shrink-0 border-r border-line bg-sunken/40 pr-2 text-right text-faint select-none tabular-nums">
+                                        <span className="w-11 shrink-0 border-r border-line pr-2 text-right text-muted select-none gf-tabular">
                                             {index + 1}
                                         </span>
                                         <span className="px-3 whitespace-pre">{line}</span>
@@ -155,7 +157,10 @@ export default function RepositoryTree({
 
             {commit && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <Avatar name={commit.author.name} size="sm" />
                     <span>{commit.author.name}</span>
+                    <span aria-hidden>·</span>
+                    <span className="gf-tabular">{formatDate(commit.author.time)}</span>
                     <span aria-hidden>·</span>
                     <Link href={`${base}/commit/${commit.id}`} className="font-mono hover:text-ink hover:underline">
                         {commit.short_id}

@@ -1,8 +1,9 @@
 import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { Badge, Card, EmptyState, PageHeader } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
-import { AdminJobRunRow, SharedProps, formatDateTime } from '../../types';
+import { AdminJobRunRow, SharedProps, WorkflowStatus, formatDateTime } from '../../types';
 
 interface Props extends SharedProps {
     runs: AdminJobRunRow[];
@@ -10,50 +11,67 @@ interface Props extends SharedProps {
     running_jobs: number;
 }
 
+const statusTone: Record<WorkflowStatus, 'ok' | 'danger' | 'neutral' | 'info' | 'warn'> = {
+    queued: 'warn',
+    in_progress: 'info',
+    success: 'ok',
+    failure: 'danger',
+    cancelled: 'neutral',
+};
+
 export default function AdminJobs({ runs, queued_jobs, running_jobs }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin jobs" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="jobs" />
 
-            <p className="mb-4 text-sm">
-                Queued jobs: <strong>{queued_jobs}</strong> · Running jobs: <strong>{running_jobs}</strong>
-            </p>
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:max-w-md">
+                <Card className="p-4">
+                    <div className="gf-eyebrow">Queued jobs</div>
+                    <div className="mt-1 text-2xl font-semibold gf-tabular">{queued_jobs}</div>
+                </Card>
+                <Card className="p-4">
+                    <div className="gf-eyebrow">Running jobs</div>
+                    <div className="mt-1 text-2xl font-semibold gf-tabular">{running_jobs}</div>
+                </Card>
+            </div>
 
             {runs.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No workflow runs yet.
-                </p>
+                <EmptyState title="No workflow runs yet" description="Workflow runs will appear here as they start." />
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-                    <table className="w-full text-sm whitespace-nowrap">
-                        <thead className="bg-sunken text-left text-xs text-muted">
+                <div className="gf-card overflow-x-auto">
+                    <table className="gf-table whitespace-nowrap">
+                        <thead>
                             <tr>
-                                <th className="px-4 py-2.5">Run</th>
-                                <th className="px-4 py-2.5">Repository</th>
-                                <th className="px-4 py-2.5">Event</th>
-                                <th className="px-4 py-2.5">Ref</th>
-                                <th className="px-4 py-2.5">Status</th>
-                                <th className="px-4 py-2.5">Jobs</th>
-                                <th className="px-4 py-2.5">Created</th>
+                                <th scope="col">Run</th>
+                                <th scope="col">Repository</th>
+                                <th scope="col">Event</th>
+                                <th scope="col">Ref</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" data-numeric>
+                                    Jobs
+                                </th>
+                                <th scope="col">Created</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-line">
+                        <tbody>
                             {runs.map((run) => (
                                 <tr key={run.id}>
-                                    <td className="px-4 py-2.5">
+                                    <td>
                                         <span className="font-medium">{run.workflow_name}</span>
-                                        <span className="ml-1 text-xs text-muted">#{run.id}</span>
+                                        <span className="ml-1 text-xs text-muted gf-tabular">#{run.id}</span>
                                     </td>
-                                    <td className="px-4 py-2.5">{run.repository}</td>
-                                    <td className="px-4 py-2.5 text-xs">{run.event}</td>
-                                    <td className="px-4 py-2.5 font-mono text-xs">{run.reference}</td>
-                                    <td className="px-4 py-2.5 text-xs">{run.status_label}</td>
-                                    <td className="px-4 py-2.5 text-xs">
+                                    <td>{run.repository}</td>
+                                    <td className="text-xs">{run.event}</td>
+                                    <td className="font-mono text-xs">{run.reference}</td>
+                                    <td>
+                                        <Badge tone={statusTone[run.status]}>{run.status_label}</Badge>
+                                    </td>
+                                    <td data-numeric className="text-xs">
                                         {run.jobs_done}/{run.jobs_total}
                                     </td>
-                                    <td className="px-4 py-2.5 text-xs text-muted">{formatDateTime(run.created_at)}</td>
+                                    <td className="text-xs text-muted gf-tabular">{formatDateTime(run.created_at)}</td>
                                 </tr>
                             ))}
                         </tbody>

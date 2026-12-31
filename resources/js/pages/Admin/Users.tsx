@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { Avatar, Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminUserRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -15,103 +16,104 @@ export default function AdminUsers({ users, self_id }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin users" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="users" />
 
-            <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-                <table className="w-full text-sm whitespace-nowrap">
-                    <thead className="bg-sunken text-left text-xs text-muted">
-                        <tr>
-                            <th className="px-4 py-2.5">User</th>
-                            <th className="px-4 py-2.5">Email</th>
-                            <th className="px-4 py-2.5">Status</th>
-                            <th className="px-4 py-2.5">Joined</th>
-                            <th className="px-4 py-2.5" />
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                        {users.map((user) => (
-                            <tr key={user.id} className="transition-colors hover:bg-sunken/50">
-                                <td className="px-4 py-2.5">
-                                    <span className="font-medium">{user.username}</span>
-                                    <span className="ml-1 text-xs text-muted">{user.name}</span>
-                                </td>
-                                <td className="px-4 py-2.5 text-muted">{user.email}</td>
-                                <td className="px-4 py-2.5">
-                                    <span className="flex flex-wrap gap-1">
-                                        {user.is_admin && (
-                                            <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs text-info">
-                                                admin
-                                            </span>
-                                        )}
-                                        {user.suspended && (
-                                            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
-                                                suspended
-                                            </span>
-                                        )}
-                                        {!user.suspended && (
-                                            <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs text-ok">
-                                                active
-                                            </span>
-                                        )}
-                                    </span>
-                                </td>
-                                <td className="px-4 py-2.5 text-xs text-muted">{formatDateTime(user.created_at)}</td>
-                                <td className="px-4 py-2.5">
-                                    <span className="flex justify-end gap-2 text-xs">
-                                        {user.suspended ? (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `/admin/users/${user.id}/unsuspend`,
-                                                        {},
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                                className="underline"
-                                            >
-                                                Unsuspend
-                                            </button>
-                                        ) : (
-                                            user.id !== self_id && (
+            {users.length === 0 ? (
+                <EmptyState title="No users yet" description="Registered accounts will appear here." />
+            ) : (
+                <div className="gf-card overflow-x-auto">
+                    <table className="gf-table whitespace-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">User</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Joined</th>
+                                <th scope="col">
+                                    <span className="sr-only">Actions</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {users.map((user) => (
+                                <tr key={user.id}>
+                                    <td>
+                                        <span className="flex items-center gap-2">
+                                            <Avatar name={user.username} size="sm" />
+                                            <span className="font-medium">{user.username}</span>
+                                            <span className="text-xs text-muted">{user.name}</span>
+                                        </span>
+                                    </td>
+                                    <td className="text-muted">{user.email}</td>
+                                    <td>
+                                        <span className="flex flex-wrap gap-1">
+                                            {user.is_admin && <Badge tone="info">admin</Badge>}
+                                            {user.suspended && <Badge tone="danger">suspended</Badge>}
+                                            {!user.suspended && <Badge tone="ok">active</Badge>}
+                                        </span>
+                                    </td>
+                                    <td className="text-xs text-muted gf-tabular">{formatDateTime(user.created_at)}</td>
+                                    <td>
+                                        <span className="flex justify-end gap-1.5 text-xs">
+                                            {user.suspended ? (
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         router.post(
-                                                            `/admin/users/${user.id}/suspend`,
+                                                            `/admin/users/${user.id}/unsuspend`,
                                                             {},
                                                             { preserveScroll: true },
                                                         )
                                                     }
-                                                    className="text-danger underline"
+                                                    className={buttonClass('ghost', 'sm')}
                                                 >
-                                                    Suspend
+                                                    Unsuspend
                                                 </button>
-                                            )
-                                        )}
-                                        {user.id !== self_id && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.patch(
-                                                        `/admin/users/${user.id}/admin`,
-                                                        { admin: !user.is_admin },
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                                className="underline"
-                                            >
-                                                {user.is_admin ? 'Remove admin' : 'Make admin'}
-                                            </button>
-                                        )}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                                            ) : (
+                                                user.id !== self_id && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/admin/users/${user.id}/suspend`,
+                                                                {},
+                                                                { preserveScroll: true },
+                                                            )
+                                                        }
+                                                        className={buttonClass(
+                                                            'ghost',
+                                                            'sm',
+                                                            'text-danger hover:bg-danger-soft hover:text-danger',
+                                                        )}
+                                                    >
+                                                        Suspend
+                                                    </button>
+                                                )
+                                            )}
+                                            {user.id !== self_id && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.patch(
+                                                            `/admin/users/${user.id}/admin`,
+                                                            { admin: !user.is_admin },
+                                                            { preserveScroll: true },
+                                                        )
+                                                    }
+                                                    className={buttonClass('ghost', 'sm')}
+                                                >
+                                                    {user.is_admin ? 'Remove admin' : 'Make admin'}
+                                                </button>
+                                            )}
+                                        </span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </AppLayout>
     );
 }

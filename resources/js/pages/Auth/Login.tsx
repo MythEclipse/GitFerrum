@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Alert, Field, Input, SubmitButton } from '../../components/Form';
+import { Alert, Field, Input, SubmitButton, buttonClass } from '../../components/Form';
 import AuthLayout from '../../layouts/AuthLayout';
 import { SharedProps, useShared } from '../../types';
 
@@ -16,6 +16,7 @@ export default function Login() {
         password: '',
         remember: false,
     });
+    const errorMessages = Object.values(errors).filter((message): message is string => Boolean(message));
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -30,15 +31,28 @@ export default function Login() {
             footer={
                 <>
                     New to GitFerrum?{' '}
-                    <Link href="/register" className="font-medium text-accent hover:underline">
+                    <Link
+                        href="/register"
+                        className="inline-flex min-h-10 items-center font-medium text-accent hover:underline"
+                    >
                         Create an account
                     </Link>
                 </>
             }
         >
-            {errors.email && !errors.password && (
+            {errorMessages.length > 0 && (
                 <div className="mb-4">
-                    <Alert>{errors.email}</Alert>
+                    <Alert>
+                        {errorMessages.length === 1 ? (
+                            errorMessages[0]
+                        ) : (
+                            <ul className="space-y-1">
+                                {errorMessages.map((message) => (
+                                    <li key={message}>{message}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </Alert>
                 </div>
             )}
             <form onSubmit={submit} className="space-y-4">
@@ -61,8 +75,8 @@ export default function Login() {
                         required
                     />
                 </Field>
-                <div className="flex items-center justify-between gap-3">
-                    <label className="flex items-center gap-2 text-sm text-muted">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted">
                         <input
                             type="checkbox"
                             className="size-4 accent-accent"
@@ -71,11 +85,14 @@ export default function Login() {
                         />
                         Remember me
                     </label>
-                    <Link href="/forgot-password" className="text-sm text-muted hover:text-ink hover:underline">
+                    <Link
+                        href="/forgot-password"
+                        className="inline-flex min-h-10 items-center text-sm text-muted hover:text-ink hover:underline"
+                    >
                         Forgot password?
                     </Link>
                 </div>
-                <SubmitButton type="submit" disabled={processing} className="w-full">
+                <SubmitButton type="submit" disabled={processing} aria-busy={processing} className="w-full">
                     {processing ? 'Logging in…' : 'Log in'}
                 </SubmitButton>
             </form>
@@ -86,7 +103,7 @@ export default function Login() {
                         <a
                             key={provider}
                             href={`/auth/${provider}/redirect`}
-                            className="flex min-h-10 items-center justify-center rounded-md border border-line bg-panel px-3 py-2 text-center text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
+                            className={buttonClass('secondary', 'md', 'w-full')}
                         >
                             Continue with {provider.charAt(0).toUpperCase() + provider.slice(1)}
                         </a>

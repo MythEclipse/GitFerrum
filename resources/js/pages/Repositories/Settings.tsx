@@ -1,7 +1,21 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SecondaryButton, SubmitButton, Textarea } from '../../components/Form';
+import {
+    Avatar,
+    Badge,
+    Card,
+    DangerButton,
+    EmptyState,
+    Field,
+    Input,
+    PageHeader,
+    SecondaryButton,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+    inputClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { BranchRef, CollaboratorRow, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -41,8 +55,6 @@ function formatBytes(bytes: number): string {
     if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
-
-const card = 'rounded-lg border border-line bg-panel p-4 sm:p-5';
 
 export default function RepositorySettings({
     repository,
@@ -126,26 +138,26 @@ export default function RepositorySettings({
             <Head title={`Settings · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="settings" canAdmin />
 
-            <div className="mb-6 flex flex-wrap gap-2">
-                <Link
-                    href={`${base}/settings/branches`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                >
-                    Protected branches
-                    <span className="text-xs font-normal text-muted">approval rules, admin-only pushes</span>
-                </Link>
-                <Link
-                    href={`${base}/settings/webhooks`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                >
-                    Webhooks
-                    <span className="text-xs font-normal text-muted">POST events to a URL</span>
-                </Link>
-            </div>
+            <PageHeader
+                eyebrow="Repository"
+                title="Settings"
+                actions={
+                    <>
+                        <Link href={`${base}/settings/branches`} className={buttonClass('secondary')}>
+                            Protected branches
+                            <span className="text-xs font-normal text-muted">approval rules, admin-only pushes</span>
+                        </Link>
+                        <Link href={`${base}/settings/webhooks`} className={buttonClass('secondary')}>
+                            Webhooks
+                            <span className="text-xs font-normal text-muted">POST events to a URL</span>
+                        </Link>
+                    </>
+                }
+            />
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <section className={card}>
-                    <h2 className="text-base font-semibold">General</h2>
+                <Card className="p-4 sm:p-5">
+                    <h2 className="gf-section-title">General</h2>
                     <form onSubmit={saveSettings} className="mt-4 space-y-4">
                         <Field label="Description" error={settings.errors.description}>
                             <Textarea
@@ -157,7 +169,7 @@ export default function RepositorySettings({
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field label="Visibility" error={settings.errors.visibility}>
                                 <select
-                                    className="min-h-10 w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                                    className={inputClass}
                                     value={settings.data.visibility}
                                     onChange={(event) =>
                                         settings.setData('visibility', event.target.value as 'public' | 'private')
@@ -170,7 +182,7 @@ export default function RepositorySettings({
                             <Field label="Default branch" error={settings.errors.default_branch}>
                                 {branches.length > 0 ? (
                                     <select
-                                        className="min-h-10 w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                                        className={inputClass}
                                         value={settings.data.default_branch}
                                         onChange={(event) => settings.setData('default_branch', event.target.value)}
                                     >
@@ -199,7 +211,7 @@ export default function RepositorySettings({
                                 placeholder="rust, self-hosted"
                             />
                         </Field>
-                        <label className="flex items-start gap-2 text-sm">
+                        <label className="flex min-h-10 items-start gap-2 py-1 text-sm">
                             <input
                                 type="checkbox"
                                 className="mt-0.5 size-4 accent-accent"
@@ -211,17 +223,18 @@ export default function RepositorySettings({
                                 <span className="block text-xs text-muted">Read-only: pushes are refused.</span>
                             </span>
                         </label>
-                        <SubmitButton type="submit" disabled={settings.processing}>
+                        <SubmitButton type="submit" disabled={settings.processing} aria-busy={settings.processing}>
                             Save settings
                         </SubmitButton>
                     </form>
-                </section>
+                </Card>
 
                 <div className="space-y-6">
-                    <section className={card}>
-                        <h2 className="text-base font-semibold">Git LFS</h2>
+                    <Card className="p-4 sm:p-5">
+                        <h2 className="gf-section-title">Git LFS</h2>
                         <p className="mt-1 mb-4 text-sm text-muted">
-                            Using <span className="font-medium text-ink">{formatBytes(lfs_usage_bytes)}</span> of
+                            Using{' '}
+                            <span className="gf-tabular font-medium text-ink">{formatBytes(lfs_usage_bytes)}</span> of
                             storage
                             {lfs_quota_bytes === null ? ' (no quota)' : ` (quota ${formatBytes(lfs_quota_bytes)})`}.
                             Leave the quota blank for unlimited.
@@ -236,12 +249,14 @@ export default function RepositorySettings({
                                     />
                                 </Field>
                             </div>
-                            <SubmitButton disabled={quotaForm.processing}>Save quota</SubmitButton>
+                            <SubmitButton disabled={quotaForm.processing} aria-busy={quotaForm.processing}>
+                                Save quota
+                            </SubmitButton>
                         </form>
-                    </section>
+                    </Card>
 
-                    <section className={card}>
-                        <h2 className="text-base font-semibold">Rename repository</h2>
+                    <Card className="p-4 sm:p-5">
+                        <h2 className="gf-section-title">Rename repository</h2>
                         <form onSubmit={rename} className="mt-4 flex flex-wrap items-end gap-3">
                             <div className="min-w-40 flex-1">
                                 <Field label="Repository name" error={renameForm.errors.name}>
@@ -251,13 +266,15 @@ export default function RepositorySettings({
                                     />
                                 </Field>
                             </div>
-                            <SubmitButton disabled={renameForm.processing}>Rename</SubmitButton>
+                            <SubmitButton disabled={renameForm.processing} aria-busy={renameForm.processing}>
+                                Rename
+                            </SubmitButton>
                         </form>
-                    </section>
+                    </Card>
 
                     {is_owner && (
-                        <section className={card}>
-                            <h2 className="text-base font-semibold">Transfer ownership</h2>
+                        <Card className="p-4 sm:p-5">
+                            <h2 className="gf-section-title">Transfer ownership</h2>
                             <p className="mt-1 mb-4 text-sm text-muted">
                                 Move this repository to another user's account. Collaborators stay; the new owner gets
                                 full control and can transfer it again.
@@ -271,7 +288,9 @@ export default function RepositorySettings({
                                         />
                                     </Field>
                                 </div>
-                                <SubmitButton disabled={transferForm.processing}>Transfer</SubmitButton>
+                                <SubmitButton disabled={transferForm.processing} aria-busy={transferForm.processing}>
+                                    Transfer
+                                </SubmitButton>
                             </form>
                             {organizations.length > 0 && (
                                 <form onSubmit={transferToOrganization} className="mt-3 flex flex-wrap items-end gap-3">
@@ -285,7 +304,7 @@ export default function RepositorySettings({
                                                 onChange={(event) =>
                                                     orgTransferForm.setData('organization', event.target.value)
                                                 }
-                                                className="min-h-10 w-full rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                                                className={inputClass}
                                             >
                                                 <option value="">Choose an organization</option>
                                                 {organizations.map((slug) => (
@@ -296,26 +315,35 @@ export default function RepositorySettings({
                                             </select>
                                         </Field>
                                     </div>
-                                    <SubmitButton disabled={orgTransferForm.processing}>Transfer</SubmitButton>
+                                    <SubmitButton
+                                        disabled={orgTransferForm.processing}
+                                        aria-busy={orgTransferForm.processing}
+                                    >
+                                        Transfer
+                                    </SubmitButton>
                                 </form>
                             )}
-                        </section>
+                        </Card>
                     )}
                 </div>
             </div>
 
-            <section className={`mt-6 ${card}`}>
-                <h2 className="text-base font-semibold">Collaborators</h2>
-                <div className="mt-3 overflow-hidden rounded-lg border border-line">
-                    {collaborators.length === 0 ? (
-                        <p className="px-4 py-6 text-center text-sm text-muted">No collaborators yet.</p>
-                    ) : (
+            <Card className="mt-6 p-4 sm:p-5">
+                <h2 className="gf-section-title">Collaborators</h2>
+                {collaborators.length === 0 ? (
+                    <EmptyState className="mt-3" title="No collaborators yet." />
+                ) : (
+                    <div className="mt-3 overflow-hidden rounded-md border border-line">
                         <ul className="divide-y divide-line">
                             {collaborators.map((row) => (
-                                <li key={row.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                                    <span>
-                                        <span className="font-medium">{row.username}</span>{' '}
-                                        <span className="text-muted">({row.role})</span>
+                                <li
+                                    key={row.id}
+                                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                                >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <Avatar name={row.name || row.username} size="sm" />
+                                        <span className="font-medium text-ink">{row.username}</span>
+                                        <Badge tone="neutral">{row.role}</Badge>
                                     </span>
                                     <button
                                         type="button"
@@ -324,15 +352,15 @@ export default function RepositorySettings({
                                                 preserveScroll: true,
                                             })
                                         }
-                                        className="inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
+                                        className={buttonClass('danger', 'sm')}
                                     >
                                         Remove
                                     </button>
                                 </li>
                             ))}
                         </ul>
-                    )}
-                </div>
+                    </div>
+                )}
                 <form onSubmit={addCollaborator} className="mt-4 flex flex-wrap items-end gap-3">
                     <div className="min-w-40 flex-1">
                         <Field label="Username" error={collaboratorForm.errors.username}>
@@ -346,7 +374,7 @@ export default function RepositorySettings({
                     <div>
                         <Field label="Role" error={collaboratorForm.errors.role}>
                             <select
-                                className="min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                                className={inputClass}
                                 value={collaboratorForm.data.role}
                                 onChange={(event) => collaboratorForm.setData('role', event.target.value)}
                             >
@@ -356,15 +384,19 @@ export default function RepositorySettings({
                             </select>
                         </Field>
                     </div>
-                    <SubmitButton type="submit" disabled={collaboratorForm.processing}>
+                    <SubmitButton
+                        type="submit"
+                        disabled={collaboratorForm.processing}
+                        aria-busy={collaboratorForm.processing}
+                    >
                         Add
                     </SubmitButton>
                 </form>
-            </section>
+            </Card>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <section className={card}>
-                    <h2 className="text-base font-semibold">Mirroring</h2>
+                <Card className="p-4 sm:p-5">
+                    <h2 className="gf-section-title">Mirroring</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">
                         Pull branches and tags from a local bare repository (for example one kept in sync by a job on
                         the host) when you click Sync now.
@@ -398,11 +430,14 @@ export default function RepositorySettings({
                             />
                         </Field>
                         <div className="flex flex-wrap gap-2">
-                            <SubmitButton disabled={mirrorForm.processing}>Save mirror</SubmitButton>
+                            <SubmitButton disabled={mirrorForm.processing} aria-busy={mirrorForm.processing}>
+                                Save mirror
+                            </SubmitButton>
                             {mirror && (
                                 <SecondaryButton
                                     type="button"
                                     disabled={mirrorForm.processing}
+                                    aria-busy={mirrorForm.processing}
                                     onClick={() => router.post(`${base}/mirror/sync`, {}, { preserveScroll: true })}
                                 >
                                     Sync now
@@ -412,6 +447,7 @@ export default function RepositorySettings({
                                 <SecondaryButton
                                     type="button"
                                     disabled={mirrorForm.processing}
+                                    aria-busy={mirrorForm.processing}
                                     onClick={() => router.delete(`${base}/mirror`, { preserveScroll: true })}
                                 >
                                     Remove mirror
@@ -419,30 +455,33 @@ export default function RepositorySettings({
                             )}
                         </div>
                     </form>
-                </section>
+                </Card>
 
-                <section className={card}>
-                    <h2 className="text-base font-semibold">Deploy keys</h2>
+                <Card className="p-4 sm:p-5">
+                    <h2 className="gf-section-title">Deploy keys</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">
                         SSH keys attached to this repository instead of an account. Read-only unless write access is
                         checked.
                     </p>
                     {deploy_keys.length > 0 && (
-                        <ul className="mb-4 divide-y divide-line rounded-lg border border-line">
+                        <ul className="mb-4 divide-y divide-line overflow-hidden rounded-md border border-line">
                             {deploy_keys.map((key) => (
-                                <li key={key.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                <li
+                                    key={key.id}
+                                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                                >
                                     <div className="min-w-0">
-                                        <div className="font-medium">
-                                            {key.title}{' '}
-                                            <span className="text-xs font-normal text-muted">
-                                                ({key.can_write ? 'read/write' : 'read-only'})
-                                            </span>
+                                        <div className="flex flex-wrap items-center gap-2 font-medium text-ink">
+                                            {key.title}
+                                            <Badge tone="neutral">{key.can_write ? 'read/write' : 'read-only'}</Badge>
                                         </div>
-                                        <div className="truncate font-mono text-xs text-muted">{key.fingerprint}</div>
+                                        <div title={key.fingerprint} className="truncate font-mono text-xs text-muted">
+                                            {key.fingerprint}
+                                        </div>
                                     </div>
                                     <button
                                         type="button"
-                                        className="inline-flex min-h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
+                                        className={buttonClass('danger', 'sm', 'shrink-0')}
                                         onClick={() =>
                                             router.delete(`${base}/deploy-keys/${key.id}`, { preserveScroll: true })
                                         }
@@ -482,7 +521,7 @@ export default function RepositorySettings({
                                 className="font-mono text-xs"
                             />
                         </Field>
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="flex min-h-10 w-fit items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
                                 className="size-4 accent-accent"
@@ -491,24 +530,22 @@ export default function RepositorySettings({
                             />
                             Allow write access
                         </label>
-                        <SubmitButton disabled={deployKeyForm.processing}>Add deploy key</SubmitButton>
+                        <SubmitButton disabled={deployKeyForm.processing} aria-busy={deployKeyForm.processing}>
+                            Add deploy key
+                        </SubmitButton>
                     </form>
-                </section>
+                </Card>
             </div>
 
-            <section className="mt-6 rounded-lg border border-danger/40 bg-danger-soft/40 p-4 sm:p-5">
-                <h2 className="text-base font-semibold text-danger">Danger zone</h2>
+            <Card className="mt-6 border-danger/50 bg-danger-soft/40 p-4 sm:p-5">
+                <h2 className="gf-section-title text-danger">Danger zone</h2>
                 <p className="mt-1 mb-3 text-sm text-muted">
                     Deleting the repository removes its Git storage and collaborators permanently.
                 </p>
-                <button
-                    type="button"
-                    onClick={removeRepository}
-                    className="inline-flex min-h-10 items-center rounded-md border border-danger/50 bg-panel px-4 text-sm font-medium text-danger transition-colors hover:bg-danger-soft"
-                >
+                <DangerButton type="button" onClick={removeRepository}>
                     Delete repository
-                </button>
-            </section>
+                </DangerButton>
+            </Card>
         </AppLayout>
     );
 }

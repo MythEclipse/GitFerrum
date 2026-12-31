@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { PageHeader } from '../../components/Form';
 import ReleaseForm from '../../components/ReleaseForm';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -19,7 +20,7 @@ export default function ReleaseNew({ repository, owner, tags }: Props) {
         <AppLayout>
             <Head title={`New release · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" />
-            <h1 className="mb-4 text-2xl font-semibold">New release</h1>
+            <PageHeader eyebrow="Releases" title="New release" />
             <ReleaseForm
                 action={`${base}/releases`}
                 method="post"

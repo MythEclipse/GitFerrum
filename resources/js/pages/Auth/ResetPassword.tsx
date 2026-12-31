@@ -1,7 +1,7 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton } from '../../components/Form';
+import { Alert, Field, Input, SubmitButton } from '../../components/Form';
 import AuthLayout from '../../layouts/AuthLayout';
 import { SharedProps } from '../../types';
 
@@ -16,6 +16,7 @@ export default function ResetPassword({ token }: Props) {
         password: '',
         password_confirmation: '',
     });
+    const errorMessages = Object.values(errors).filter((message): message is string => Boolean(message));
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -23,7 +24,34 @@ export default function ResetPassword({ token }: Props) {
     }
 
     return (
-        <AuthLayout title="Reset password" heading="Choose a new password" lead="Your reset link is single-use.">
+        <AuthLayout
+            title="Reset password"
+            heading="Choose a new password"
+            lead="Your reset link is single-use."
+            footer={
+                <Link
+                    href="/login"
+                    className="inline-flex min-h-10 items-center font-medium text-accent hover:underline"
+                >
+                    Back to log in
+                </Link>
+            }
+        >
+            {errorMessages.length > 0 && (
+                <div className="mb-4">
+                    <Alert>
+                        {errorMessages.length === 1 ? (
+                            errorMessages[0]
+                        ) : (
+                            <ul className="space-y-1">
+                                {errorMessages.map((message) => (
+                                    <li key={message}>{message}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </Alert>
+                </div>
+            )}
             <form onSubmit={submit} className="space-y-4">
                 <Field label="Email" error={errors.email}>
                     <Input
@@ -52,7 +80,7 @@ export default function ResetPassword({ token }: Props) {
                         required
                     />
                 </Field>
-                <SubmitButton type="submit" disabled={processing} className="w-full">
+                <SubmitButton type="submit" disabled={processing} aria-busy={processing} className="w-full">
                     {processing ? 'Saving…' : 'Reset password'}
                 </SubmitButton>
             </form>

@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import CommitTable from '../../components/CommitTable';
+import { PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Commit, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -35,33 +36,32 @@ export default function RepositoryCommits({
             <Head title={`Commits · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="commits" canAdmin={can_admin} />
 
-            <h2 className="mb-3 text-sm text-muted">
-                Commits on <span className="font-mono">{reference}</span>
-                {path && (
+            <PageHeader
+                eyebrow="History"
+                title={
                     <>
-                        {' '}
-                        in <span className="font-mono">{path}</span>
+                        Commits on <span className="font-mono">{reference}</span>
+                        {path && (
+                            <>
+                                {' '}
+                                in <span className="font-mono">{path}</span>
+                            </>
+                        )}
                     </>
-                )}
-            </h2>
+                }
+            />
 
             <CommitTable commits={commits} owner={owner.username} repository={repository.name} />
 
             {(page > 1 || has_more) && (
                 <div className="mt-4 flex gap-3 text-sm">
                     {page > 1 && (
-                        <Link
-                            href={`${url}?page=${page - 1}`}
-                            className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                        >
+                        <Link href={`${url}?page=${page - 1}`} className={buttonClass('secondary', 'sm')}>
                             Newer
                         </Link>
                     )}
                     {has_more && (
-                        <Link
-                            href={`${url}?page=${page + 1}`}
-                            className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                        >
+                        <Link href={`${url}?page=${page + 1}`} className={buttonClass('secondary', 'sm')}>
                             Older
                         </Link>
                     )}

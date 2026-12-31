@@ -1,7 +1,16 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Badge, SecondaryButton, Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import {
+    Badge,
+    Card,
+    DangerButton,
+    Field,
+    Input,
+    SecondaryButton,
+    SubmitButton,
+    Textarea,
+} from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, User, useShared } from '../../types';
 
@@ -10,8 +19,6 @@ interface Props extends SharedProps {
     two_factor_enabled: boolean;
     two_factor_pending: boolean;
 }
-
-const sectionClass = 'rounded-lg border border-line bg-panel p-4 sm:p-6';
 
 export default function SettingsProfile({ user, two_factor_enabled, two_factor_pending }: Props) {
     useShared<Props>();
@@ -50,10 +57,10 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
         <SettingsLayout title="Settings">
             <Head title="Settings" />
             <div className="max-w-2xl space-y-6">
-                <section className={sectionClass}>
-                    <h2 className="text-base font-semibold">Profile</h2>
+                <Card className="p-4 sm:p-6">
+                    <h2 className="gf-section-title">Profile</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">How other people see you across GitFerrum.</p>
-                    <form onSubmit={saveProfile} className="space-y-4">
+                    <form onSubmit={saveProfile} className="space-y-4" aria-busy={profile.processing}>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field label="Username">
                                 <Input value={user.username} disabled />
@@ -84,18 +91,18 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                                 onChange={(event) => profile.setData('bio', event.target.value)}
                             />
                         </Field>
-                        <SubmitButton type="submit" disabled={profile.processing}>
+                        <SubmitButton type="submit" disabled={profile.processing} aria-busy={profile.processing}>
                             Save profile
                         </SubmitButton>
                     </form>
-                </section>
+                </Card>
 
-                <section className={sectionClass}>
-                    <h2 className="text-base font-semibold">Change password</h2>
+                <Card className="p-4 sm:p-6">
+                    <h2 className="gf-section-title">Change password</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">
                         Use at least a few words you have not reused elsewhere.
                     </p>
-                    <form onSubmit={savePassword} className="space-y-4">
+                    <form onSubmit={savePassword} className="space-y-4" aria-busy={password.processing}>
                         <Field label="Current password" error={password.errors.current_password}>
                             <Input
                                 type="password"
@@ -125,15 +132,15 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                                 />
                             </Field>
                         </div>
-                        <SubmitButton type="submit" disabled={password.processing}>
+                        <SubmitButton type="submit" disabled={password.processing} aria-busy={password.processing}>
                             Update password
                         </SubmitButton>
                     </form>
-                </section>
+                </Card>
 
-                <section className={sectionClass}>
+                <Card className="p-4 sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold">Two-factor authentication</h2>
+                        <h2 className="gf-section-title">Two-factor authentication</h2>
                         <Badge tone={two_factor_enabled ? 'ok' : two_factor_pending ? 'warn' : 'neutral'}>
                             {two_factor_enabled ? 'Enabled' : two_factor_pending ? 'Pending' : 'Off'}
                         </Badge>
@@ -147,37 +154,41 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                     </p>
                     <Link
                         href="/settings/two-factor"
-                        className="mt-3 inline-flex min-h-9 items-center text-sm font-medium text-accent hover:underline"
+                        className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-accent hover:underline"
                     >
                         Manage two-factor authentication →
                     </Link>
-                </section>
+                </Card>
 
-                <section className={sectionClass}>
+                <Card className="p-4 sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold">Email</h2>
+                        <h2 className="gf-section-title">Email</h2>
                         <Badge tone={user.email_verified_at ? 'ok' : 'warn'}>
                             {user.email_verified_at ? 'Verified' : 'Not verified'}
                         </Badge>
                     </div>
                     <p className="mt-2 text-sm text-muted">{user.email}</p>
                     {!user.email_verified_at && (
-                        <form onSubmit={sendVerification} className="mt-3">
-                            <SecondaryButton type="submit" disabled={verification.processing}>
+                        <form onSubmit={sendVerification} className="mt-3" aria-busy={verification.processing}>
+                            <SecondaryButton
+                                type="submit"
+                                disabled={verification.processing}
+                                aria-busy={verification.processing}
+                            >
                                 Send verification email
                             </SecondaryButton>
                         </form>
                     )}
-                </section>
+                </Card>
 
-                <section className="rounded-lg border border-danger/40 bg-danger-soft/40 p-4 sm:p-6">
-                    <h2 className="text-base font-semibold text-danger">Delete account</h2>
+                <Card className="border-danger/40 bg-danger-soft/40 p-4 sm:p-6">
+                    <h2 className="gf-section-title text-danger">Delete account</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">
                         The account is anonymized and signed out immediately. Issues, pull requests and comments you
                         wrote stay visible as &ldquo;Deleted user&rdquo;. Tokens, SSH keys, stars, watches, follows and
                         memberships are removed. Transfer or delete your repositories and organizations first.
                     </p>
-                    <form onSubmit={deleteAccount} className="space-y-4">
+                    <form onSubmit={deleteAccount} className="space-y-4" aria-busy={deletion.processing}>
                         <Field
                             label="Password"
                             error={deletion.errors.password}
@@ -197,15 +208,11 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
                                 placeholder={user.username}
                             />
                         </Field>
-                        <button
-                            type="submit"
-                            disabled={deletion.processing}
-                            className="inline-flex min-h-10 items-center rounded-md border border-danger/50 bg-panel px-4 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-50"
-                        >
+                        <DangerButton type="submit" disabled={deletion.processing} aria-busy={deletion.processing}>
                             Delete account
-                        </button>
+                        </DangerButton>
                     </form>
-                </section>
+                </Card>
             </div>
         </SettingsLayout>
     );

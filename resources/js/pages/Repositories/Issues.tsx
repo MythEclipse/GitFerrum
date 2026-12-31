@@ -1,6 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { SecondaryButton, inputClass } from '../../components/Form';
+import {
+    Avatar,
+    Badge,
+    Card,
+    EmptyState,
+    PageHeader,
+    SecondaryButton,
+    buttonClass,
+    inputClass,
+} from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -27,6 +36,24 @@ interface Props extends SharedProps {
     labels: LabelChip[];
     assignees: UserChip[];
     can_admin: boolean;
+}
+
+function CommentIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            className="size-3.5"
+        >
+            <path
+                d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v5A1.5 1.5 0 0 1 14.5 12H9l-3 2.5V12h-.5A1.5 1.5 0 0 1 4 10.5v-5Z"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
 }
 
 export default function Issues({
@@ -59,50 +86,52 @@ export default function Issues({
             <Head title={`Issues · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" canAdmin={false} />
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1 text-sm">
-                    <Link
-                        href={`${base}/labels`}
-                        className="inline-flex min-h-9 items-center rounded-md px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
-                    >
-                        Labels
-                    </Link>
-                    <Link
-                        href={`${base}/milestones`}
-                        className="inline-flex min-h-9 items-center rounded-md px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
-                    >
-                        Milestones
-                    </Link>
-                </div>
-                <Link
-                    href={`${base}/issues/new`}
-                    className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
-                >
-                    New issue
-                </Link>
-            </div>
+            <PageHeader
+                eyebrow="Issues"
+                title="Issues"
+                description={
+                    <span className="gf-tabular">
+                        {open_count} open · {closed_count} closed
+                    </span>
+                }
+                actions={
+                    <>
+                        <Link href={`${base}/labels`} className={buttonClass('secondary', 'sm')}>
+                            Labels
+                        </Link>
+                        <Link href={`${base}/milestones`} className={buttonClass('secondary', 'sm')}>
+                            Milestones
+                        </Link>
+                        <Link href={`${base}/issues/new`} className={buttonClass('primary')}>
+                            New issue
+                        </Link>
+                    </>
+                }
+            />
 
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex w-fit shrink-0 rounded-md border border-line bg-panel p-0.5">
+            <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex w-fit shrink-0 gap-0.5 rounded-md border border-line bg-sunken p-0.5">
                     <button
                         type="button"
                         onClick={() => browse({ state: 'open' })}
                         aria-pressed={state === 'open'}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
-                            state === 'open' ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink'
+                        className={`inline-flex min-h-10 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
+                            state === 'open' ? 'bg-panel font-medium text-ink shadow-card' : 'text-muted hover:text-ink'
                         }`}
                     >
-                        Open <span className="text-muted tabular-nums">{open_count}</span>
+                        Open <span className="gf-tabular text-muted">{open_count}</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => browse({ state: 'closed' })}
                         aria-pressed={state === 'closed'}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
-                            state === 'closed' ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink'
+                        className={`inline-flex min-h-10 items-center gap-1.5 rounded px-3 text-sm transition-colors ${
+                            state === 'closed'
+                                ? 'bg-panel font-medium text-ink shadow-card'
+                                : 'text-muted hover:text-ink'
                         }`}
                     >
-                        Closed <span className="text-muted tabular-nums">{closed_count}</span>
+                        Closed <span className="gf-tabular text-muted">{closed_count}</span>
                     </button>
                 </div>
 
@@ -136,53 +165,80 @@ export default function Issues({
                         ))}
                     </select>
                 </div>
-            </div>
+            </Card>
 
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
-                {issues.map((issue) => (
-                    <li key={issue.number} className="flex gap-3 px-4 py-3.5 transition-colors hover:bg-sunken/60">
-                        <span
-                            title={issue.state}
-                            className={`mt-1.5 size-2.5 shrink-0 rounded-full ${issue.state === 'open' ? 'bg-ok' : 'bg-faint'}`}
-                        />
-                        <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Link
-                                    href={`${base}/issues/${issue.number}`}
-                                    className="font-medium text-ink hover:text-accent hover:underline"
-                                >
-                                    {issue.title}
-                                </Link>
-                                {issue.labels.map((label) => (
-                                    <LabelPill key={label.id} label={label} />
-                                ))}
+            {issues.length === 0 ? (
+                <EmptyState
+                    title={`No ${state} issues match these filters.`}
+                    description="Try a different label or assignee, or open a new issue."
+                    action={
+                        <Link href={`${base}/issues/new`} className={buttonClass('primary', 'sm')}>
+                            New issue
+                        </Link>
+                    }
+                />
+            ) : (
+                <ul className="gf-card divide-y divide-line overflow-hidden">
+                    {issues.map((issue) => (
+                        <li
+                            key={issue.number}
+                            className="flex gap-3 px-4 py-3.5 transition-colors hover:bg-panel-hover"
+                        >
+                            <Avatar
+                                name={issue.author.name || issue.author.username}
+                                src={issue.author.avatar_url}
+                                size="sm"
+                                className="mt-0.5"
+                            />
+                            <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge tone={issue.state === 'open' ? 'ok' : 'neutral'}>{issue.state}</Badge>
+                                    <Link
+                                        href={`${base}/issues/${issue.number}`}
+                                        className="font-medium text-ink hover:text-accent hover:underline"
+                                    >
+                                        {issue.title}
+                                    </Link>
+                                    {issue.labels.map((label) => (
+                                        <LabelPill key={label.id} label={label} />
+                                    ))}
+                                </div>
+                                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                                    <span className="gf-tabular">#{issue.number}</span>
+                                    <span>
+                                        opened by{' '}
+                                        <Link
+                                            href={`/users/${issue.author.username}`}
+                                            className="hover:text-ink hover:underline"
+                                        >
+                                            {issue.author.username}
+                                        </Link>
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>
+                                        updated <span className="gf-tabular">{formatDateTime(issue.updated_at)}</span>
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1">
+                                        <CommentIcon />
+                                        <span className="gf-tabular">{issue.comment_count}</span>
+                                        <span className="sr-only">
+                                            {issue.comment_count === 1 ? 'comment' : 'comments'}
+                                        </span>
+                                    </span>
+                                </p>
                             </div>
-                            <p className="mt-1 text-xs text-muted">
-                                #{issue.number} opened by{' '}
-                                <Link
-                                    href={`/users/${issue.author.username}`}
-                                    className="hover:text-ink hover:underline"
-                                >
-                                    {issue.author.username}
-                                </Link>{' '}
-                                · updated {formatDateTime(issue.updated_at)} · {issue.comment_count}{' '}
-                                {issue.comment_count === 1 ? 'comment' : 'comments'}
-                            </p>
-                        </div>
-                    </li>
-                ))}
-                {issues.length === 0 && (
-                    <li className="px-4 py-10 text-center text-sm text-muted">
-                        No {state} issues match these filters.
-                    </li>
-                )}
-            </ul>
+                        </li>
+                    ))}
+                </ul>
+            )}
 
             {(filters.page > 1 || has_more) && (
-                <div className="mt-4 flex justify-between">
+                <div className="mt-4 flex items-center justify-between gap-3">
                     <SecondaryButton disabled={filters.page <= 1} onClick={() => browse({ page: filters.page - 1 })}>
                         Previous
                     </SecondaryButton>
+                    <span className="gf-tabular text-xs text-muted">Page {filters.page}</span>
                     <SecondaryButton disabled={!has_more} onClick={() => browse({ page: filters.page + 1 })}>
                         Next
                     </SecondaryButton>

@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 
 import { Commit, Directory, Node, formatDate } from '../types';
+import { Avatar, EmptyState, buttonClass } from './Form';
 
 interface Props {
     owner: string;
@@ -15,12 +16,14 @@ interface Props {
 }
 
 function Icon({ kind }: { kind: Node['kind'] }) {
+    const className = `size-4 shrink-0 ${kind === 'directory' ? 'text-muted' : 'text-faint'}`;
+
     if (kind === 'directory') {
         return (
             <svg
                 viewBox="0 0 24 24"
-                aria-hidden
-                className="size-4 shrink-0 text-muted"
+                aria-hidden="true"
+                className={className}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
@@ -33,8 +36,8 @@ function Icon({ kind }: { kind: Node['kind'] }) {
         return (
             <svg
                 viewBox="0 0 24 24"
-                aria-hidden
-                className="size-4 shrink-0 text-muted"
+                aria-hidden="true"
+                className={className}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
@@ -48,8 +51,8 @@ function Icon({ kind }: { kind: Node['kind'] }) {
         return (
             <svg
                 viewBox="0 0 24 24"
-                aria-hidden
-                className="size-4 shrink-0 text-muted"
+                aria-hidden="true"
+                className={className}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
@@ -63,8 +66,8 @@ function Icon({ kind }: { kind: Node['kind'] }) {
     return (
         <svg
             viewBox="0 0 24 24"
-            aria-hidden
-            className="size-4 shrink-0 text-muted"
+            aria-hidden="true"
+            className={className}
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -95,7 +98,7 @@ export default function FileList({
     }
 
     return (
-        <div className="overflow-hidden rounded-lg border border-line bg-panel">
+        <div className="gf-card overflow-hidden">
             {header && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/50 px-3 py-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -103,7 +106,7 @@ export default function FileList({
                             aria-label="Branch"
                             value={branch}
                             onChange={(event) => switchBranch(event.target.value)}
-                            className="min-h-8 max-w-48 rounded-md border border-line bg-panel px-2 text-xs font-medium text-ink outline-none focus:border-accent"
+                            className="min-h-10 max-w-48 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-ring"
                         >
                             {!branches.includes(branch) && <option value={branch}>{branch}</option>}
                             {branches.map((name) => (
@@ -113,7 +116,7 @@ export default function FileList({
                             ))}
                         </select>
                         {commit && (
-                            <span className="min-w-0 truncate text-xs text-muted">
+                            <span title={commit.title} className="min-w-0 truncate text-xs text-muted">
                                 <Link
                                     href={`${base}/commit/${commit.id}`}
                                     className="font-mono hover:text-ink hover:underline"
@@ -125,10 +128,7 @@ export default function FileList({
                         )}
                     </div>
                     {canWrite && (
-                        <Link
-                            href={newFileHref}
-                            className="inline-flex min-h-8 shrink-0 items-center rounded-md border border-line bg-panel px-2.5 text-xs font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                        >
+                        <Link href={newFileHref} className={buttonClass('secondary', 'sm')}>
                             Add file
                         </Link>
                     )}
@@ -136,29 +136,27 @@ export default function FileList({
             )}
 
             {directory.entries.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-muted">
-                    {canWrite ? (
-                        <>
-                            This directory is empty.{' '}
-                            <Link href={newFileHref} className="font-medium text-accent hover:underline">
+                <EmptyState
+                    className="rounded-none border-0 bg-transparent"
+                    title="This directory is empty."
+                    action={
+                        canWrite ? (
+                            <Link href={newFileHref} className={buttonClass('secondary', 'sm')}>
                                 Add a file
                             </Link>
-                            .
-                        </>
-                    ) : (
-                        'This directory is empty.'
-                    )}
-                </p>
+                        ) : undefined
+                    }
+                />
             ) : (
                 <ul className="divide-y divide-line">
                     {directory.entries.map((entry) => (
                         <li key={entry.path}>
                             <Link
                                 href={`${base}/tree/${branch}/${entry.path}`}
-                                className="flex items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-sunken/60"
+                                className="flex min-h-10 items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-panel-hover"
                             >
                                 <Icon kind={entry.kind} />
-                                <span className="min-w-0 flex-1 truncate font-mono text-ink">
+                                <span title={entry.name} className="min-w-0 flex-1 truncate font-mono text-ink">
                                     {entry.name}
                                     {entry.kind === 'directory' ? '/' : ''}
                                 </span>
@@ -169,13 +167,20 @@ export default function FileList({
             )}
 
             {header && commit && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-sunken/30 px-3 py-2 text-xs text-muted">
-                    <span className="min-w-0 truncate">
-                        <Link href={`${base}/commit/${commit.id}`} className="hover:text-ink hover:underline">
-                            {commit.author.name} · {formatDate(commit.author.time)}
-                        </Link>
-                    </span>
-                    <Link href={`${base}/commits/${branch}`} className="shrink-0 hover:text-ink hover:underline">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-sunken/30 px-3 py-1.5 text-xs text-muted">
+                    <Link
+                        href={`${base}/commit/${commit.id}`}
+                        className="inline-flex min-h-10 min-w-0 items-center gap-2 hover:text-ink hover:underline"
+                    >
+                        <Avatar name={commit.author.name} size="sm" />
+                        <span className="min-w-0 truncate">
+                            {commit.author.name} · <span className="gf-tabular">{formatDate(commit.author.time)}</span>
+                        </span>
+                    </Link>
+                    <Link
+                        href={`${base}/commits/${branch}`}
+                        className="inline-flex min-h-10 shrink-0 items-center hover:text-ink hover:underline"
+                    >
                         Commit history
                     </Link>
                 </div>

@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, ReleaseRow, Repository, SharedProps, formatDateTime, useShared } from '../../types';
@@ -21,49 +22,54 @@ export default function Releases({ repository, owner, releases, can_write }: Pro
             <Head title={`Releases · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" canAdmin={can_write} />
 
-            <div className="mb-4 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Releases</h1>
-                {can_write && (
-                    <Link
-                        href={`${base}/releases/new`}
-                        className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
-                    >
-                        New release
-                    </Link>
-                )}
-            </div>
+            <PageHeader
+                eyebrow="Releases"
+                title="Releases"
+                actions={
+                    can_write ? (
+                        <Link href={`${base}/releases/new`} className={buttonClass('primary')}>
+                            New release
+                        </Link>
+                    ) : undefined
+                }
+            />
 
             {releases.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No releases yet.
-                </p>
+                <EmptyState
+                    title="No releases yet."
+                    description="Publish a release from a tag to share notes and assets."
+                    action={
+                        can_write ? (
+                            <Link href={`${base}/releases/new`} className={buttonClass('primary', 'sm')}>
+                                New release
+                            </Link>
+                        ) : undefined
+                    }
+                />
             ) : (
-                <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+                <ul className="gf-card divide-y divide-line overflow-hidden">
                     {releases.map((release) => (
-                        <li key={release.id} className="px-4 py-3">
+                        <li key={release.id} className="px-4 py-3 transition-colors hover:bg-panel-hover">
                             <div className="flex flex-wrap items-center gap-2">
-                                <Link href={`${base}/releases/${release.id}`} className="font-medium hover:underline">
+                                <Link
+                                    href={`${base}/releases/${release.id}`}
+                                    className="font-medium text-ink hover:text-accent hover:underline"
+                                >
                                     {release.name}
                                 </Link>
-                                <span className="rounded-full bg-sunken px-2 py-0.5 font-mono text-xs">
-                                    {release.tag_name}
-                                </span>
-                                {release.prerelease && (
-                                    <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
-                                        pre-release
-                                    </span>
-                                )}
-                                {release.draft && (
-                                    <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted">
-                                        draft
-                                    </span>
-                                )}
+                                <Badge tone="neutral">
+                                    <span className="font-mono">{release.tag_name}</span>
+                                </Badge>
+                                {release.prerelease && <Badge tone="warn">pre-release</Badge>}
+                                {release.draft && <Badge tone="neutral">draft</Badge>}
                             </div>
                             <p className="mt-1 text-xs text-muted">
                                 {release.author.username} ·{' '}
-                                {release.published_at
-                                    ? `published ${formatDateTime(release.published_at)}`
-                                    : `created ${formatDateTime(release.created_at)}`}
+                                <span className="gf-tabular">
+                                    {release.published_at
+                                        ? `published ${formatDateTime(release.published_at)}`
+                                        : `created ${formatDateTime(release.created_at)}`}
+                                </span>
                             </p>
                         </li>
                     ))}

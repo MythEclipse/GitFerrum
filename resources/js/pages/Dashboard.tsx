@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import ActivityFeed from '../components/ActivityFeed';
+import { Card, PageHeader, buttonClass } from '../components/Form';
 import RepositoryList from '../components/RepositoryList';
 import AppLayout from '../layouts/AppLayout';
 import { ActivityItem, Repository, SharedProps, useShared } from '../types';
@@ -17,28 +18,39 @@ export default function Dashboard({ repositories, activity }: Props) {
     return (
         <AppLayout>
             <Head title="Dashboard" />
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <p className="text-xs font-medium tracking-wide text-faint uppercase">Your workspace</p>
-                    <h1 className="mt-1 text-2xl font-semibold text-balance">Your repositories</h1>
+            <PageHeader
+                eyebrow="Your workspace"
+                title="Your repositories"
+                actions={
+                    <Link href="/repositories/create" className={buttonClass('primary')}>
+                        New repository
+                    </Link>
+                }
+            />
+
+            <section aria-labelledby="repositories-heading" className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="repositories-heading" className="gf-section-title">
+                        Repositories
+                    </h2>
+                    <span className="gf-eyebrow gf-tabular">
+                        {repositories.length} {repositories.length === 1 ? 'repository' : 'repositories'}
+                    </span>
                 </div>
-                <Link
-                    href="/repositories/create"
-                    className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
-                >
-                    New repository
-                </Link>
-            </div>
+                <RepositoryList repositories={repositories} owner={username} />
+            </section>
 
-            <RepositoryList repositories={repositories} owner={username} />
-
-            <div className="mt-10 flex items-baseline justify-between gap-3">
-                <h2 className="text-lg font-semibold">Recent activity</h2>
-                <span className="text-xs text-faint">across your repositories</span>
-            </div>
-            <div className="mt-3">
-                <ActivityFeed items={activity} />
-            </div>
+            <section aria-labelledby="activity-heading" className="mt-10">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="activity-heading" className="gf-section-title">
+                        Recent activity
+                    </h2>
+                    <span className="text-xs text-faint">across your repositories</span>
+                </div>
+                <Card className="p-4 sm:p-5">
+                    <ActivityFeed items={activity} />
+                </Card>
+            </section>
         </AppLayout>
     );
 }

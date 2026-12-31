@@ -2,7 +2,16 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { Alert, Field, Input, SecondaryButton, SubmitButton } from '../../components/Form';
+import {
+    Alert,
+    DangerButton,
+    Field,
+    Input,
+    SecondaryButton,
+    SubmitButton,
+    buttonClass,
+    inputClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, useShared } from '../../types';
@@ -22,8 +31,8 @@ interface Props extends SharedProps {
     can_admin: boolean;
 }
 
-const toolButton =
-    'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-ink transition-colors hover:border-line-strong hover:bg-sunken disabled:pointer-events-none disabled:opacity-50';
+const editorClass =
+    'block w-full resize-y border-0 bg-code-bg px-4 py-3 font-mono text-xs leading-5 text-ink outline-none focus:ring-2 focus:ring-accent-ring focus:ring-inset';
 
 export default function FileEdit({
     repository,
@@ -155,7 +164,7 @@ export default function FileEdit({
                                     : `${base}/${isNew ? 'new' : 'edit'}/${encodeURIComponent(event.target.value)}`,
                             )
                         }
-                        className="min-h-9 max-w-48 rounded-md border border-line bg-panel px-2 font-mono text-xs text-ink outline-none focus:border-accent"
+                        className={`${inputClass} max-w-48 font-mono text-xs`}
                     >
                         {!branches.includes(branch) && <option value={branch}>{branch}</option>}
                         {branches.map((name) => (
@@ -165,7 +174,7 @@ export default function FileEdit({
                         ))}
                     </select>
                     {!isNew && (
-                        <span className="text-xs text-muted">
+                        <span className="gf-tabular text-xs text-muted">
                             {lines} {lines === 1 ? 'line' : 'lines'} · {save.data.content.length.toLocaleString()} bytes
                         </span>
                     )}
@@ -173,19 +182,23 @@ export default function FileEdit({
                 <div className="flex flex-wrap items-center gap-2">
                     {!isNew && (
                         <>
-                            <Link href={`${base}/blame/${branch}/${path}`} className={toolButton}>
+                            <Link href={`${base}/blame/${branch}/${path}`} className={buttonClass('secondary', 'sm')}>
                                 Blame
                             </Link>
-                            <Link href={`${base}/commits/${branch}/${path}`} className={toolButton}>
+                            <Link href={`${base}/commits/${branch}/${path}`} className={buttonClass('secondary', 'sm')}>
                                 History
                             </Link>
-                            <a href={`${base}/raw/${branch}/${path}`} className={toolButton}>
+                            <a href={`${base}/raw/${branch}/${path}`} className={buttonClass('secondary', 'sm')}>
                                 Raw
                             </a>
                         </>
                     )}
                     {!isNew && !editing && (
-                        <button type="button" onClick={() => setEditing(true)} className={toolButton}>
+                        <button
+                            type="button"
+                            onClick={() => setEditing(true)}
+                            className={buttonClass('secondary', 'sm')}
+                        >
                             Edit file
                         </button>
                     )}
@@ -204,7 +217,7 @@ export default function FileEdit({
             )}
 
             {isNew ? (
-                <form onSubmit={submitCreate} className="overflow-hidden rounded-lg border border-line bg-panel">
+                <form onSubmit={submitCreate} className="gf-card overflow-hidden">
                     <div className="flex flex-wrap items-end gap-3 border-b border-line bg-sunken/50 px-4 py-3">
                         <div className="min-w-48 flex-1">
                             <Field label="File name" error={create.errors.name}>
@@ -247,26 +260,26 @@ export default function FileEdit({
                         rows={22}
                         spellCheck={false}
                         placeholder="File content…"
-                        className="block w-full resize-y border-0 bg-panel px-4 py-3 font-mono text-xs leading-5 text-ink outline-none"
+                        className={editorClass}
                     />
                     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-sunken/50 px-4 py-3">
-                        <Link href={`${base}/tree/${branch}`} className="px-3 text-sm text-muted hover:text-ink">
+                        <Link href={`${base}/tree/${branch}`} className={buttonClass('ghost')}>
                             Cancel
                         </Link>
-                        <SubmitButton type="submit" disabled={create.processing}>
+                        <SubmitButton type="submit" disabled={create.processing} aria-busy={create.processing}>
                             {create.processing ? 'Committing…' : 'Create file'}
                         </SubmitButton>
                     </div>
                 </form>
             ) : editing ? (
-                <form onSubmit={submitSave} className="overflow-hidden rounded-lg border border-line bg-panel">
+                <form onSubmit={submitSave} className="gf-card overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/50 px-4 py-2">
                         <div className="flex items-center gap-1 rounded-md border border-line bg-panel p-0.5 text-xs">
                             <button
                                 type="button"
                                 onClick={() => setMode('write')}
                                 aria-pressed={mode === 'write'}
-                                className={`min-h-7 rounded px-2.5 font-medium transition-colors ${
+                                className={`min-h-10 rounded px-2.5 font-medium transition-colors ${
                                     mode === 'write' ? 'bg-sunken text-ink' : 'text-muted hover:text-ink'
                                 }`}
                             >
@@ -276,7 +289,7 @@ export default function FileEdit({
                                 type="button"
                                 onClick={() => setMode('preview')}
                                 aria-pressed={mode === 'preview'}
-                                className={`min-h-7 rounded px-2.5 font-medium transition-colors ${
+                                className={`min-h-10 rounded px-2.5 font-medium transition-colors ${
                                     mode === 'preview' ? 'bg-sunken text-ink' : 'text-muted hover:text-ink'
                                 }`}
                             >
@@ -294,10 +307,10 @@ export default function FileEdit({
                             onKeyDown={insertTab}
                             rows={22}
                             spellCheck={false}
-                            className="block w-full resize-y border-0 bg-panel px-4 py-3 font-mono text-xs leading-5 text-ink outline-none"
+                            className={editorClass}
                         />
                     ) : (
-                        <pre className="max-h-[32rem] overflow-auto px-4 py-3 font-mono text-xs leading-5 whitespace-pre-wrap">
+                        <pre className="max-h-[32rem] overflow-auto bg-code-bg px-4 py-3 font-mono text-xs leading-5 whitespace-pre-wrap">
                             {save.data.content}
                         </pre>
                     )}
@@ -315,19 +328,23 @@ export default function FileEdit({
                             <SecondaryButton type="button" onClick={discard} disabled={save.processing}>
                                 Cancel
                             </SecondaryButton>
-                            <SubmitButton type="submit" disabled={save.processing || save.data.content === content}>
+                            <SubmitButton
+                                type="submit"
+                                disabled={save.processing || save.data.content === content}
+                                aria-busy={save.processing}
+                            >
                                 {save.processing ? 'Committing…' : 'Commit changes'}
                             </SubmitButton>
                         </div>
                     </div>
                 </form>
             ) : (
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
-                    <pre className="overflow-x-auto px-4 py-3 font-mono text-xs leading-5">
+                <div className="gf-card overflow-hidden">
+                    <pre className="overflow-x-auto bg-code-bg px-4 py-3 font-mono text-xs leading-5">
                         <code>
                             {content.split('\n').map((line, index) => (
                                 <div key={index} className="flex">
-                                    <span className="w-11 shrink-0 border-r border-line pr-2 text-right text-faint select-none tabular-nums">
+                                    <span className="w-11 shrink-0 border-r border-line pr-2 text-right text-muted select-none gf-tabular">
                                         {index + 1}
                                     </span>
                                     <span className="px-3 whitespace-pre">{line}</span>
@@ -344,7 +361,7 @@ export default function FileEdit({
                         type="button"
                         onClick={() => setMoveOpen((open) => !open)}
                         aria-expanded={moveOpen}
-                        className={toolButton}
+                        className={buttonClass('secondary', 'sm')}
                     >
                         Rename or move
                     </button>
@@ -352,7 +369,7 @@ export default function FileEdit({
                         type="button"
                         onClick={() => setDeleteOpen((open) => !open)}
                         aria-expanded={deleteOpen}
-                        className="inline-flex min-h-9 items-center rounded-md border border-danger/40 bg-panel px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                        className={buttonClass('danger', 'sm')}
                     >
                         Delete file
                     </button>
@@ -360,11 +377,8 @@ export default function FileEdit({
             )}
 
             {moveOpen && !isNew && (
-                <form
-                    onSubmit={submitMove}
-                    className="mt-3 max-w-2xl space-y-3 rounded-lg border border-line bg-panel p-4"
-                >
-                    <h2 className="text-sm font-semibold">Rename or move file</h2>
+                <form onSubmit={submitMove} className="gf-card mt-3 max-w-2xl space-y-3 p-4">
+                    <h2 className="gf-section-title">Rename or move file</h2>
                     <Field label="New path" error={move.errors.to ?? move.errors.message}>
                         <Input
                             value={move.data.to}
@@ -381,7 +395,7 @@ export default function FileEdit({
                         />
                     </Field>
                     <div className="flex flex-wrap gap-2">
-                        <SubmitButton type="submit" disabled={move.processing}>
+                        <SubmitButton type="submit" disabled={move.processing} aria-busy={move.processing}>
                             {move.processing ? 'Moving…' : 'Move file'}
                         </SubmitButton>
                         <SecondaryButton type="button" onClick={() => setMoveOpen(false)}>
@@ -392,11 +406,8 @@ export default function FileEdit({
             )}
 
             {deleteOpen && !isNew && (
-                <form
-                    onSubmit={submitDelete}
-                    className="mt-3 max-w-2xl space-y-3 rounded-lg border border-danger/40 bg-danger-soft/40 p-4"
-                >
-                    <h2 className="text-sm font-semibold text-danger">Delete {name}</h2>
+                <form onSubmit={submitDelete} className="gf-card mt-3 max-w-2xl space-y-3 border-danger/40 p-4">
+                    <h2 className="gf-section-title text-danger">Delete {name}</h2>
                     <p className="text-sm text-muted">
                         The file is removed in a new commit on <span className="font-mono">{branch}</span>.
                     </p>
@@ -408,13 +419,9 @@ export default function FileEdit({
                         />
                     </Field>
                     <div className="flex flex-wrap gap-2">
-                        <button
-                            type="submit"
-                            disabled={remove.processing}
-                            className="inline-flex min-h-10 items-center rounded-md border border-danger/50 bg-panel px-4 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-50"
-                        >
+                        <DangerButton type="submit" disabled={remove.processing} aria-busy={remove.processing}>
                             {remove.processing ? 'Deleting…' : 'Delete file'}
-                        </button>
+                        </DangerButton>
                         <SecondaryButton type="button" onClick={() => setDeleteOpen(false)}>
                             Cancel
                         </SecondaryButton>

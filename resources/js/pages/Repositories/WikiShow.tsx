@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
+import { Avatar, Card, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, WikiPageView, useShared } from '../../types';
@@ -27,33 +28,44 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
             <Head title={`${page.title} · Wiki · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="wiki" canAdmin={auth.user?.is_admin} />
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-2xl font-semibold">{page.title}</h1>
-                <div className="flex items-center gap-2 text-sm">
-                    <Link href={`${base}/wiki`} className="text-muted hover:underline">
-                        All pages
-                    </Link>
-                    {can_write && (
-                        <>
-                            <Link
-                                href={`${base}/wiki/${page.slug}/edit`}
-                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                            >
-                                Edit
-                            </Link>
-                            <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
-                                Delete
-                            </button>
-                        </>
-                    )}
-                </div>
-            </div>
+            <PageHeader
+                eyebrow="Wiki"
+                title={page.title}
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Avatar
+                            name={page.author.name || page.author.username}
+                            src={page.author.avatar_url}
+                            size="sm"
+                        />
+                        <span>
+                            Last edited by <span className="font-medium text-ink">{page.author.username}</span> on{' '}
+                            <span className="gf-tabular">{page.updated_at.slice(0, 10)}</span>
+                        </span>
+                    </span>
+                }
+                actions={
+                    <>
+                        <Link href={`${base}/wiki`} className={buttonClass('secondary')}>
+                            All pages
+                        </Link>
+                        {can_write && (
+                            <>
+                                <Link href={`${base}/wiki/${page.slug}/edit`} className={buttonClass('secondary')}>
+                                    Edit
+                                </Link>
+                                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                                    Delete
+                                </button>
+                            </>
+                        )}
+                    </>
+                }
+            />
 
-            <p className="mb-4 text-xs text-muted">
-                Last edited by {page.author.username} on {page.updated_at.slice(0, 10)}
-            </p>
-
-            <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: page.body_html }} />
+            <Card className="p-4 sm:p-6">
+                <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: page.body_html }} />
+            </Card>
         </AppLayout>
     );
 }

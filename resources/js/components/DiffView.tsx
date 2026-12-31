@@ -2,10 +2,11 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FileChange, InlineCommentView } from '../types';
+import { Avatar, Badge, buttonClass, inputClass } from './Form';
 
 const lineColors: Record<string, string> = {
-    add: 'bg-ok-soft text-ok',
-    delete: 'bg-danger-soft text-danger',
+    add: 'gf-diff-add',
+    delete: 'gf-diff-del',
     context: '',
 };
 
@@ -63,14 +64,19 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
     return (
         <div className="space-y-4">
             {changes.map((change) => (
-                <div
-                    key={`${change.change}-${change.path}`}
-                    className="overflow-hidden rounded-lg border border-line bg-panel"
-                >
-                    <div className="flex items-center justify-between gap-3 border-b border-line bg-sunken px-4 py-2 text-sm">
-                        <span className="min-w-0 truncate font-mono text-ink">{change.path}</span>
-                        <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-                            {change.change} · +{change.additions} −{change.deletions}
+                <div key={`${change.change}-${change.path}`} className="gf-card">
+                    <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-t-lg border-b border-line bg-sunken px-4 py-2 text-sm">
+                        <span title={change.path} className="min-w-0 truncate font-mono text-ink">
+                            {change.path}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                            <span className="font-mono text-xs text-muted">{change.change}</span>
+                            <span className="gf-diff-add inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs tabular-nums">
+                                +{change.additions}
+                            </span>
+                            <span className="gf-diff-del inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs tabular-nums">
+                                −{change.deletions}
+                            </span>
                         </span>
                     </div>
                     {change.binary ? (
@@ -78,10 +84,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                     ) : change.hunks.length === 0 ? (
                         <p className="px-4 py-3 text-sm text-muted">No content changes.</p>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto rounded-b-lg">
                             {change.hunks.map((hunk, hunkIndex) => (
                                 <div key={hunkIndex}>
-                                    <div className="border-y border-line bg-sunken px-4 py-1 font-mono text-xs text-muted first:border-t-0">
+                                    <div className="gf-diff-hunk border-y border-line px-4 py-1.5 font-mono text-xs leading-5 first:border-t-0">
                                         {hunk.header}
                                     </div>
                                     <pre className="text-xs leading-5">
@@ -99,14 +105,14 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                     line.new_line !== null;
                                                 return (
                                                     <div key={lineIndex}>
-                                                        <div className={`flex ${lineColors[line.kind]}`}>
-                                                            <span className="w-9 shrink-0 pr-2 text-right text-muted select-none tabular-nums">
+                                                        <div className={`flex min-w-max ${lineColors[line.kind]}`}>
+                                                            <span className="w-10 shrink-0 border-r border-line/60 bg-panel/50 px-2 text-right text-xs text-muted select-none tabular-nums">
                                                                 {line.old_line ?? ''}
                                                             </span>
-                                                            <span className="w-9 shrink-0 pr-2 text-right text-muted select-none tabular-nums">
+                                                            <span className="w-10 shrink-0 border-r border-line/60 bg-panel/50 px-2 text-right text-xs text-muted select-none tabular-nums">
                                                                 {line.new_line ?? ''}
                                                             </span>
-                                                            <span className="w-4 shrink-0 select-none">
+                                                            <span className="w-5 shrink-0 text-center select-none">
                                                                 {line.kind === 'add'
                                                                     ? '+'
                                                                     : line.kind === 'delete'
@@ -116,46 +122,61 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                             <span className="pr-4 whitespace-pre">{line.content}</span>
                                                         </div>
                                                         {(lineComments.length > 0 || canAnchor) && (
-                                                            <div className="space-y-1.5 border-y border-line bg-panel px-4 py-2 font-sans">
+                                                            <div className="space-y-2 border-y border-line bg-panel px-4 py-3 font-sans">
                                                                 {lineComments.map((comment) => (
                                                                     <div
                                                                         key={comment.id}
-                                                                        className={`text-xs ${comment.resolved ? 'opacity-60' : ''}`}
+                                                                        className={`rounded-md border border-line bg-ground/40 px-3 py-2.5 text-xs ${
+                                                                            comment.resolved ? 'opacity-60' : ''
+                                                                        }`}
                                                                     >
-                                                                        <div className="flex flex-wrap items-center gap-2 text-muted">
+                                                                        <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+                                                                            <Avatar
+                                                                                name={comment.author.name}
+                                                                                src={comment.author.avatar_url}
+                                                                                size="sm"
+                                                                            />
                                                                             <span className="font-medium text-ink">
                                                                                 {comment.author.username}
                                                                             </span>
-                                                                            <span>
+                                                                            <span className="gf-tabular">
                                                                                 {comment.created_at.slice(0, 10)}
                                                                             </span>
                                                                             {comment.resolved && (
-                                                                                <span className="rounded bg-ok-soft px-1 text-ok">
-                                                                                    Resolved
-                                                                                </span>
+                                                                                <Badge tone="ok">Resolved</Badge>
                                                                             )}
-                                                                            {comment.can_resolve && (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        toggleResolved(comment)
-                                                                                    }
-                                                                                    className="hover:text-ok"
-                                                                                >
-                                                                                    {comment.resolved
-                                                                                        ? 'Reopen'
-                                                                                        : 'Resolve'}
-                                                                                </button>
-                                                                            )}
-                                                                            {comment.can_delete && (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => remove(comment.id)}
-                                                                                    className="hover:text-danger"
-                                                                                >
-                                                                                    Delete
-                                                                                </button>
-                                                                            )}
+                                                                            <span className="ml-auto flex flex-wrap items-center gap-1">
+                                                                                {comment.can_resolve && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            toggleResolved(comment)
+                                                                                        }
+                                                                                        className={buttonClass(
+                                                                                            'ghost',
+                                                                                            'sm',
+                                                                                        )}
+                                                                                    >
+                                                                                        {comment.resolved
+                                                                                            ? 'Reopen'
+                                                                                            : 'Resolve'}
+                                                                                    </button>
+                                                                                )}
+                                                                                {comment.can_delete && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            remove(comment.id)
+                                                                                        }
+                                                                                        className={buttonClass(
+                                                                                            'danger',
+                                                                                            'sm',
+                                                                                        )}
+                                                                                    >
+                                                                                        Delete
+                                                                                    </button>
+                                                                                )}
+                                                                            </span>
                                                                         </div>
                                                                         <div
                                                                             className="md max-w-none"
@@ -167,17 +188,18 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                 ))}
                                                                 {canAnchor &&
                                                                     (openAt === key ? (
-                                                                        <div className="space-y-1.5">
+                                                                        <div className="space-y-2">
                                                                             <textarea
+                                                                                aria-label="Line comment"
                                                                                 value={draft}
                                                                                 onChange={(event) =>
                                                                                     setDraft(event.target.value)
                                                                                 }
                                                                                 rows={3}
                                                                                 placeholder="Leave a comment on this line"
-                                                                                className="w-full rounded-md border border-line bg-panel px-2.5 py-1.5 font-sans text-xs text-ink outline-none focus:border-accent"
+                                                                                className={inputClass}
                                                                             />
-                                                                            <div className="flex gap-2">
+                                                                            <div className="flex flex-wrap gap-2">
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() =>
@@ -186,7 +208,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                             line.new_line as number,
                                                                                         )
                                                                                     }
-                                                                                    className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-on-accent"
+                                                                                    className={buttonClass(
+                                                                                        'primary',
+                                                                                        'sm',
+                                                                                    )}
                                                                                 >
                                                                                     Comment
                                                                                 </button>
@@ -196,7 +221,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                         setOpenAt(null);
                                                                                         setDraft('');
                                                                                     }}
-                                                                                    className="text-xs text-muted"
+                                                                                    className={buttonClass(
+                                                                                        'ghost',
+                                                                                        'sm',
+                                                                                    )}
                                                                                 >
                                                                                     Cancel
                                                                                 </button>
@@ -209,7 +237,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                 setOpenAt(key);
                                                                                 setDraft('');
                                                                             }}
-                                                                            className="text-xs text-muted hover:underline"
+                                                                            className={buttonClass('ghost', 'sm')}
                                                                         >
                                                                             Comment on this line
                                                                         </button>

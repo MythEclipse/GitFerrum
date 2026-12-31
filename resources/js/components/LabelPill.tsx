@@ -10,10 +10,10 @@ function contrastColor(hex: string): string {
 export default function LabelPill({ label }: { label: LabelChip }) {
     return (
         <span
-            className="rounded-full px-2 py-0.5 text-xs font-medium"
+            className="inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs leading-5 font-medium ring-1 ring-black/10 ring-inset dark:ring-white/15"
             style={{ backgroundColor: `#${label.color}`, color: contrastColor(label.color) }}
         >
-            {label.name}
+            <span className="truncate">{label.name}</span>
         </span>
     );
 }

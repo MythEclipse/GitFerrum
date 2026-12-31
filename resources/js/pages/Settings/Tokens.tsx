@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton } from '../../components/Form';
+import { Card, EmptyState, Field, Input, SubmitButton, buttonClass } from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, Token, formatDate, useShared } from '../../types';
 
@@ -30,9 +30,14 @@ export default function SettingsTokens({ tokens }: Props) {
                     token is shown once, right after it is created.
                 </p>
 
-                <section className="rounded-lg border border-line bg-panel p-4 sm:p-5">
-                    <h2 className="mb-3 text-sm font-semibold">Create a token</h2>
-                    <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <Card className="p-4 sm:p-5">
+                    <h2 className="gf-section-title">Create a token</h2>
+                    <p className="mt-1 mb-4 text-sm text-muted">Give it a name that reminds you where it is used.</p>
+                    <form
+                        onSubmit={create}
+                        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                        aria-busy={form.processing}
+                    >
                         <div className="flex-1">
                             <Field label="Token name" error={form.errors.name}>
                                 <Input
@@ -43,15 +48,22 @@ export default function SettingsTokens({ tokens }: Props) {
                                 />
                             </Field>
                         </div>
-                        <SubmitButton type="submit" disabled={form.processing}>
+                        <SubmitButton type="submit" disabled={form.processing} aria-busy={form.processing}>
                             Create token
                         </SubmitButton>
                     </form>
-                </section>
+                </Card>
 
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                <Card className="overflow-hidden">
+                    <div className="border-b border-line px-4 py-3">
+                        <h2 className="gf-section-title">Your tokens</h2>
+                    </div>
                     {tokens.length === 0 ? (
-                        <p className="px-4 py-8 text-center text-sm text-muted">No tokens yet.</p>
+                        <EmptyState
+                            className="m-4 border-0"
+                            title="No tokens yet"
+                            description="Create a personal access token above to use Git over HTTP or the API."
+                        />
                     ) : (
                         <ul className="divide-y divide-line">
                             {tokens.map((token) => (
@@ -61,12 +73,16 @@ export default function SettingsTokens({ tokens }: Props) {
                                 >
                                     <div className="min-w-0">
                                         <div className="font-medium">{token.name}</div>
-                                        <div className="mt-0.5 text-xs text-muted">
-                                            <span className="font-mono">{token.token_prefix}…</span> · created{' '}
-                                            {formatDate(token.created_at)}
-                                            {token.last_used_at
-                                                ? ` · last used ${formatDate(token.last_used_at)}`
-                                                : ' · never used'}
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted gf-tabular">
+                                            <code className="rounded-sm border border-line bg-code-bg px-1.5 py-0.5 font-mono text-xs text-ink">
+                                                {token.token_prefix}…
+                                            </code>
+                                            <span>created {formatDate(token.created_at)}</span>
+                                            {token.last_used_at ? (
+                                                <span>· last used {formatDate(token.last_used_at)}</span>
+                                            ) : (
+                                                <span>· never used</span>
+                                            )}
                                         </div>
                                     </div>
                                     <button
@@ -74,7 +90,11 @@ export default function SettingsTokens({ tokens }: Props) {
                                         onClick={() =>
                                             router.delete(`/settings/tokens/${token.id}`, { preserveScroll: true })
                                         }
-                                        className="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-medium text-danger hover:bg-danger-soft"
+                                        className={buttonClass(
+                                            'ghost',
+                                            'sm',
+                                            'text-danger hover:bg-danger-soft hover:text-danger',
+                                        )}
                                     >
                                         Revoke
                                     </button>
@@ -82,7 +102,7 @@ export default function SettingsTokens({ tokens }: Props) {
                             ))}
                         </ul>
                     )}
-                </div>
+                </Card>
             </div>
         </SettingsLayout>
     );

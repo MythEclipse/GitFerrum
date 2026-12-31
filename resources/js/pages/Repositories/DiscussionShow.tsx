@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { Alert, Avatar, Card, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { DiscussionReplyView, DiscussionView, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -52,87 +53,116 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
                 canAdmin={auth.user?.is_admin}
             />
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-2xl font-semibold">
-                    <span className="text-muted">#{discussion.number}</span> {discussion.title}
-                </h1>
-                <div className="flex items-center gap-2 text-sm">
-                    <Link href={`${base}/discussions`} className="text-muted hover:underline">
-                        All discussions
-                    </Link>
-                    {can_edit && (
-                        <>
-                            <Link
-                                href={`${url}/edit`}
-                                className="inline-flex min-h-10 items-center rounded-md border border-line bg-panel px-3 text-sm font-medium transition-colors hover:border-line-strong hover:bg-sunken"
-                            >
-                                Edit
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={removeDiscussion}
-                                className="text-xs text-muted hover:text-danger"
-                            >
-                                Delete
-                            </button>
-                        </>
-                    )}
-                </div>
-            </div>
+            <PageHeader
+                eyebrow="Discussion"
+                title={
+                    <span className="inline-flex flex-wrap items-baseline gap-2">
+                        <span className="font-mono text-lg font-normal text-muted">#{discussion.number}</span>
+                        <span>{discussion.title}</span>
+                    </span>
+                }
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Avatar
+                            name={discussion.author.name || discussion.author.username}
+                            src={discussion.author.avatar_url}
+                            size="sm"
+                        />
+                        <span className="font-medium text-ink">{discussion.author.username}</span>
+                        <span>
+                            opened this on <span className="gf-tabular">{discussion.created_at.slice(0, 10)}</span>
+                        </span>
+                    </span>
+                }
+                actions={
+                    <>
+                        <Link href={`${base}/discussions`} className={buttonClass('secondary')}>
+                            All discussions
+                        </Link>
+                        {can_edit && (
+                            <>
+                                <Link href={`${url}/edit`} className={buttonClass('secondary')}>
+                                    Edit
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={removeDiscussion}
+                                    className={buttonClass('danger', 'sm')}
+                                >
+                                    Delete
+                                </button>
+                            </>
+                        )}
+                    </>
+                }
+            />
 
-            <p className="mb-2 text-xs text-muted">
-                {discussion.author.username} opened this on {discussion.created_at.slice(0, 10)}
-            </p>
             {discussion.body_html && (
-                <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: discussion.body_html }} />
+                <Card className="p-4 sm:p-5">
+                    <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: discussion.body_html }} />
+                </Card>
             )}
 
             <section className="mt-6">
-                <h2 className="mb-2 text-sm font-medium text-muted">
-                    {replies.length} repl{replies.length === 1 ? 'y' : 'ies'}
+                <h2 className="gf-eyebrow mb-3">
+                    <span className="gf-tabular">{replies.length}</span> repl{replies.length === 1 ? 'y' : 'ies'}
                 </h2>
                 <ul className="space-y-3">
                     {replies.map((reply) => (
-                        <li key={reply.id} className="rounded-lg border border-line bg-panel px-4 py-3">
-                            <div className="mb-1 flex items-center justify-between text-xs text-muted">
-                                <span className="font-medium text-ink">{reply.author.username}</span>
-                                <span className="flex items-center gap-2">
-                                    {reply.created_at.slice(0, 10)}
+                        <li key={reply.id}>
+                            <Card className="overflow-hidden">
+                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-sunken/60 px-4 py-2.5 text-xs text-muted">
+                                    <span className="flex min-w-0 items-center gap-2 text-sm">
+                                        <Avatar
+                                            name={reply.author.name || reply.author.username}
+                                            src={reply.author.avatar_url}
+                                            size="sm"
+                                        />
+                                        <span className="font-medium text-ink">{reply.author.username}</span>
+                                        <span className="gf-tabular">{reply.created_at.slice(0, 10)}</span>
+                                    </span>
                                     {reply.can_delete && (
                                         <button
                                             type="button"
                                             onClick={() => removeReply(reply)}
-                                            className="hover:text-danger"
+                                            className={buttonClass('danger', 'sm')}
                                         >
                                             Delete
                                         </button>
                                     )}
-                                </span>
-                            </div>
-                            <div className="md max-w-none" dangerouslySetInnerHTML={{ __html: reply.body_html }} />
+                                </div>
+                                <div
+                                    className="md max-w-none px-4 py-3"
+                                    dangerouslySetInnerHTML={{ __html: reply.body_html }}
+                                />
+                            </Card>
                         </li>
                     ))}
                 </ul>
             </section>
 
             {signed_in && (
-                <form onSubmit={postReply} className="mt-4 space-y-2">
-                    <textarea
-                        value={replyForm.data.body}
-                        onChange={(event) => replyForm.setData('body', event.target.value)}
-                        rows={4}
-                        placeholder="Write a reply"
-                        className="w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
-                    />
-                    {replyForm.errors.body && <p className="text-xs text-danger">{replyForm.errors.body}</p>}
-                    <button
-                        type="submit"
-                        disabled={replyForm.processing}
-                        className="inline-flex min-h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
-                    >
-                        Reply
-                    </button>
-                </form>
+                <Card className="mt-4 p-4">
+                    <form onSubmit={postReply} className="space-y-3">
+                        <Textarea
+                            aria-label="Reply"
+                            value={replyForm.data.body}
+                            onChange={(event) => replyForm.setData('body', event.target.value)}
+                            rows={4}
+                            placeholder="Write a reply"
+                        />
+                        {replyForm.errors.body && <Alert tone="error">{replyForm.errors.body}</Alert>}
+                        <div className="flex justify-end">
+                            <SubmitButton
+                                type="submit"
+                                disabled={replyForm.processing}
+                                aria-busy={replyForm.processing}
+                            >
+                                Reply
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </Card>
             )}
         </AppLayout>
     );

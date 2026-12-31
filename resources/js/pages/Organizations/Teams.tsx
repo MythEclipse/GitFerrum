@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton } from '../../components/Form';
+import { Avatar, Card, EmptyState, Field, Input, PageHeader, SubmitButton } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { OrganizationRow, SharedProps, TeamRow } from '../../types';
 
@@ -29,54 +29,63 @@ export default function OrganizationTeams({ organization, teams, can_manage }: P
                 <span className="text-faint">/</span>
                 <span className="text-ink">Teams</span>
             </nav>
-            <h1 className="mb-6 text-2xl font-semibold">Teams</h1>
+            <PageHeader eyebrow={organization.name} title="Teams" />
 
             {teams.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No teams yet.
-                </p>
+                <EmptyState
+                    title="No teams yet"
+                    description="Group organization members and grant repository access as a team."
+                />
             ) : (
-                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel text-sm">
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {teams.map((team) => (
-                        <li key={team.slug} className="px-4 py-3 transition-colors hover:bg-sunken/60">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Link
-                                    href={`/organizations/${organization.slug}/teams/${team.slug}`}
-                                    className="font-medium text-ink hover:text-accent hover:underline"
-                                >
-                                    {team.name}
-                                </Link>
-                                <span className="text-xs text-muted">
-                                    {team.member_count} {team.member_count === 1 ? 'member' : 'members'}
-                                </span>
-                            </div>
-                            {team.description && <p className="mt-0.5 text-xs text-muted">{team.description}</p>}
+                        <li key={team.slug}>
+                            <Card hover className="h-full p-4">
+                                <div className="flex items-start gap-3">
+                                    <Avatar name={team.name} size="md" />
+                                    <div className="min-w-0">
+                                        <Link
+                                            href={`/organizations/${organization.slug}/teams/${team.slug}`}
+                                            className="font-medium text-ink hover:text-accent hover:underline"
+                                        >
+                                            {team.name}
+                                        </Link>
+                                        <p className="text-xs text-muted gf-tabular">
+                                            {team.member_count} {team.member_count === 1 ? 'member' : 'members'}
+                                        </p>
+                                        {team.description && (
+                                            <p className="mt-1 text-xs text-muted">{team.description}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </Card>
                         </li>
                     ))}
                 </ul>
             )}
 
             {can_manage && (
-                <form
-                    onSubmit={createTeam}
-                    className="mt-6 max-w-xl space-y-4 rounded-lg border border-line bg-panel p-4 sm:p-5"
-                >
-                    <h2 className="text-base font-semibold">New team</h2>
-                    <Field label="Name" error={form.errors.name}>
-                        <Input
-                            value={form.data.name}
-                            onChange={(event) => form.setData('name', event.target.value)}
-                            placeholder="Core Team"
-                        />
-                    </Field>
-                    <Field label="Description" error={form.errors.description}>
-                        <Input
-                            value={form.data.description}
-                            onChange={(event) => form.setData('description', event.target.value)}
-                        />
-                    </Field>
-                    <SubmitButton disabled={form.processing}>Create team</SubmitButton>
-                </form>
+                <Card className="mt-6 max-w-xl p-4 sm:p-5">
+                    <h2 className="gf-section-title mb-4">New team</h2>
+                    <form onSubmit={createTeam} className="space-y-4" aria-busy={form.processing}>
+                        <Field label="Name" error={form.errors.name}>
+                            <Input
+                                value={form.data.name}
+                                onChange={(event) => form.setData('name', event.target.value)}
+                                placeholder="Core Team"
+                            />
+                        </Field>
+                        <Field label="Description" error={form.errors.description}>
+                            <Input
+                                value={form.data.description}
+                                onChange={(event) => form.setData('description', event.target.value)}
+                            />
+                        </Field>
+                        <SubmitButton type="submit" disabled={form.processing} aria-busy={form.processing}>
+                            Create team
+                        </SubmitButton>
+                    </form>
+                </Card>
             )}
         </AppLayout>
     );

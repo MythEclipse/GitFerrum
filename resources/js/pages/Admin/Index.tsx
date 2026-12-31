@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { Badge, Card, EmptyState, PageHeader } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AuditRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -28,40 +29,37 @@ export default function AdminIndex({ counts, audit }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin" />
-            <div className="mb-4">
-                <p className="text-xs font-medium tracking-wide text-faint uppercase">Site administration</p>
-                <h1 className="mt-1 text-2xl font-semibold">Administration</h1>
-            </div>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="overview" />
 
-            <div className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+            <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {cards.map((card) => (
-                    <Link key={card.label} href={card.href} className="bg-panel p-4 transition-colors hover:bg-sunken">
-                        <div className="text-2xl font-semibold tabular-nums">{card.value}</div>
-                        <div className="mt-0.5 text-sm text-muted">{card.label}</div>
+                    <Link key={card.label} href={card.href} className="block rounded-lg">
+                        <Card hover className="h-full p-4">
+                            <div className="gf-eyebrow">{card.label}</div>
+                            <div className="mt-1 text-2xl font-semibold gf-tabular">{card.value}</div>
+                        </Card>
                     </Link>
                 ))}
             </div>
 
-            <h2 className="mb-3 text-lg font-semibold">Recent audit activity</h2>
+            <h2 className="gf-section-title mb-3">Recent audit activity</h2>
             {audit.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    Nothing recorded yet.
-                </div>
+                <EmptyState title="Nothing recorded yet" description="Admin and security events will appear here." />
             ) : (
-                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel text-sm">
-                    {audit.map((row) => (
-                        <li key={row.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2.5">
-                            <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-muted">
-                                {row.action}
-                            </span>
-                            <span className="min-w-0 flex-1">{row.summary}</span>
-                            <span className="text-xs text-faint">
-                                {row.actor?.username ?? 'system'} · {formatDateTime(row.created_at)}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                <Card className="overflow-hidden">
+                    <ul className="divide-y divide-line text-sm">
+                        {audit.map((row) => (
+                            <li key={row.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
+                                <Badge mono>{row.action}</Badge>
+                                <span className="min-w-0 flex-1">{row.summary}</span>
+                                <span className="text-xs text-faint gf-tabular">
+                                    {row.actor?.username ?? 'system'} · {formatDateTime(row.created_at)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
             )}
         </AppLayout>
     );

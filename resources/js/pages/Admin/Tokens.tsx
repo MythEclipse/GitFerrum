@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
+import { EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminTokenRow, SharedProps, formatDateTime } from '../../types';
 
@@ -18,47 +19,58 @@ export default function AdminTokens({ tokens }: Props) {
     return (
         <AppLayout wide>
             <Head title="Admin tokens" />
-            <h1 className="mb-4 text-2xl font-semibold">Administration</h1>
+            <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="tokens" />
 
             {tokens.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No personal access tokens issued.
-                </p>
+                <EmptyState
+                    title="No personal access tokens issued"
+                    description="Tokens created by users will appear here."
+                />
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-                    <table className="w-full text-sm whitespace-nowrap">
-                        <thead className="bg-sunken text-left text-xs text-muted">
+                <div className="gf-card overflow-x-auto">
+                    <table className="gf-table whitespace-nowrap">
+                        <thead>
                             <tr>
-                                <th className="px-4 py-2.5">User</th>
-                                <th className="px-4 py-2.5">Token</th>
-                                <th className="px-4 py-2.5">Prefix</th>
-                                <th className="px-4 py-2.5">Last used</th>
-                                <th className="px-4 py-2.5">Expires</th>
-                                <th className="px-4 py-2.5">Created</th>
-                                <th className="px-4 py-2.5" />
+                                <th scope="col">User</th>
+                                <th scope="col">Token</th>
+                                <th scope="col">Prefix</th>
+                                <th scope="col">Last used</th>
+                                <th scope="col">Expires</th>
+                                <th scope="col">Created</th>
+                                <th scope="col">
+                                    <span className="sr-only">Actions</span>
+                                </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-line">
+                        <tbody>
                             {tokens.map((token) => (
                                 <tr key={token.id}>
-                                    <td className="px-4 py-2.5 font-medium">{token.user}</td>
-                                    <td className="px-4 py-2.5">{token.name}</td>
-                                    <td className="px-4 py-2.5 font-mono text-xs">{token.token_prefix}…</td>
-                                    <td className="px-4 py-2.5 text-xs text-muted">
+                                    <td className="font-medium">{token.user}</td>
+                                    <td>{token.name}</td>
+                                    <td>
+                                        <code className="rounded-sm border border-line bg-code-bg px-1.5 py-0.5 font-mono text-xs text-ink">
+                                            {token.token_prefix}…
+                                        </code>
+                                    </td>
+                                    <td className="text-xs text-muted gf-tabular">
                                         {token.last_used_at ? formatDateTime(token.last_used_at) : 'never'}
                                     </td>
-                                    <td className="px-4 py-2.5 text-xs text-muted">
+                                    <td className="text-xs text-muted gf-tabular">
                                         {token.expires_at ? formatDateTime(token.expires_at) : 'never'}
                                     </td>
-                                    <td className="px-4 py-2.5 text-xs text-muted">
+                                    <td className="text-xs text-muted gf-tabular">
                                         {formatDateTime(token.created_at)}
                                     </td>
-                                    <td className="px-4 py-2.5 text-right">
+                                    <td className="text-right">
                                         <button
                                             type="button"
                                             onClick={() => revoke(token)}
-                                            className="text-xs text-danger hover:underline"
+                                            className={buttonClass(
+                                                'ghost',
+                                                'sm',
+                                                'text-danger hover:bg-danger-soft hover:text-danger',
+                                            )}
                                         >
                                             Revoke
                                         </button>

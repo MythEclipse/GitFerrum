@@ -1,7 +1,17 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Field, Input, SubmitButton, Textarea } from '../../components/Form';
+import {
+    Badge,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    PageHeader,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { MilestoneRow, Profile, Repository, SharedProps, formatDate, useShared } from '../../types';
@@ -34,14 +44,22 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
     }
 
     return (
-        <li className="px-4 py-3">
-            <div className="mb-2 flex items-center gap-2 text-xs text-muted">
-                <span className={`rounded-full px-2 py-0.5 ${milestone.closed ? 'bg-sunken' : 'bg-ok-soft text-ok'}`}>
-                    {milestone.closed ? 'closed' : 'open'}
-                </span>
-                <span>
-                    {milestone.issue_count} {milestone.issue_count === 1 ? 'issue' : 'issues'}
-                </span>
+        <li className="px-4 py-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <Badge tone={milestone.closed ? 'neutral' : 'ok'}>{milestone.closed ? 'closed' : 'open'}</Badge>
+                    <span className="gf-tabular">
+                        {milestone.issue_count} {milestone.issue_count === 1 ? 'issue' : 'issues'}
+                    </span>
+                    {milestone.due_on && (
+                        <span>
+                            due <span className="gf-tabular">{formatDate(milestone.due_on)}</span>
+                        </span>
+                    )}
+                </div>
+                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                    Delete
+                </button>
             </div>
             <form onSubmit={save} className="space-y-3">
                 <div className="flex flex-wrap items-end gap-3">
@@ -60,7 +78,7 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
                             onChange={(event) => form.setData('due_on', event.target.value)}
                         />
                     </Field>
-                    <label className="flex items-center gap-1.5 pb-2 text-sm">
+                    <label className="flex min-h-10 items-center gap-1.5 text-sm">
                         <input
                             type="checkbox"
                             className="size-4 accent-accent"
@@ -69,12 +87,9 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
                         />
                         Closed
                     </label>
-                    <div className="flex gap-2 pb-1">
-                        <SubmitButton disabled={form.processing}>Save</SubmitButton>
-                        <button type="button" onClick={remove} className="text-xs text-muted hover:text-danger">
-                            Delete
-                        </button>
-                    </div>
+                    <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                        Save
+                    </SubmitButton>
                 </div>
                 <Field label="Description" error={form.errors.description}>
                     <Textarea
@@ -106,65 +121,65 @@ export default function Milestones({ repository, owner, milestones, can_write }:
             <Head title={`Milestones · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
-            <h1 className="mb-4 text-2xl font-semibold">Milestones</h1>
+            <PageHeader eyebrow="Issues" title="Milestones" description="Track issues toward a version or a date." />
 
             {can_write && (
-                <form
-                    onSubmit={create}
-                    className="mb-6 max-w-2xl space-y-3 rounded-lg border border-line bg-panel p-4 sm:p-5"
-                >
-                    <h2 className="text-sm font-semibold">New milestone</h2>
-                    <div className="grid gap-3 sm:grid-cols-[1.5fr_10rem]">
-                        <Field label="Title" error={form.errors.title}>
-                            <Input
-                                value={form.data.title}
-                                onChange={(event) => form.setData('title', event.target.value)}
-                                placeholder="v1.0"
+                <Card className="mb-6 max-w-2xl p-4 sm:p-5">
+                    <h2 className="gf-section-title">New milestone</h2>
+                    <form onSubmit={create} className="mt-4 space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-[1.5fr_10rem]">
+                            <Field label="Title" error={form.errors.title}>
+                                <Input
+                                    value={form.data.title}
+                                    onChange={(event) => form.setData('title', event.target.value)}
+                                    placeholder="v1.0"
+                                />
+                            </Field>
+                            <Field label="Due on" error={form.errors.due_on}>
+                                <Input
+                                    type="date"
+                                    value={form.data.due_on}
+                                    onChange={(event) => form.setData('due_on', event.target.value)}
+                                />
+                            </Field>
+                        </div>
+                        <Field label="Description" error={form.errors.description}>
+                            <Textarea
+                                rows={2}
+                                value={form.data.description}
+                                onChange={(event) => form.setData('description', event.target.value)}
                             />
                         </Field>
-                        <Field label="Due on" error={form.errors.due_on}>
-                            <Input
-                                type="date"
-                                value={form.data.due_on}
-                                onChange={(event) => form.setData('due_on', event.target.value)}
-                            />
-                        </Field>
-                    </div>
-                    <Field label="Description" error={form.errors.description}>
-                        <Textarea
-                            rows={2}
-                            value={form.data.description}
-                            onChange={(event) => form.setData('description', event.target.value)}
-                        />
-                    </Field>
-                    <SubmitButton disabled={form.processing}>Create milestone</SubmitButton>
-                </form>
+                        <SubmitButton disabled={form.processing} aria-busy={form.processing}>
+                            Create milestone
+                        </SubmitButton>
+                    </form>
+                </Card>
             )}
 
             {milestones.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                    No milestones yet.
-                </p>
+                <EmptyState
+                    title="No milestones yet."
+                    description="Milestones group issues and pull requests toward a release."
+                />
             ) : (
-                <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+                <ul className="gf-card divide-y divide-line overflow-hidden">
                     {milestones.map((milestone) =>
                         can_write ? (
                             <MilestoneEditor key={milestone.id} base={base} milestone={milestone} />
                         ) : (
                             <li key={milestone.id} className="px-4 py-3">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-medium">{milestone.title}</span>
-                                    <span
-                                        className={`rounded-full px-2 py-0.5 text-xs ${
-                                            milestone.closed ? 'bg-sunken text-muted' : 'bg-ok-soft text-ok'
-                                        }`}
-                                    >
+                                    <span className="font-medium text-ink">{milestone.title}</span>
+                                    <Badge tone={milestone.closed ? 'neutral' : 'ok'}>
                                         {milestone.closed ? 'closed' : 'open'}
-                                    </span>
+                                    </Badge>
                                     {milestone.due_on && (
-                                        <span className="text-xs text-muted">due {formatDate(milestone.due_on)}</span>
+                                        <span className="text-xs text-muted">
+                                            due <span className="gf-tabular">{formatDate(milestone.due_on)}</span>
+                                        </span>
                                     )}
-                                    <span className="text-xs text-muted">
+                                    <span className="gf-tabular text-xs text-muted">
                                         {milestone.issue_count} {milestone.issue_count === 1 ? 'issue' : 'issues'}
                                     </span>
                                 </div>

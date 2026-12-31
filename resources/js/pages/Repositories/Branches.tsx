@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { BranchRow, Profile, Repository, SharedProps, formatDate, useShared } from '../../types';
@@ -20,45 +21,52 @@ export default function RepositoryBranches({ repository, owner, branches, can_ad
             <Head title={`Branches · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="branches" canAdmin={can_admin} />
 
-            <div className="overflow-hidden rounded-lg border border-line bg-panel">
-                {branches.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-sm text-muted">No branches yet.</p>
-                ) : (
+            <PageHeader
+                eyebrow="Code"
+                title="Branches"
+                description={
+                    <span className="gf-tabular">
+                        {branches.length} {branches.length === 1 ? 'branch' : 'branches'}
+                    </span>
+                }
+            />
+
+            {branches.length === 0 ? (
+                <EmptyState title="No branches yet." />
+            ) : (
+                <div className="gf-card overflow-hidden">
                     <ul className="divide-y divide-line">
                         {branches.map((branch) => (
                             <li
                                 key={branch.name}
-                                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-sunken/60"
+                                className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-panel-hover"
                             >
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <Link
                                             href={`${base}/tree/${branch.name}`}
-                                            className="font-mono font-medium hover:underline"
+                                            className="font-mono font-medium text-ink hover:text-accent hover:underline"
                                         >
                                             {branch.name}
                                         </Link>
-                                        {branch.is_default && (
-                                            <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
-                                                default
-                                            </span>
-                                        )}
+                                        {branch.is_default && <Badge tone="info">default</Badge>}
                                     </div>
                                     <p className="truncate text-xs text-muted">
-                                        {branch.title || 'No commits'} · {formatDate(branch.time)}
+                                        {branch.title || 'No commits'} ·{' '}
+                                        <span className="gf-tabular">{formatDate(branch.time)}</span>
                                     </p>
                                 </div>
                                 <Link
                                     href={`${base}/commit/${branch.target}`}
-                                    className="shrink-0 rounded border border-line px-2 py-0.5 font-mono text-xs hover:underline"
+                                    className={buttonClass('secondary', 'sm', 'shrink-0 font-mono')}
                                 >
                                     {branch.target.slice(0, 7)}
                                 </Link>
                             </li>
                         ))}
                     </ul>
-                )}
-            </div>
+                </div>
+            )}
         </AppLayout>
     );
 }

@@ -6,6 +6,7 @@ name: Release
 #            -> docker (multi-arch GHCR reusing prebuilt musl archives)
 on:
     push:
+        branches: [main]
         tags: ['v*']
     workflow_dispatch:
         inputs:
@@ -44,8 +45,73 @@ env:
     BIN_NAME: GitFerrum
 
 jobs:
+    version:
+        name: Bump version and push tag
+        if: >-
+            github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+            !startsWith(github.event.head_commit.message, 'chore(release): v')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        outputs:
+            version: ${{ steps.bump.outputs.version }}
+            tag: ${{ steps.bump.outputs.tag }}
+            bumped: ${{ steps.bump.outputs.bumped }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: true
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - name: Bump version in every manifest and push the vX.Y.Z tag
+              id: bump
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  set -euo pipefail
+                  bumped=false
+                  subject=$(git log -1 --format=%s)
+                  author=$(git log -1 --format=%an)
+                  if [[ "$subject" =~ ^chore\(release\):\ v[0-9]+\.[0-9]+\.[0-9]+$ && "$author" == "github-actions[bot]" ]]; then
+                      echo "HEAD is already an automated release commit; skipping bump"
+                      echo "bumped=$bumped" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git fetch origin main --tags
+                  git rebase origin/main
+
+                  VERSION=$(node scripts/release-version.mjs)
+                  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version: $VERSION" >&2; exit 1; }
+                  node scripts/release-version.mjs --write
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+                  for f in Cargo.toml Cargo.lock package.json package-lock.json; do
+                      [ -f "$f" ] && git add "$f"
+                  done
+                  if ! git diff --cached --quiet; then
+                      git commit -m "chore(release): v$VERSION"
+                  fi
+                  if ! git rev-parse "v$VERSION" >/dev/null 2>&1; then
+                      git tag -a "v$VERSION" -m "v$VERSION"
+                  fi
+                  git push origin HEAD:main
+                  git push origin "v$VERSION"
+                  echo "bumped=true" >> "$GITHUB_OUTPUT"
+
     validate:
         name: Validate release tag
+        needs: version
+        if: >-
+            always() &&
+            (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' ||
+             (github.ref == 'refs/heads/main' && needs.version.result == 'success' && needs.version.outputs.bumped == 'true'))
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         outputs:
@@ -57,12 +123,13 @@ jobs:
         steps:
             - uses: actions/checkout@v7
               with:
-                  ref: ${{ inputs.release_tag || github.ref }}
+                  fetch-depth: 0
 
             - name: Check tag matches Cargo.toml
               id: meta
               env:
                   INPUT_TAG: ${{ inputs.release_tag }}
+                  VERSION_TAG: ${{ needs.version.outputs.tag }}
                   EVENT: ${{ github.event_name }}
                   REF: ${{ github.ref }}
                   REF_NAME: ${{ github.ref_name }}
@@ -73,15 +140,27 @@ jobs:
                   set -euo pipefail
                   if [[ "$EVENT" == "push" && "$REF" == refs/tags/v* ]]; then
                       TAG="${REF#refs/tags/}"
+                      git checkout "$REF"
+                      PUBLISH_RELEASE="true"
+                      PUBLISH_DOCKER="true"
+                  elif [[ "$EVENT" == "push" && "$REF" == refs/heads/main ]]; then
+                      TAG="$VERSION_TAG"
+                      [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version job produced no tag"; exit 1; }
+                      git fetch --force --tags origin "refs/tags/$TAG:refs/tags/$TAG"
+                      git checkout "refs/tags/$TAG"
                       PUBLISH_RELEASE="true"
                       PUBLISH_DOCKER="true"
                   elif [[ -n "$INPUT_TAG" ]]; then
                       TAG="$INPUT_TAG"
+                      git fetch --force --tags origin "refs/tags/$TAG:refs/tags/$TAG"
+                      git checkout "refs/tags/$TAG"
                       PUBLISH_RELEASE="${INPUT_PUBLISH_RELEASE:-true}"
                       PUBLISH_DOCKER="${INPUT_PUBLISH_DOCKER:-true}"
                   else
                       CARGO_VER=$(sed -n '/^\[package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
                       TAG="v${CARGO_VER}"
+                      git fetch --force --tags origin
+                      git checkout "refs/tags/$TAG"
                       PUBLISH_RELEASE="${INPUT_PUBLISH_RELEASE:-true}"
                       PUBLISH_DOCKER="${INPUT_PUBLISH_DOCKER:-true}"
                   fi

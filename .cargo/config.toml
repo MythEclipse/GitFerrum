@@ -1,1 +1,7 @@
 include = [{ path = "config.local.toml", optional = true }]
+
+[env]
+# Rust's bundled musl CRT objects plus this linker flag produce a static PIE
+# executable that runs in alpine:3.21 without a glibc compatibility shim.
+CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS = "-C link-self-contained=yes"
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS = "-C link-self-contained=yes"

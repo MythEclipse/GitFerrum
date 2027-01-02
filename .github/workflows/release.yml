@@ -1,0 +1,302 @@
+name: Release
+
+# Unified release pipeline:
+#   1. validate  - tag must match Cargo.toml's [package].version, ensure the GH Release exists
+#   2. frontend  - build public/build/ once with Node 24
+#   3. build     - static musl binary once per arch (amd64 + arm64), package
+#                  GitFerrum-linux-<arch>.tar.gz and upload to the GitHub Release
+#   4. docker    - stage BOTH prebuilt binaries into one context and push a multi-arch
+#                  alpine:3.21 image using buildx + QEMU.
+on:
+    push:
+        tags: ["v*"]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: "Existing vX.Y.Z tag to (re)publish"
+                required: true
+                type: string
+
+permissions:
+    contents: write
+    packages: write
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    validate:
+        name: Validate tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            tag: ${{ steps.version.outputs.tag }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref }}
+                  fetch-depth: 1
+
+            - name: Validate tag matches Cargo.toml version
+              id: version
+              env:
+                  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+              run: |
+                  set -Eeuo pipefail
+                  # Only [package].version is anchored at column 0 in Cargo.toml;
+                  # dependency versions are indented or inline tables.
+                  version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+                  if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+                    echo "::error::Cargo.toml version '$version' is not a Docker-safe semver version"
+                    exit 1
+                  fi
+                  if ! [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+                    echo "::error::release tag '$RELEASE_TAG' is not a valid vX.Y.Z tag"
+                    exit 1
+                  fi
+                  if [[ "v${version}" != "$RELEASE_TAG" ]]; then
+                    echo "::error::tag '$RELEASE_TAG' does not match Cargo.toml version 'v${version}'"
+                    exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+                  echo "Releasing $RELEASE_TAG (Cargo.toml version $version)"
+
+            # Created once here so the parallel matrix legs only upload archives
+            # and cannot race each other on `gh release create`.
+            - name: Ensure GitHub Release exists
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAG: ${{ inputs.tag || github.ref_name }}
+              run: |
+                  set -Eeuo pipefail
+                  if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+                    gh release create "$TAG" --repo "${{ github.repository }}" \
+                      --title "GitFerrum $TAG" --generate-notes
+                  fi
+
+    frontend:
+        name: Build frontend assets
+        needs: validate
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref }}
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build assets
+              run: npm run build
+
+            - name: Verify built assets
+              run: |
+                  set -Eeuo pipefail
+                  rm -f public/hot
+                  test -f public/build/manifest.json
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: frontend-public
+                  path: public
+                  retention-days: 1
+                  if-no-files-found: error
+
+    build:
+        name: Build musl (${{ matrix.arch }})
+        needs: [validate, frontend]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - arch: amd64
+                      target: x86_64-unknown-linux-musl
+                      runner: ubuntu-24.04
+                    - arch: arm64
+                      target: aarch64-unknown-linux-musl
+                      runner: ubuntu-24.04-arm
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            # LTO + one codegen unit reduce the large generic dependency graph;
+            # symbol stripping is also required for the <50 MB runtime image.
+            CARGO_PROFILE_RELEASE_LTO: true
+            CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+            CARGO_PROFILE_RELEASE_STRIP: symbols
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref }}
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: ${{ matrix.target }}
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: musl-${{ matrix.arch }}
+                  cache-on-failure: true
+
+            # musl-tools supplies the arch's musl-gcc (needed by mimalloc and other
+            # C dependencies); cmake is needed by the rustls/crypto backend.
+            - name: Install musl build tools
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends musl-tools cmake
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: frontend-public
+                  path: public
+
+            - name: Build release binary (static musl)
+              run: cargo build --release --locked --target ${{ matrix.target }} --bin GitFerrum
+
+            - name: Package release archive
+              env:
+                  ARCH: ${{ matrix.arch }}
+                  TARGET: ${{ matrix.target }}
+                  TAG: ${{ needs.validate.outputs.tag }}
+              run: |
+                  set -Eeuo pipefail
+                  archive="GitFerrum-linux-${ARCH}.tar.gz"
+                  rm -rf payload "$archive" "${archive}.sha256"
+                  mkdir -p payload/public payload/resources payload/database
+                  cp "target/${TARGET}/release/GitFerrum" payload/GitFerrum
+                  strip payload/GitFerrum 2>/dev/null || true
+                  chmod 0755 payload/GitFerrum
+                  file payload/GitFerrum || true
+                  cp -a public/. payload/public/
+                  rm -f payload/public/hot
+                  cp -a resources/views payload/resources/views
+                  cp -a database/migrations payload/database/migrations
+                  cp -a deploy payload/deploy
+                  cp .env.example payload/.env.example
+                  cp CHANGELOG.md payload/CHANGELOG.md
+                  echo "$TAG" > payload/.deploy-sha
+                  test -f payload/public/build/manifest.json
+                  test -f payload/resources/views/app.html
+                  test -f payload/deploy/deploy.sh
+                  tar -C payload -czf "$archive" .
+                  sha256sum "$archive" | awk '{print $1}' > "${archive}.sha256"
+                  ls -lh "$archive" "${archive}.sha256"
+                  find payload -maxdepth 3 | sort | head -30
+
+            - name: Upload archive to GitHub Release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAG: ${{ needs.validate.outputs.tag }}
+                  ARCH: ${{ matrix.arch }}
+              run: |
+                  set -Eeuo pipefail
+                  archive="GitFerrum-linux-${ARCH}.tar.gz"
+                  gh release upload "$TAG" "$archive" "${archive}.sha256" \
+                    --repo "${{ github.repository }}" --clobber
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: release-musl-${{ matrix.arch }}
+                  path: |
+                      GitFerrum-linux-${{ matrix.arch }}.tar.gz
+                      GitFerrum-linux-${{ matrix.arch }}.sha256
+                  retention-days: 1
+                  if-no-files-found: error
+
+    docker:
+        name: Publish multi-arch image
+        needs: [validate, build]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref }}
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: release-musl-amd64
+                  path: /tmp/release-amd64
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: release-musl-arm64
+                  path: /tmp/release-arm64
+
+            - name: Stage multi-arch Docker context
+              run: |
+                  set -Eeuo pipefail
+                  rm -rf /tmp/docker-ctx /tmp/unpack-amd64 /tmp/unpack-arm64
+                  mkdir -p /tmp/docker-ctx/amd64 /tmp/docker-ctx/arm64
+                  for arch in amd64 arm64; do
+                    archive="GitFerrum-linux-${arch}.tar.gz"
+                    (cd "/tmp/release-${arch}" && echo "$(cat "${archive}.sha256")  ${archive}" | sha256sum -c -)
+                    mkdir -p "/tmp/unpack-${arch}"
+                    tar -xzf "/tmp/release-${arch}/${archive}" -C "/tmp/unpack-${arch}"
+                    cp "/tmp/unpack-${arch}/GitFerrum" "/tmp/docker-ctx/${arch}/GitFerrum"
+                    chmod 0755 "/tmp/docker-ctx/${arch}/GitFerrum"
+                  done
+                  cp -a /tmp/unpack-amd64/public /tmp/docker-ctx/public
+                  cp -a /tmp/unpack-amd64/resources /tmp/docker-ctx/resources
+                  cp -a /tmp/unpack-amd64/database /tmp/docker-ctx/database
+                  cp -a /tmp/unpack-amd64/deploy /tmp/docker-ctx/deploy
+                  cp Dockerfile /tmp/docker-ctx/Dockerfile
+                  test -f /tmp/docker-ctx/public/build/manifest.json
+                  ls -la /tmp/docker-ctx /tmp/docker-ctx/amd64 /tmp/docker-ctx/arm64
+
+            - uses: docker/setup-qemu-action@v3
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Log in to GHCR
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and push multi-arch image
+              id: push
+              uses: docker/build-push-action@v6
+              with:
+                  context: /tmp/docker-ctx
+                  file: /tmp/docker-ctx/Dockerfile
+                  platforms: linux/amd64,linux/arm64
+                  push: true
+                  build-args: APP_VERSION=${{ needs.validate.outputs.version }}
+                  tags: |
+                      ghcr.io/mytheclipse/gitferrum:${{ needs.validate.outputs.version }}
+                      ghcr.io/mytheclipse/gitferrum:latest
+                  labels: |
+                      org.opencontainers.image.source=https://github.com/${{ github.repository }}
+                      org.opencontainers.image.revision=${{ github.sha }}
+                      org.opencontainers.image.version=${{ needs.validate.outputs.version }}
+                      org.opencontainers.image.title=GitFerrum
+
+            - name: Verify the published manifest
+              env:
+                  IMAGE: ghcr.io/mytheclipse/gitferrum:${{ needs.validate.outputs.version }}
+                  DIGEST: ${{ steps.push.outputs.digest }}
+              run: |
+                  set -Eeuo pipefail
+                  [[ -n "$DIGEST" ]] || { echo "::error::buildx reported no digest"; exit 1; }
+                  published=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')
+                  [[ "$published" = "$DIGEST" ]] || {
+                    echo "::error::$IMAGE resolves to $published, expected $DIGEST"
+                    exit 1
+                  }
+                  echo "$IMAGE -> $published"

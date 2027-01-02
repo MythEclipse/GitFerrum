@@ -8,6 +8,8 @@ All notable changes to GitFerrum are recorded here. The format follows
 
 ### Added
 
+- Unified CI/CD pipeline: build once per architecture (x86_64 and aarch64 musl), publish GitHub release artifacts, then build multi-arch Docker images (amd64 + arm64) with per-architecture caching and reuse of the prebuilt binaries.
+
 - Laravel for Rust application scaffold with welcome and error pages, Inertia + React + TypeScript + Tailwind frontend, and PostgreSQL database.
 - Git repositories with smart HTTP transport (upload-pack, receive-pack), protocol v0/v1 fallback, and an in-browser code browser and file editor.
 - Git over SSH: clone, fetch, and push authenticated by account keys and repository deploy keys, enforcing the same rules as HTTP.

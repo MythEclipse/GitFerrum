@@ -3,8 +3,8 @@ name: Deploy
 # Deploys main to the deployment host as a native systemd service behind the
 # site URL.
 #
-# The runner never pushes a payload. It builds the release binary and the
-# dashboard bundle, uploads them as a workflow artifact, then asks the host to
+# The runner never pushes a payload. It builds a static musl release binary and
+# the dashboard bundle, uploads them as a workflow artifact, then asks the host to
 # deploy over an SSH key whose forced command is a deploy dispatcher
 # (`deploy <run-id> <sha>`). The host pulls the artifact of that run from the
 # GitHub API with its own gh login, verifies the digest, installs the release,
@@ -59,14 +59,14 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+            - uses: dtolnay/rust-toolchain@stable
               with:
                   components: rustfmt, clippy
 
             - name: Check formatting
               run: cargo fmt --check
 
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+            - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
 
@@ -100,19 +100,38 @@ jobs:
         name: Build release payload
         needs: [rust, frontend]
         runs-on: ubuntu-latest
+        timeout-minutes: 45
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            CARGO_PROFILE_RELEASE_LTO: true
+            CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+            CARGO_PROFILE_RELEASE_STRIP: symbols
+            # The host runs a static musl binary: no glibc version to match, and
+            # the same artifact shape release.yml publishes.
+            TARGET: x86_64-unknown-linux-musl
         steps:
             - uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+            - uses: dtolnay/rust-toolchain@stable
               with:
+                  targets: x86_64-unknown-linux-musl
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: musl-amd64
                   cache-on-failure: true
+
+            - name: Install musl build tools
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends musl-tools cmake
 
             # --locked refuses to update Cargo.lock, so the deployed binary is built
             # from exactly the dependency versions that were committed and tested.
-            - name: Build the release binary
-              run: cargo build --release --locked
+            - name: Build the release binary (static musl)
+              run: cargo build --release --locked --target "$TARGET" --bin GitFerrum
 
             - uses: actions/setup-node@v7
               with:
@@ -133,18 +152,24 @@ jobs:
               run: |
                   set -euo pipefail
                   rm -rf payload
-                  mkdir -p payload/public payload/resources
-                  cp target/release/GitFerrum payload/GitFerrum
+                  mkdir -p payload/public payload/resources payload/database
+                  cp "target/${TARGET}/release/GitFerrum" payload/GitFerrum
+                  strip payload/GitFerrum 2>/dev/null || true
                   chmod 0755 payload/GitFerrum
+                  file payload/GitFerrum || true
                   cp -a public/. payload/public/
                   rm -f payload/public/hot
                   cp -a resources/views payload/resources/views
+                  cp -a database/migrations payload/database/migrations
+                  cp -a deploy payload/deploy
+                  test -f payload/public/build/manifest.json
+                  test -f payload/resources/views/app.html
                   tar -C payload -czf payload.tar.gz .
                   sha256sum payload.tar.gz | awk '{print $1}' > payload.sha256
                   ls -l payload.tar.gz payload.sha256
                   find payload -maxdepth 3 | sort | head -30
 
-            - uses: actions/upload-artifact@v7
+            - uses: actions/upload-artifact@v4
               with:
                   name: gitferrum-release
                   path: |

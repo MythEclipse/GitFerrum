@@ -21,7 +21,7 @@ const statusTone: Record<WorkflowStatus, 'ok' | 'danger' | 'neutral' | 'info' | 
 
 export default function AdminJobs({ runs, queued_jobs, running_jobs }: Props) {
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin jobs" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="jobs" />

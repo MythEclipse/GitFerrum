@@ -22,6 +22,12 @@ export function pageData(
         version: '',
         props: {
             auth: { user: { id: 1, ...owner, is_admin: true } },
+            user: { id: 1, ...owner, email: 'tester@example.com', email_verified_at: owner.created_at },
+            repositories: [],
+            activity: [],
+            tokens: [],
+            two_factor_enabled: false,
+            two_factor_pending: false,
             errors: {},
             social_providers: [],
             registration_enabled: true,

@@ -37,7 +37,7 @@ export default function Discussions({ repository, owner, discussions, signed_in 
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Discussions · ${owner.username}/${repository.name}`} />
             <RepoHeader
                 owner={owner.username}

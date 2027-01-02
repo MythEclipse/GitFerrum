@@ -54,7 +54,7 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${discussion.title} · Discussions · ${owner.username}/${repository.name}`} />
             <RepoHeader
                 owner={owner.username}

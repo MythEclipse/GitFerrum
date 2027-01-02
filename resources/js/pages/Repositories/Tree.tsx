@@ -38,7 +38,7 @@ export default function RepositoryTree({
     }));
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${owner.username}/${repository.name} at ${reference}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 

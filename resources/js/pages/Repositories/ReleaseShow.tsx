@@ -26,7 +26,7 @@ export default function ReleaseShow({ repository, owner, release, can_edit, can_
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${release.name} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" canAdmin={can_edit} />
 

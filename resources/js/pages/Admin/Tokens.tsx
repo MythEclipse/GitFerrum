@@ -18,7 +18,7 @@ export default function AdminTokens({ tokens }: Props) {
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin tokens" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="tokens" />

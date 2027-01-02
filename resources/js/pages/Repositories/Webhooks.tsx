@@ -181,7 +181,7 @@ export default function Webhooks({ repository, owner, webhooks, events }: Props)
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Webhooks · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="settings" canAdmin />
 

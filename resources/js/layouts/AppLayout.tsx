@@ -9,7 +9,6 @@ import { SharedProps, useShared } from '../types';
 
 interface Props {
     children: ReactNode;
-    wide?: boolean;
 }
 
 const navItems = [
@@ -28,7 +27,7 @@ function UnreadCount({ count }: { count: number }) {
     );
 }
 
-export default function AppLayout({ children, wide = false }: Props) {
+export default function AppLayout({ children }: Props) {
     const { auth, status, notifications_unread, registration_enabled } = useShared<SharedProps>();
     const user = auth?.user;
     const { url } = usePage();
@@ -54,11 +53,10 @@ export default function AppLayout({ children, wide = false }: Props) {
 
     const active = (href: string) => url === href || url.startsWith(`${href}/`);
     const links = user ? [...navItems, ...(user.is_admin ? [{ href: '/admin', label: 'Admin' }] : [])] : [];
-    const container = wide ? 'max-w-7xl' : 'max-w-reading';
     const unread = notifications_unread ?? 0;
 
     return (
-        <div className="min-h-dvh bg-ground text-ink">
+        <div className="flex min-h-dvh flex-col bg-ground text-ink">
             <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-md focus:border focus:border-accent focus:bg-panel focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-pop"
@@ -67,7 +65,7 @@ export default function AppLayout({ children, wide = false }: Props) {
             </a>
 
             <header className="sticky top-0 z-30 border-b border-line bg-ground/90 backdrop-blur-md">
-                <div className={`mx-auto flex h-14 ${container} items-center gap-3 px-4 sm:px-6`}>
+                <div className="gf-shell flex h-14 items-center gap-3">
                     <Link href="/" className="inline-flex min-h-10 shrink-0 items-center gap-2 font-semibold">
                         <BrandMark />
                         <span className="text-[0.95rem] tracking-[-0.01em]">GitFerrum</span>
@@ -183,7 +181,7 @@ export default function AppLayout({ children, wide = false }: Props) {
                         id="mobile-menu"
                         className="border-t border-line bg-panel/95 shadow-pop backdrop-blur-md md:hidden"
                     >
-                        <nav aria-label="Mobile" className={`mx-auto ${container} space-y-1 px-4 py-3 sm:px-6`}>
+                        <nav aria-label="Mobile" className="gf-shell space-y-1 py-3">
                             {links.map((item) => {
                                 const current = active(item.href);
                                 return (
@@ -238,7 +236,7 @@ export default function AppLayout({ children, wide = false }: Props) {
             </header>
 
             {status && !statusDismissed && (
-                <div className={`mx-auto mt-4 ${container} px-4 sm:px-6`}>
+                <div className="gf-shell mt-4">
                     <div
                         role="status"
                         className="flex items-start gap-2.5 rounded-md border border-ok/40 bg-ok-soft px-4 py-3 text-sm text-ok"
@@ -279,12 +277,12 @@ export default function AppLayout({ children, wide = false }: Props) {
             <main
                 id="main-content"
                 tabIndex={-1}
-                className={`gf-page-enter mx-auto ${container} px-4 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-6 sm:py-8`}
+                className="gf-shell gf-page-enter flex-1 py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:py-8"
             >
                 {children}
             </main>
 
-            <footer className={`mx-auto ${container} px-4 pb-8 sm:px-6`}>
+            <footer className="gf-shell pb-8">
                 <div className="flex flex-col gap-3 border-t border-line pt-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <Link href="/" className="inline-flex min-h-10 items-center gap-2 font-semibold text-ink">

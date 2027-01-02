@@ -25,7 +25,7 @@ export default function SettingsTokens({ tokens }: Props) {
     return (
         <SettingsLayout title="Access tokens">
             <Head title="Access tokens" />
-            <div className="max-w-2xl space-y-6">
+            <div className="gf-settings-grid">
                 <p className="text-sm text-pretty text-muted">
                     Personal access tokens work as the password for Git over HTTP and as Bearer tokens for the API. The
                     token is shown once, right after it is created.

@@ -41,7 +41,7 @@ export default function RepositoryCreate({ owner }: Props) {
                 description="A repository starts empty. Push an initial commit to fill it."
             />
             <Card>
-                <form onSubmit={submit} className="max-w-2xl space-y-5 p-4 sm:p-6">
+                <form onSubmit={submit} className="space-y-5 p-4 sm:p-6">
                     {(errors.name || errors.description || errors.visibility) && (
                         <Alert>Please fix the highlighted fields and try again.</Alert>
                     )}

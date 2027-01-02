@@ -19,7 +19,7 @@ export default function RepositoryCommit({ repository, owner, commit, changes, c
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${commit.short_id} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="commits" canAdmin={can_admin} />
 

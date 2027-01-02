@@ -136,7 +136,7 @@ export default function RepositorySettings({
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Settings · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="settings" canAdmin />
 

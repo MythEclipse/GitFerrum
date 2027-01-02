@@ -119,14 +119,14 @@ export default function Milestones({ repository, owner, milestones, can_write }:
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Milestones · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
             <PageHeader eyebrow="Issues" title="Milestones" description="Track issues toward a version or a date." />
 
             {can_write && (
-                <Card className="mb-6 max-w-2xl p-4 sm:p-5">
+                <Card className="mb-6 p-4 sm:p-5">
                     <h2 className="gf-section-title">New milestone</h2>
                     <form onSubmit={create} className="mt-4 space-y-3">
                         <div className="grid gap-3 sm:grid-cols-[1.5fr_10rem]">

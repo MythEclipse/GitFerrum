@@ -18,7 +18,7 @@ export default function AdminOrganizations({ organizations }: Props) {
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin organizations" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="organizations" />

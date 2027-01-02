@@ -16,7 +16,7 @@ export default function OrganizationCreate() {
         <AppLayout>
             <Head title="New organization" />
             <PageHeader eyebrow="Teams" title="New organization" />
-            <Card className="max-w-2xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-4" aria-busy={form.processing}>
                     <Field label="Name" error={form.errors.name}>
                         <Input

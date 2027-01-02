@@ -48,7 +48,7 @@ export default function PullRequestCreate({ repository, owner, branches, can_adm
                     {branches.length === 0 ? 'no branches yet' : 'only one branch'}. Push a new branch first.
                 </Alert>
             ) : (
-                <Card className="max-w-3xl p-4 sm:p-6">
+                <Card className="p-4 sm:p-6">
                     <form onSubmit={submit} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
                             <Field label="Source branch" error={form.errors.source_branch}>

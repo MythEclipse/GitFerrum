@@ -18,7 +18,7 @@ export default function WikiIndex({ repository, owner, pages, can_write }: Props
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Wiki · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="wiki" canAdmin={auth.user?.is_admin} />
 

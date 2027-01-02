@@ -35,7 +35,7 @@ export default function SettingsTwoFactor({ enabled, pending_secret, otpauth_url
     return (
         <SettingsLayout title="Two-factor authentication">
             <Head title="Two-factor authentication" />
-            <div className="max-w-2xl space-y-6">
+            <div className="gf-settings-grid">
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={enabled ? 'ok' : pending_secret ? 'warn' : 'neutral'}>
                         {enabled ? 'Enabled' : pending_secret ? 'Setup in progress' : 'Off'}

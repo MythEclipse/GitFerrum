@@ -93,7 +93,7 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`#${issue.number} ${issue.title} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 

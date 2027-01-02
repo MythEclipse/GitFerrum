@@ -85,7 +85,7 @@ export default function Issues({
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Issues · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" canAdmin={false} />
 

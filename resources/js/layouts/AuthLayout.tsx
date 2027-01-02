@@ -18,13 +18,12 @@ const points = [
     ['03', 'Organizations, teams and access tokens'],
 ];
 
-/** Split auth screen: atmospheric brand panel on large screens, centred card everywhere. */
 export default function AuthLayout({ title, heading, lead, children, footer }: Props) {
     return (
         <>
             <Head title={title} />
             <div className="relative flex min-h-dvh flex-col bg-ground text-ink">
-                <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+                <header className="gf-shell relative z-10 flex items-center justify-between gap-3 border-b border-line py-4">
                     <Link href="/" className="flex min-h-10 items-center gap-2 font-semibold">
                         <BrandMark />
                         <span className="text-[0.95rem] tracking-[-0.01em]">GitFerrum</span>
@@ -40,14 +39,14 @@ export default function AuthLayout({ title, heading, lead, children, footer }: P
                     </div>
                 </header>
 
-                <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-                    <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.05fr_minmax(0,0.95fr)] lg:gap-16">
-                        <section className="relative hidden overflow-hidden rounded-xl border border-line bg-panel/70 p-8 lg:block">
+                <main className="relative z-10 grid flex-1">
+                    <div className="grid w-full min-w-0 lg:grid-cols-2">
+                        <section className="relative hidden min-w-0 overflow-hidden border-r border-line bg-panel/70 p-[clamp(2rem,5vw,6rem)] lg:flex lg:items-center">
                             <div
                                 aria-hidden="true"
                                 className="gf-grid pointer-events-none absolute inset-0 opacity-80"
                             />
-                            <div className="relative">
+                            <div className="relative w-full">
                                 <div className="flex items-center gap-3">
                                     <BrandMark size="lg" />
                                     <div>
@@ -69,14 +68,16 @@ export default function AuthLayout({ title, heading, lead, children, footer }: P
                             </div>
                         </section>
 
-                        <div className="mx-auto w-full max-w-md lg:max-w-none">
-                            <div className="gf-card rounded-xl p-6 shadow-pop sm:p-8">
+                        <div className="flex min-w-0 flex-col items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
+                            <div className="w-full max-w-md">
                                 <div aria-hidden="true" className="mb-5 h-0.5 w-8 rounded-full bg-accent" />
                                 <h1 className="text-2xl font-semibold tracking-[-0.02em] text-balance">{heading}</h1>
                                 {lead && <p className="mt-1.5 text-sm text-pretty text-muted">{lead}</p>}
                                 <div className="mt-6">{children}</div>
                             </div>
-                            {footer && <div className="mt-5 text-center text-sm text-muted">{footer}</div>}
+                            {footer && (
+                                <div className="mt-5 w-full max-w-md text-center text-sm text-muted">{footer}</div>
+                            )}
                         </div>
                     </div>
                 </main>

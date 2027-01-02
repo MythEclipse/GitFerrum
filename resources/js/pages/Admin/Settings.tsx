@@ -25,12 +25,12 @@ export default function AdminSettings({ registration_enabled, maintenance_mode, 
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin settings" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="settings" />
 
-            <Card className="max-w-2xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-5" aria-busy={form.processing}>
                     <h2 className="gf-section-title">Site settings</h2>
 

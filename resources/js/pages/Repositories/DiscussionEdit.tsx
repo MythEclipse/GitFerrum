@@ -46,7 +46,7 @@ export default function DiscussionEdit({ repository, owner, discussion }: Props)
                 }
             />
 
-            <Card className="max-w-3xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-4">
                     <Field label="Title" error={form.errors.title}>
                         <Input

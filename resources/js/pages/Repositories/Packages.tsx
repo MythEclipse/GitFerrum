@@ -16,7 +16,7 @@ export default function Packages({ repository, owner, packages }: Props) {
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Packages · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="packages" />
 

@@ -97,7 +97,7 @@ export default function Labels({ repository, owner, labels, can_write }: Props) 
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Labels · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="issues" />
 
@@ -108,7 +108,7 @@ export default function Labels({ repository, owner, labels, can_write }: Props) 
             />
 
             {can_write && (
-                <Card className="mb-6 max-w-3xl p-4 sm:p-5">
+                <Card className="mb-6 p-4 sm:p-5">
                     <h2 className="gf-section-title">New label</h2>
                     <form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-[1fr_8rem_1.5fr_auto]">
                         <Field label="Name" error={form.errors.name}>

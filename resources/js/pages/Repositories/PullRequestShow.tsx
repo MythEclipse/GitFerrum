@@ -165,7 +165,7 @@ export default function PullRequestShow({
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`#${pull.number} ${pull.title} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="pulls" />
 

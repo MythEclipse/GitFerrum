@@ -41,7 +41,7 @@ export default function OrganizationEdit({ organization }: Props) {
         <AppLayout>
             <Head title={`Edit ${organization.name}`} />
             <PageHeader eyebrow="Teams" title={`Edit ${organization.name}`} />
-            <Card className="max-w-2xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-4" aria-busy={form.processing}>
                     <Field label="Name" error={form.errors.name}>
                         <Input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />

@@ -59,7 +59,7 @@ export default function RepositoryShow({
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 

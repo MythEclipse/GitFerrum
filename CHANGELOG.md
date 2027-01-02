@@ -8,6 +8,8 @@ All notable changes to GitFerrum are recorded here. The format follows
 
 ### Added
 
+- Unified CI/CD pipeline: build once per architecture (x86_64 and aarch64 musl), publish GitHub release artifacts, then build multi-arch Docker images (amd64 + arm64) with per-architecture caching and reuse of the prebuilt binaries.
+
 - Laravel for Rust application scaffold with welcome and error pages, Inertia + React + TypeScript + Tailwind frontend, and PostgreSQL database.
 - Git repositories with smart HTTP transport (upload-pack, receive-pack), protocol v0/v1 fallback, and an in-browser code browser and file editor.
 - Git over SSH: clone, fetch, and push authenticated by account keys and repository deploy keys, enforcing the same rules as HTTP.
@@ -28,10 +30,13 @@ All notable changes to GitFerrum are recorded here. The format follows
 - Rate limiting for auth, API, and Git HTTP endpoints; `/metrics` counters, request latency histogram, and access-log middleware.
 - Optional S3 storage for registry, package, and workflow-artifact blobs when `AWS_BUCKET` is set.
 - Deployment pipeline that ships `main` to imrnes as a systemd service behind a reverse proxy.
+- Unified release pipeline (`release.yml`): validates the `v*` tag against `Cargo.toml`, builds static musl binaries for amd64 and arm64, uploads `GitFerrum-linux-<arch>.tar.gz` archives to GitHub Releases, and publishes multi-arch `ghcr.io/mytheclipse/gitferrum:<version>` and `:latest` images.
+- Alpine 3.21 runtime `Dockerfile` that packages the prebuilt static musl binary with `ca-certificates`, a non-root user, a persistent storage volume, and a `/up` healthcheck.
 - PWA web manifest and `BrandMark` component.
 
 ### Changed
 
+- CI and deployment now build the release binary as a static musl target, so imrnes runs a self-contained binary without glibc assumptions.
 - Rebuilt the frontend on a semantic design-token system.
 - Upgraded `laravel-rust` from 0.3.0 to 0.4.0.
 - Repository URL matching is case-insensitive.

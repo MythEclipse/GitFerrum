@@ -130,11 +130,15 @@ jobs:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            # LTO + one codegen unit reduce the large generic dependency graph;
-            # symbol stripping is also required for the <50 MB runtime image.
+            # LTO, one codegen unit, opt-level=z and symbol stripping shrink the
+            # large generic dependency graph; the stripped musl binary is ~37 MB.
+            # panic=abort is deliberately NOT set: laravel-rust relies on
+            # panic::catch_unwind (reverb, error handling, boot), so unwinding
+            # must stay enabled.
             CARGO_PROFILE_RELEASE_LTO: true
             CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
             CARGO_PROFILE_RELEASE_STRIP: symbols
+            CARGO_PROFILE_RELEASE_OPT_LEVEL: z
         steps:
             - uses: actions/checkout@v7
               with:

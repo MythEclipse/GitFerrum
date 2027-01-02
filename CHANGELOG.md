@@ -37,6 +37,7 @@ All notable changes to GitFerrum are recorded here. The format follows
 ### Changed
 
 - CI and deployment now build the release binary as a static musl target, so imrnes runs a self-contained binary without glibc assumptions.
+- Release builds keep panic unwinding (required by `laravel-rust`'s `catch_unwind` error handling) and use `opt-level=z` to keep the musl binary and Docker image small.
 - Rebuilt the frontend on a semantic design-token system.
 - Upgraded `laravel-rust` from 0.3.0 to 0.4.0.
 - Repository URL matching is case-insensitive.

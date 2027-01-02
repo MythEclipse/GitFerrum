@@ -29,9 +29,8 @@ LABEL org.opencontainers.image.title="GitFerrum" \
 # ca-certificates is required, not cosmetic: the binary talks to PostgreSQL over
 # TLS, to S3-compatible storage, to SMTP and to OAuth providers, and without a
 # trust store every outbound TLS request fails. Keep the package set minimal:
-# the runtime image lands around 95 MB (alpine base + the stripped musl binary,
-# which is ~37 MB with opt-level=z / panic=abort), not the 50 MB a hello-world
-# would fit in.
+# the runtime image lands around 95 MB (alpine base + the ~37 MB stripped musl
+# binary built with opt-level=z), not the 50 MB a hello-world would fit in.
 RUN apk add --no-cache ca-certificates \
     && addgroup -S -g 10001 gitferrum \
     && adduser -S -D -H -u 10001 -G gitferrum -h /app -s /sbin/nologin gitferrum

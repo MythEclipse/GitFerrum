@@ -505,3 +505,68 @@ workflow.
 ## License
 
 Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Installation
+
+### Option 1: One-Line Cross-Platform Install (Prebuilt Binaries)
+
+The installer scripts auto-detect your OS, CPU architecture, macOS Rosetta 2, and Linux `glibc` vs static `musl`, verify SHA-256 checksums against `SHA256SUMS.txt`, install the bundle, and update `PATH`.
+
+**Linux / macOS / Raspberry Pi (64-bit) / WSL:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/install.sh | sh
+```
+
+With options (pin version, custom dir, macOS universal, or systemd/launchd service):
+```sh
+curl -fsSL https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/install.sh \
+  | sh -s -- --version v1.0.0 --dir /usr/local/bin --service
+```
+
+**Windows (PowerShell 5.1 & 7+ — x64 & ARM64):**
+```powershell
+irm https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/install.ps1 | iex
+```
+
+With options (pin version, custom dir, or logon Scheduled Task):
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/install.ps1))) -Version v1.0.0 -RegisterTask
+```
+
+**Uninstall** (preserves data directory unless `--purge-data` / `-PurgeData` is passed):
+```sh
+# Linux / macOS
+curl -fsSL https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/uninstall.sh | sh
+```
+```powershell
+# Windows
+irm https://raw.githubusercontent.com/MythEclipse/GitFerrum/main/scripts/uninstall.ps1 | iex
+```
+
+### Supported Cross-Platform Release Targets
+
+Every `v*` tag push publishes signed, SHA-256-verified archives for **9 targets** plus a **multi-arch GHCR Docker image**:
+
+| Platform / Device | Target Triple | Format |
+|---|---|---|
+| Linux x86_64 (glibc >= 2.35) | `x86_64-unknown-linux-gnu` | `.tar.gz` |
+| Linux x86_64 (static musl — Alpine / legacy glibc) | `x86_64-unknown-linux-musl` | `.tar.gz` |
+| Linux ARM64 (RPi 4/5 64-bit, Graviton, Oracle ARM) | `aarch64-unknown-linux-gnu` | `.tar.gz` |
+| Linux ARM64 (static musl — Alpine ARM64, NAS/routers) | `aarch64-unknown-linux-musl` | `.tar.gz` |
+| macOS Apple Silicon (M1–M4) | `aarch64-apple-darwin` | `.tar.gz` |
+| macOS Intel (x86_64) | `x86_64-apple-darwin` | `.tar.gz` |
+| macOS Universal (Apple Silicon + Intel via `lipo`) | `universal-apple-darwin` | `.tar.gz` |
+| Windows x86_64 (MSVC) | `x86_64-pc-windows-msvc` | `.zip` |
+| Windows ARM64 (Snapdragon X / Surface ARM — MSVC) | `aarch64-pc-windows-msvc` | `.zip` |
+| Docker OCI Container (`ghcr.io/mytheclipse/gitferrum`) | `linux/amd64`, `linux/arm64` | Multi-arch image |
+
+All release archives are verified against `SHA256SUMS.txt` and signed with GitHub build provenance attestations.
+
+### Option 2: Docker (Multi-Arch `linux/amd64` & `linux/arm64`)
+
+```sh
+docker run -d \
+  --name gitferrum \
+  -p 8000:8000 \
+  ghcr.io/mytheclipse/gitferrum:latest
+```

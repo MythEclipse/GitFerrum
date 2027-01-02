@@ -74,7 +74,7 @@ jobs:
               run: cargo clippy --all-targets -- -D warnings
 
             - name: Test
-              run: cargo test
+              run: cargo test --locked
 
     frontend:
         name: Frontend

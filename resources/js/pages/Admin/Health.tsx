@@ -27,7 +27,7 @@ function formatBytes(bytes: number): string {
 
 export default function AdminHealth({ storage_root, repositories, uptime_seconds, usage }: Props) {
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin health" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="health" />

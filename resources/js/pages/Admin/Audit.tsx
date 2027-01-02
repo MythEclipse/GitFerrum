@@ -13,7 +13,7 @@ export default function AdminAudit({ audit }: Props) {
     useShared<Props>();
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin audit log" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="audit" />

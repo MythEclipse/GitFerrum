@@ -18,7 +18,7 @@ export default function Releases({ repository, owner, releases, can_write }: Pro
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Releases · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="releases" canAdmin={can_write} />
 

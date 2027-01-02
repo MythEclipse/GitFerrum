@@ -143,7 +143,7 @@ export default function ProtectedBranches({ repository, owner, protections }: Pr
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Protected branches · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="settings" canAdmin />
 

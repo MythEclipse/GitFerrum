@@ -17,7 +17,7 @@ export default function RepositoryBranches({ repository, owner, branches, can_ad
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Branches · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="branches" canAdmin={can_admin} />
 

@@ -64,7 +64,7 @@ export default function PullRequests({ repository, owner, filters, pulls, has_mo
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Pull requests · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="pulls" />
 

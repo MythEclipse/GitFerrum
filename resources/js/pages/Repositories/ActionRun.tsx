@@ -50,7 +50,7 @@ export default function ActionRun({ repository, owner, run, logs, artifacts, can
     }, [active, start, stop]);
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${run.workflow_name} run #${run.id} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="actions" />
 

@@ -37,7 +37,7 @@ export default function WikiForm({ repository, owner, page }: Props) {
 
             <PageHeader eyebrow="Wiki" title={page ? 'Edit wiki page' : 'New wiki page'} />
 
-            <Card className="max-w-3xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-4">
                     <Field label="Title" error={form.errors.title}>
                         <Input

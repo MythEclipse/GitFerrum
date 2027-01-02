@@ -25,7 +25,7 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${page.title} · Wiki · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="wiki" canAdmin={auth.user?.is_admin} />
 

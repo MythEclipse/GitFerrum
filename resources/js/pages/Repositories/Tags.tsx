@@ -17,7 +17,7 @@ export default function RepositoryTags({ repository, owner, tags, can_admin }: P
     const base = `/${owner.username}/${repository.name}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Tags · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="tags" canAdmin={can_admin} />
 

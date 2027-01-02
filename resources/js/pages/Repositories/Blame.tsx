@@ -20,7 +20,7 @@ export default function RepositoryBlame({ repository, owner, reference, path, li
     let previousCommit = '';
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Blame · ${path}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 

@@ -20,7 +20,7 @@ export default function AdminRepositories({ repositories }: Props) {
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin repositories" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="repositories" />

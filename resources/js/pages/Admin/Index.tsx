@@ -27,7 +27,7 @@ export default function AdminIndex({ counts, audit }: Props) {
     ];
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="overview" />

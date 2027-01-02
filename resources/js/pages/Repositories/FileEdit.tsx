@@ -119,7 +119,7 @@ export default function FileEdit({
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`${isNew ? 'New file' : `Edit ${name}`} · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 
@@ -380,7 +380,7 @@ export default function FileEdit({
             )}
 
             {moveOpen && !isNew && (
-                <form onSubmit={submitMove} className="gf-card mt-3 max-w-2xl space-y-3 p-4">
+                <form onSubmit={submitMove} className="gf-card mt-3 space-y-3 p-4">
                     <h2 className="gf-section-title">Rename or move file</h2>
                     <Field label="New path" error={move.errors.to ?? move.errors.message}>
                         <Input
@@ -409,7 +409,7 @@ export default function FileEdit({
             )}
 
             {deleteOpen && !isNew && (
-                <form onSubmit={submitDelete} className="gf-card mt-3 max-w-2xl space-y-3 border-danger/40 p-4">
+                <form onSubmit={submitDelete} className="gf-card mt-3 space-y-3 border-danger/40 p-4">
                     <h2 className="gf-section-title text-danger">Delete {name}</h2>
                     <p className="text-sm text-muted">
                         The file is removed in a new commit on <span className="font-mono">{branch}</span>.

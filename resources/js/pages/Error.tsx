@@ -25,7 +25,7 @@ export default function Error({ error }: Props) {
             <Head title={`${error.status} · ${error.message}`} />
             <div className="relative flex min-h-dvh flex-col bg-ground text-ink">
                 <div aria-hidden="true" className="gf-grid pointer-events-none absolute inset-0" />
-                <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+                <header className="gf-shell relative z-10 flex items-center justify-between gap-3 py-5">
                     <Link href="/" className="flex min-h-10 items-center gap-2 font-semibold">
                         <BrandMark size="md" />
                         <span className="text-[0.95rem] tracking-[-0.01em]">GitFerrum</span>

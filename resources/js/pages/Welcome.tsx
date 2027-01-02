@@ -83,7 +83,7 @@ export default function Welcome({ repositories }: Props) {
             <Head title="GitFerrum" />
             <div className="min-h-dvh bg-ground text-ink">
                 <header className="sticky top-0 z-30 border-b border-line bg-ground/90 backdrop-blur-md">
-                    <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+                    <div className="gf-shell flex h-14 items-center justify-between gap-3">
                         <Link href="/" className="flex min-h-10 shrink-0 items-center gap-2 font-semibold">
                             <BrandMark />
                             <span className="text-[0.95rem] tracking-[-0.01em]">GitFerrum</span>
@@ -115,7 +115,7 @@ export default function Welcome({ repositories }: Props) {
 
                 <section className="relative overflow-hidden">
                     <div aria-hidden="true" className="gf-grid pointer-events-none absolute inset-0" />
-                    <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16 lg:pb-24">
+                    <div className="gf-shell relative grid items-center gap-10 pt-10 pb-14 sm:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16 lg:pb-24">
                         <div className="min-w-0">
                             <p className="gf-eyebrow">Self-hosted Git · Rust + gix</p>
                             <h1 className="mt-3 text-4xl leading-[1.04] font-semibold tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
@@ -155,7 +155,7 @@ export default function Welcome({ repositories }: Props) {
                             </dl>
                         </div>
 
-                        <div className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-none">
+                        <div className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-xl">
                             <figure className="relative overflow-hidden rounded-xl border border-line bg-panel p-2 shadow-pop">
                                 <div
                                     aria-hidden="true"
@@ -174,7 +174,7 @@ export default function Welcome({ repositories }: Props) {
                 </section>
 
                 <section className="border-t border-line bg-panel/40">
-                    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+                    <div className="gf-shell py-12 sm:py-16">
                         <div className="max-w-2xl">
                             <p className="gf-eyebrow">What&apos;s inside</p>
                             <h2 className="gf-section-title mt-2 text-2xl">
@@ -204,7 +204,7 @@ export default function Welcome({ repositories }: Props) {
                 </section>
 
                 <section className="border-t border-line">
-                    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+                    <div className="gf-shell py-14 sm:py-16">
                         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
                             <div>
                                 <p className="gf-eyebrow">Explore</p>
@@ -272,7 +272,7 @@ export default function Welcome({ repositories }: Props) {
                 </section>
 
                 <footer className="border-t border-line">
-                    <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div className="gf-shell flex flex-col gap-3 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-wrap items-center gap-2">
                             <Link
                                 href="/"

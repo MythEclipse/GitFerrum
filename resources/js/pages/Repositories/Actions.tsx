@@ -67,7 +67,7 @@ export default function Actions({ repository, owner, definitions, runs, runners,
     }
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Actions · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="actions" />
 

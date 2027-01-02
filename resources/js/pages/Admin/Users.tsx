@@ -15,7 +15,7 @@ export default function AdminUsers({ users, self_id }: Props) {
     useShared<Props>();
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title="Admin users" />
             <PageHeader eyebrow="Site administration" title="Administration" />
             <AdminNav active="users" />

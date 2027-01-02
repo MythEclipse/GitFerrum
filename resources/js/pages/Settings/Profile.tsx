@@ -56,7 +56,7 @@ export default function SettingsProfile({ user, two_factor_enabled, two_factor_p
     return (
         <SettingsLayout title="Settings">
             <Head title="Settings" />
-            <div className="max-w-2xl space-y-6">
+            <div className="gf-settings-grid">
                 <Card className="p-4 sm:p-6">
                     <h2 className="gf-section-title">Profile</h2>
                     <p className="mt-1 mb-4 text-sm text-muted">How other people see you across GitFerrum.</p>

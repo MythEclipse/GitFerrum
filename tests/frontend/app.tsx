@@ -8,6 +8,11 @@ import { actions } from '../../resources/js/support/actions';
 import Login from '../../resources/js/pages/Auth/Login';
 import ActionRun from '../../resources/js/pages/Repositories/ActionRun';
 import Issues from '../../resources/js/pages/Repositories/Issues';
+import Dashboard from '../../resources/js/pages/Dashboard';
+import Welcome from '../../resources/js/pages/Welcome';
+import Profile from '../../resources/js/pages/Settings/Profile';
+import Tokens from '../../resources/js/pages/Settings/Tokens';
+import Create from '../../resources/js/pages/Organizations/Create';
 import { pageData } from './fixtures';
 
 function Fixture() {
@@ -72,7 +77,7 @@ function Fixture() {
 }
 
 const component = new URLSearchParams(window.location.search).get('component') ?? 'Fixture';
-const pages = { Fixture, Login, ActionRun, Issues };
+const pages = { Fixture, Login, ActionRun, Issues, Dashboard, Welcome, Profile, Tokens, Create };
 void createInertiaApp({
     page: pageData(component, {}, window.location.href),
     resolve: (name) => pages[name as keyof typeof pages] ?? Fixture,

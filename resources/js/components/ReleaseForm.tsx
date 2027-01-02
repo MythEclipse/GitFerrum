@@ -38,7 +38,7 @@ export default function ReleaseForm({ action, method, submitLabel, cancelHref, t
     }
 
     return (
-        <form onSubmit={submit} className="gf-card max-w-3xl space-y-5 p-5 sm:p-6">
+        <form onSubmit={submit} className="gf-card space-y-5 p-5 sm:p-6">
             {tags.length === 0 ? (
                 <Alert tone="info">
                     This repository has no tags yet. Push a tag first, then create its release here.

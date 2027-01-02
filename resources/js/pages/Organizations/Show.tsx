@@ -110,7 +110,7 @@ export default function OrganizationShow({
     const canLeave = viewer_role !== null && !(viewer_role === 'owner' && owners <= 1);
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={organization.name} />
             <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 items-start gap-4">

@@ -37,7 +37,7 @@ export default function PullRequestEdit({ repository, owner, pull_request: pull 
                 }
             />
 
-            <Card className="max-w-3xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={submit} className="space-y-4">
                     <Field label="Title" error={form.errors.title}>
                         <Input

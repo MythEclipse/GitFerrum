@@ -32,7 +32,7 @@ export default function RepositoryCommits({
     const url = `${base}/commits/${reference}${path ? `/${path}` : ''}`;
 
     return (
-        <AppLayout wide>
+        <AppLayout>
             <Head title={`Commits · ${owner.username}/${repository.name}`} />
             <RepoHeader owner={owner.username} repository={repository} active="commits" canAdmin={can_admin} />
 

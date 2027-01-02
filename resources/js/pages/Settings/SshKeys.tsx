@@ -34,7 +34,7 @@ export default function SettingsSshKeys({ keys }: Props) {
     return (
         <SettingsLayout title="SSH keys">
             <Head title="SSH keys" />
-            <div className="max-w-2xl space-y-6">
+            <div className="gf-settings-grid">
                 <p className="text-sm text-pretty text-muted">
                     SSH keys are stored with their fingerprint. Copy your public key (for example{' '}
                     <code className="rounded-sm border border-line bg-code-bg px-1 font-mono text-xs text-ink">

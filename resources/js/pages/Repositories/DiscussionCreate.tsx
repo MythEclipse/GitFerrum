@@ -34,7 +34,7 @@ export default function DiscussionCreate({ repository, owner }: Props) {
 
             <PageHeader eyebrow="Discussions" title="New discussion" />
 
-            <Card className="max-w-3xl p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
                 <form onSubmit={save} className="space-y-4">
                     <Field label="Title" error={form.errors.title}>
                         <Input

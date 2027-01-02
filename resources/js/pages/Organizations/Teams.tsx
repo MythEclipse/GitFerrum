@@ -65,7 +65,7 @@ export default function OrganizationTeams({ organization, teams, can_manage }: P
             )}
 
             {can_manage && (
-                <Card className="mt-6 max-w-xl p-4 sm:p-5">
+                <Card className="mt-6 p-4 sm:p-5">
                     <h2 className="gf-section-title mb-4">New team</h2>
                     <form onSubmit={createTeam} className="space-y-4" aria-busy={form.processing}>
                         <Field label="Name" error={form.errors.name}>

@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
-import { EmptyState, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminOrganizationRow, SharedProps, formatDateTime } from '../../types';
 
@@ -12,7 +13,7 @@ interface Props extends SharedProps {
 export default function AdminOrganizations({ organizations }: Props) {
     function remove(organization: AdminOrganizationRow) {
         if (confirm(`Delete organization ${organization.slug}?`)) {
-            router.delete(`/admin/organizations/${organization.id}`);
+            return actions.delete(`/admin/organizations/${organization.id}`);
         }
     }
 
@@ -58,7 +59,7 @@ export default function AdminOrganizations({ organizations }: Props) {
                                         {formatDateTime(organization.created_at)}
                                     </td>
                                     <td className="text-right">
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => remove(organization)}
                                             className={buttonClass(
@@ -68,7 +69,7 @@ export default function AdminOrganizations({ organizations }: Props) {
                                             )}
                                         >
                                             Delete
-                                        </button>
+                                        </ActionButton>
                                     </td>
                                 </tr>
                             ))}

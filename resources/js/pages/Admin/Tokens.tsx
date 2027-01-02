@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
-import { EmptyState, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminTokenRow, SharedProps, formatDateTime } from '../../types';
 
@@ -12,7 +13,7 @@ interface Props extends SharedProps {
 export default function AdminTokens({ tokens }: Props) {
     function revoke(token: AdminTokenRow) {
         if (confirm(`Revoke token ${token.name} of ${token.user}?`)) {
-            router.delete(`/admin/tokens/${token.id}`);
+            return actions.delete(`/admin/tokens/${token.id}`);
         }
     }
 
@@ -63,7 +64,7 @@ export default function AdminTokens({ tokens }: Props) {
                                         {formatDateTime(token.created_at)}
                                     </td>
                                     <td className="text-right">
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => revoke(token)}
                                             className={buttonClass(
@@ -73,7 +74,7 @@ export default function AdminTokens({ tokens }: Props) {
                                             )}
                                         >
                                             Revoke
-                                        </button>
+                                        </ActionButton>
                                     </td>
                                 </tr>
                             ))}

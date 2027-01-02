@@ -1,10 +1,21 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 import Reactions from '../../components/Reactions';
 import Timeline from '../../components/Timeline';
 import type { FormEvent } from 'react';
 
-import { Alert, Avatar, Badge, Card, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Alert,
+    Avatar,
+    Badge,
+    Card,
+    PageHeader,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+} from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -54,12 +65,16 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
     const commentForm = useForm({ body: '' });
 
     function toggleState() {
-        router.patch(`${url}/state`, { state: issue.state === 'open' ? 'closed' : 'open' }, { preserveScroll: true });
+        return actions.patch(
+            `${url}/state`,
+            { state: issue.state === 'open' ? 'closed' : 'open' },
+            { preserveScroll: true },
+        );
     }
 
     function removeIssue() {
         if (confirm(`Delete issue #${issue.number}? This cannot be undone.`)) {
-            router.delete(url);
+            return actions.delete(url);
         }
     }
 
@@ -73,7 +88,7 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
 
     function removeComment(comment: CommentView) {
         if (confirm('Delete this comment?')) {
-            router.delete(`${url}/comments/${comment.id}`, { preserveScroll: true });
+            return actions.delete(`${url}/comments/${comment.id}`, { preserveScroll: true });
         }
     }
 
@@ -168,13 +183,13 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                                     </span>
                                 </span>
                                 {comment.can_delete && (
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() => removeComment(comment)}
                                         className={buttonClass('danger', 'sm')}
                                     >
                                         Delete
-                                    </button>
+                                    </ActionButton>
                                 )}
                             </header>
                             <div
@@ -233,16 +248,16 @@ export default function IssueShow({ repository, owner, issue, comments, timeline
                             <Link href={`${url}/edit`} className={buttonClass('secondary')}>
                                 Edit
                             </Link>
-                            <button type="button" onClick={toggleState} className={buttonClass('secondary')}>
+                            <ActionButton type="button" onClick={toggleState} className={buttonClass('secondary')}>
                                 {issue.state === 'open' ? 'Close issue' : 'Reopen issue'}
-                            </button>
+                            </ActionButton>
                         </div>
                     )}
                     {can_admin && (
                         <div>
-                            <button type="button" onClick={removeIssue} className={buttonClass('danger', 'sm')}>
+                            <ActionButton type="button" onClick={removeIssue} className={buttonClass('danger', 'sm')}>
                                 Delete issue
-                            </button>
+                            </ActionButton>
                         </div>
                     )}
 

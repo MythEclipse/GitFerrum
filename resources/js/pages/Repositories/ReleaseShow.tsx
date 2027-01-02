@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
 import { Badge, Card, DangerButton, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
@@ -20,7 +21,7 @@ export default function ReleaseShow({ repository, owner, release, can_edit, can_
 
     function remove() {
         if (confirm(`Delete release "${release.name}"? The git tag stays.`)) {
-            router.delete(url);
+            return actions.delete(url);
         }
     }
 

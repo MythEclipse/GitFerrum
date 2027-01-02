@@ -1,6 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { useEffect } from 'react';
+import { Spinner } from '../../components/Loading';
+import { actions } from '../../support/actions';
+import { Head, Link, usePoll } from '@inertiajs/react';
 
-import { Badge, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, Badge, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, WorkflowArtifactRow, WorkflowRunRow, WorkflowStatus } from '../../types';
@@ -38,6 +41,13 @@ const statusDot: Record<WorkflowStatus, string> = {
 
 export default function ActionRun({ repository, owner, run, logs, artifacts, can_write }: Props) {
     const base = `/${owner.username}/${repository.name}`;
+    const active = run.status === 'queued' || run.status === 'in_progress';
+    const { start, stop } = usePoll(3000, { only: ['run', 'logs', 'artifacts'] }, { autoStart: false });
+
+    useEffect(() => {
+        if (active) start();
+        else stop();
+    }, [active, start, stop]);
 
     return (
         <AppLayout wide>
@@ -72,16 +82,28 @@ export default function ActionRun({ repository, owner, run, logs, artifacts, can
                 }
                 actions={
                     can_write && !['success', 'failure', 'cancelled'].includes(run.status) ? (
-                        <button
+                        <ActionButton
                             type="button"
-                            onClick={() => router.post(`${base}/actions/runs/${run.id}/cancel`)}
+                            onClick={() => actions.post(`${base}/actions/runs/${run.id}/cancel`)}
                             className={buttonClass('danger', 'sm')}
                         >
                             Cancel run
-                        </button>
+                        </ActionButton>
                     ) : undefined
                 }
             />
+
+            <p role="status" className="mb-3 flex items-center gap-2 text-sm text-muted">
+                {active ? (
+                    <>
+                        <Spinner />
+                        {run.status === 'queued' ? 'Waiting for a runner…' : 'Workflow in progress…'} Logs update
+                        automatically.
+                    </>
+                ) : (
+                    `Run ${run.status_label.toLowerCase()}.`
+                )}
+            </p>
 
             <ol className="gf-card mb-6 divide-y divide-line overflow-hidden text-sm">
                 {run.jobs.map((job) => (
@@ -91,6 +113,7 @@ export default function ActionRun({ repository, owner, run, logs, artifacts, can
                             className={`size-2.5 shrink-0 rounded-full ${statusDot[job.status]}`}
                         />
                         <span className="font-medium">{job.name}</span>
+                        {(job.status === 'queued' || job.status === 'in_progress') && <Spinner />}
                         <Badge tone={statusTone[job.status]}>{job.status_label}</Badge>
                         {job.runner && <span className="text-xs text-muted">runner: {job.runner}</span>}
                         <span className="gf-tabular ml-auto font-mono text-xs text-muted">job #{job.id}</span>

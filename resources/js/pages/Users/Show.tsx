@@ -1,7 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
 import ActivityFeed from '../../components/ActivityFeed';
-import { Avatar, Card, EmptyState, buttonClass } from '../../components/Form';
+import { ActionButton, Avatar, Card, EmptyState, buttonClass } from '../../components/Form';
 import RepositoryList from '../../components/RepositoryList';
 import AppLayout from '../../layouts/AppLayout';
 import { ActivityItem, Profile, Repository, SharedProps, formatDate, useShared } from '../../types';
@@ -56,14 +57,14 @@ export default function UserShow({
                         </dl>
                         <div className="mt-4 flex flex-wrap items-center gap-2 empty:mt-0 empty:hidden">
                             {can_follow && (
-                                <button
+                                <ActionButton
                                     type="button"
                                     onClick={() =>
                                         is_following
-                                            ? router.delete(`/users/${profile.username}/follow`, {
+                                            ? actions.delete(`/users/${profile.username}/follow`, {
                                                   preserveScroll: true,
                                               })
-                                            : router.post(
+                                            : actions.post(
                                                   `/users/${profile.username}/follow`,
                                                   {},
                                                   { preserveScroll: true },
@@ -72,7 +73,7 @@ export default function UserShow({
                                     className={buttonClass('secondary')}
                                 >
                                     {is_following ? 'Unfollow' : 'Follow'}
-                                </button>
+                                </ActionButton>
                             )}
                             {auth?.user?.username === profile.username && (
                                 <Link href="/settings" className={buttonClass('secondary')}>

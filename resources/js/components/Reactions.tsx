@@ -1,4 +1,5 @@
-import { router } from '@inertiajs/react';
+import { ActionSelect, ActionButton } from './Form';
+import { actions } from '../support/actions';
 
 import { ReactionChip } from '../types';
 
@@ -24,13 +25,13 @@ interface Props {
 /** Existing reactions as toggle buttons, plus a picker for signed-in users. */
 export default function Reactions({ base, target, targetId, chips, signedIn }: Props) {
     function toggle(reaction: string) {
-        router.post(`${base}/reactions`, { target, target_id: targetId, reaction }, { preserveScroll: true });
+        return actions.post(`${base}/reactions`, { target, target_id: targetId, reaction }, { preserveScroll: true });
     }
 
     return (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
             {chips.map((chip) => (
-                <button
+                <ActionButton
                     key={chip.reaction}
                     type="button"
                     disabled={!signedIn}
@@ -46,14 +47,15 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
                 >
                     <span aria-hidden="true">{EMOJI[chip.reaction] ?? chip.reaction}</span>
                     <span className="gf-tabular">{chip.count}</span>
-                </button>
+                </ActionButton>
             ))}
             {signedIn && (
-                <select
+                <ActionSelect
+                    pendingLabel="Updating reaction…"
                     value=""
                     aria-label="Add a reaction"
                     onChange={(event) => {
-                        if (event.target.value) toggle(event.target.value);
+                        if (event.target.value) return toggle(event.target.value);
                     }}
                     className="min-h-10 rounded-full border border-line bg-panel px-3 text-sm text-muted outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-line-strong hover:text-ink focus:border-accent focus:ring-2 focus:ring-accent-ring"
                 >
@@ -65,7 +67,7 @@ export default function Reactions({ base, target, targetId, chips, signedIn }: P
                                 {emoji}
                             </option>
                         ))}
-                </select>
+                </ActionSelect>
             )}
         </div>
     );

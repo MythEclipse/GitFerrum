@@ -1,8 +1,10 @@
+import { actions } from '../../support/actions';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import {
+    ActionSelect,
     Alert,
     DangerButton,
     Field,
@@ -154,11 +156,12 @@ export default function FileEdit({
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <select
+                    <ActionSelect
+                        pendingLabel="Loading branch…"
                         aria-label="Branch"
                         value={branch}
                         onChange={(event) =>
-                            router.visit(
+                            actions.get(
                                 path
                                     ? `${base}/${isNew ? 'new' : 'edit'}/${encodeURIComponent(event.target.value)}/${path}`
                                     : `${base}/${isNew ? 'new' : 'edit'}/${encodeURIComponent(event.target.value)}`,
@@ -172,7 +175,7 @@ export default function FileEdit({
                                 {name}
                             </option>
                         ))}
-                    </select>
+                    </ActionSelect>
                     {!isNew && (
                         <span className="gf-tabular text-xs text-muted">
                             {lines} {lines === 1 ? 'line' : 'lines'} · {save.data.content.length.toLocaleString()} bytes

@@ -11,6 +11,7 @@
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
+        "test:frontend": "playwright test --config tests/frontend/playwright.config.ts",
         "check": "vp check",
         "check:fix": "vp check --fix"
     },
@@ -28,6 +29,7 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
     },
     "devDependencies": {
+        "@playwright/test": "^1.66.1",
         "@types/node": "^26.6.12",
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2.2",

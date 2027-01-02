@@ -1,7 +1,17 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Alert, Avatar, Card, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Alert,
+    Avatar,
+    Card,
+    PageHeader,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { DiscussionReplyView, DiscussionView, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -33,13 +43,13 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
 
     function removeDiscussion() {
         if (confirm(`Delete discussion #${discussion.number}?`)) {
-            router.delete(url, { preserveScroll: true });
+            return actions.delete(url, { preserveScroll: true });
         }
     }
 
     function removeReply(reply: DiscussionReplyView) {
         if (confirm('Delete this reply?')) {
-            router.delete(`${url}/replies/${reply.id}`, { preserveScroll: true });
+            return actions.delete(`${url}/replies/${reply.id}`, { preserveScroll: true });
         }
     }
 
@@ -84,13 +94,13 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
                                 <Link href={`${url}/edit`} className={buttonClass('secondary')}>
                                     Edit
                                 </Link>
-                                <button
+                                <ActionButton
                                     type="button"
                                     onClick={removeDiscussion}
                                     className={buttonClass('danger', 'sm')}
                                 >
                                     Delete
-                                </button>
+                                </ActionButton>
                             </>
                         )}
                     </>
@@ -122,13 +132,13 @@ export default function DiscussionShow({ repository, owner, discussion, replies,
                                         <span className="gf-tabular">{reply.created_at.slice(0, 10)}</span>
                                     </span>
                                     {reply.can_delete && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => removeReply(reply)}
                                             className={buttonClass('danger', 'sm')}
                                         >
                                             Delete
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </div>
                                 <div

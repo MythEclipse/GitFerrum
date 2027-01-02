@@ -1,7 +1,18 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Badge, Card, EmptyState, Field, Input, PageHeader, SubmitButton, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Badge,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    PageHeader,
+    SubmitButton,
+    buttonClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, WebhookRow, formatDateTime, useShared } from '../../types';
@@ -62,7 +73,7 @@ function WebhookEditor({ base, webhook, events }: { base: string; webhook: Webho
 
     function remove() {
         if (confirm(`Remove the webhook to ${webhook.url}?`)) {
-            router.delete(`${base}/settings/webhooks/${webhook.id}`, { preserveScroll: true });
+            return actions.delete(`${base}/settings/webhooks/${webhook.id}`, { preserveScroll: true });
         }
     }
 
@@ -76,9 +87,9 @@ function WebhookEditor({ base, webhook, events }: { base: string; webhook: Webho
                     <Badge tone={webhook.active ? 'ok' : 'neutral'}>{webhook.active ? 'active' : 'inactive'}</Badge>
                     {webhook.has_secret && <Badge tone="neutral">secret set</Badge>}
                 </div>
-                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                <ActionButton type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                     Delete
-                </button>
+                </ActionButton>
             </div>
             <form onSubmit={save} className="space-y-3">
                 <div className="flex flex-wrap items-end gap-3">

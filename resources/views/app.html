@@ -44,5 +44,18 @@
     </head>
     <body class="antialiased">
         {{ inertia }}
+        <div class="gf-boot" role="status" aria-live="polite">
+            <div class="gf-boot-content">
+                <p class="gf-boot-brand">GitFerrum</p>
+                <p>Loading your workspace…</p>
+                <div class="gf-boot-skeleton" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+        <noscript>
+            <style>.gf-boot { display: none !important; }</style>
+            <p style="padding: 2rem; text-align: center">Enable JavaScript to use GitFerrum.</p>
+        </noscript>
     </body>
 </html>

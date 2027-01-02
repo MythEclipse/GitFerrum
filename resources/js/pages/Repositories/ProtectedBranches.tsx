@@ -1,7 +1,18 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Badge, Card, EmptyState, Field, Input, PageHeader, SubmitButton, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Badge,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    PageHeader,
+    SubmitButton,
+    buttonClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { BranchProtectionRow, Profile, Repository, SharedProps, useShared } from '../../types';
@@ -29,7 +40,7 @@ function ProtectionEditor({ base, protection }: { base: string; protection: Bran
 
     function remove() {
         if (confirm(`Remove protection for "${protection.pattern}"?`)) {
-            router.delete(`${base}/settings/branches/${protection.id}`, { preserveScroll: true });
+            return actions.delete(`${base}/settings/branches/${protection.id}`, { preserveScroll: true });
         }
     }
 
@@ -50,9 +61,9 @@ function ProtectionEditor({ base, protection }: { base: string; protection: Bran
                         </span>
                     )}
                 </div>
-                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                <ActionButton type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                     Delete
-                </button>
+                </ActionButton>
             </div>
             <form onSubmit={save} className="space-y-3">
                 <div className="flex flex-wrap items-end gap-3">

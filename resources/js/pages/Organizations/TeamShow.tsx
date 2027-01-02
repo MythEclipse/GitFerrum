@@ -1,8 +1,11 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import {
+    ActionSelect,
+    ActionButton,
     Avatar,
     Badge,
     Card,
@@ -66,12 +69,12 @@ export default function TeamShow({
     }
 
     function changeRole(username: string, role: string) {
-        router.put(`${teamBase}/members/${username}`, { role }, { preserveScroll: true });
+        return actions.put(`${teamBase}/members/${username}`, { role }, { preserveScroll: true });
     }
 
     function removeMember(username: string) {
         if (confirm(`Remove ${username} from ${team.name}?`)) {
-            router.delete(`${teamBase}/members/${username}`, { preserveScroll: true });
+            return actions.delete(`${teamBase}/members/${username}`, { preserveScroll: true });
         }
     }
 
@@ -81,12 +84,12 @@ export default function TeamShow({
     }
 
     function changeRepositoryRole(repository: string, role: string) {
-        router.post(`${teamBase}/repositories`, { repository, role }, { preserveScroll: true });
+        return actions.post(`${teamBase}/repositories`, { repository, role }, { preserveScroll: true });
     }
 
     function revokeRepository(repository: string) {
         if (confirm(`Remove team access to ${repository}?`)) {
-            router.delete(`${teamBase}/repositories/${repository}`, { preserveScroll: true });
+            return actions.delete(`${teamBase}/repositories/${repository}`, { preserveScroll: true });
         }
     }
 
@@ -95,7 +98,7 @@ export default function TeamShow({
             setConfirmDelete(true);
             return;
         }
-        router.delete(teamBase);
+        return actions.delete(teamBase);
     }
 
     return (
@@ -167,7 +170,7 @@ export default function TeamShow({
                                 {member.username === viewer_username && <Badge tone="accent">you</Badge>}
                                 <span className="ml-auto flex items-center gap-2">
                                     {can_manage ? (
-                                        <select
+                                        <ActionSelect
                                             value={member.role}
                                             aria-label={`Role for ${member.username}`}
                                             onChange={(event) => changeRole(member.username, event.target.value)}
@@ -175,20 +178,20 @@ export default function TeamShow({
                                         >
                                             <option value="maintainer">Maintainer</option>
                                             <option value="member">Member</option>
-                                        </select>
+                                        </ActionSelect>
                                     ) : (
                                         <Badge tone={member.role === 'maintainer' ? 'accent' : 'neutral'}>
                                             {member.role_label}
                                         </Badge>
                                     )}
                                     {(can_manage || member.username === viewer_username) && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => removeMember(member.username)}
                                             className={dangerLink}
                                         >
                                             {member.username === viewer_username && !can_manage ? 'Leave' : 'Remove'}
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </span>
                             </li>
@@ -247,7 +250,7 @@ export default function TeamShow({
                                 </Link>
                                 <span className="ml-auto flex items-center gap-2">
                                     {is_owner ? (
-                                        <select
+                                        <ActionSelect
                                             value={repository.role}
                                             aria-label={`Team role on ${repository.name}`}
                                             onChange={(event) =>
@@ -258,7 +261,7 @@ export default function TeamShow({
                                             <option value="read">Read</option>
                                             <option value="write">Write</option>
                                             <option value="admin">Admin</option>
-                                        </select>
+                                        </ActionSelect>
                                     ) : (
                                         <Badge
                                             tone={
@@ -273,13 +276,13 @@ export default function TeamShow({
                                         </Badge>
                                     )}
                                     {is_owner && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => revokeRepository(repository.name)}
                                             className={dangerLink}
                                         >
                                             Revoke
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </span>
                             </li>
@@ -331,9 +334,9 @@ export default function TeamShow({
                     <p className="mt-1 mb-3 text-sm text-muted">
                         Members lose this team's repository access immediately.
                     </p>
-                    <button type="button" onClick={destroyTeam} className={buttonClass('danger')}>
+                    <ActionButton type="button" onClick={destroyTeam} className={buttonClass('danger')}>
                         {confirmDelete ? 'Click again to delete the team' : 'Delete team'}
-                    </button>
+                    </ActionButton>
                 </Card>
             )}
         </AppLayout>

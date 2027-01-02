@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
-import { Avatar, Card, EmptyState, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, Avatar, Card, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { MyInvitationRow, OrganizationRow, SharedProps, useShared } from '../../types';
 
@@ -49,16 +50,16 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
                                         </span>
                                     </span>
                                     <span className="flex items-center gap-2">
-                                        <button
+                                        <ActionButton
                                             type="button"
-                                            onClick={() => router.post(`/invitations/${invitation.id}/accept`)}
+                                            onClick={() => actions.post(`/invitations/${invitation.id}/accept`)}
                                             className={buttonClass('primary', 'sm')}
                                         >
                                             Accept
-                                        </button>
-                                        <button
+                                        </ActionButton>
+                                        <ActionButton
                                             type="button"
-                                            onClick={() => router.delete(`/invitations/${invitation.id}`)}
+                                            onClick={() => actions.delete(`/invitations/${invitation.id}`)}
                                             className={buttonClass(
                                                 'ghost',
                                                 'sm',
@@ -66,7 +67,7 @@ export default function OrganizationIndex({ organizations, invitations, signed_i
                                             )}
                                         >
                                             Decline
-                                        </button>
+                                        </ActionButton>
                                     </span>
                                 </li>
                             ))}

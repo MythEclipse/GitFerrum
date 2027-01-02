@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
-import { Avatar, Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, Avatar, Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminUserRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -57,10 +58,10 @@ export default function AdminUsers({ users, self_id }: Props) {
                                     <td>
                                         <span className="flex justify-end gap-1.5 text-xs">
                                             {user.suspended ? (
-                                                <button
+                                                <ActionButton
                                                     type="button"
                                                     onClick={() =>
-                                                        router.post(
+                                                        actions.post(
                                                             `/admin/users/${user.id}/unsuspend`,
                                                             {},
                                                             { preserveScroll: true },
@@ -69,13 +70,13 @@ export default function AdminUsers({ users, self_id }: Props) {
                                                     className={buttonClass('ghost', 'sm')}
                                                 >
                                                     Unsuspend
-                                                </button>
+                                                </ActionButton>
                                             ) : (
                                                 user.id !== self_id && (
-                                                    <button
+                                                    <ActionButton
                                                         type="button"
                                                         onClick={() =>
-                                                            router.post(
+                                                            actions.post(
                                                                 `/admin/users/${user.id}/suspend`,
                                                                 {},
                                                                 { preserveScroll: true },
@@ -88,14 +89,14 @@ export default function AdminUsers({ users, self_id }: Props) {
                                                         )}
                                                     >
                                                         Suspend
-                                                    </button>
+                                                    </ActionButton>
                                                 )
                                             )}
                                             {user.id !== self_id && (
-                                                <button
+                                                <ActionButton
                                                     type="button"
                                                     onClick={() =>
-                                                        router.patch(
+                                                        actions.patch(
                                                             `/admin/users/${user.id}/admin`,
                                                             { admin: !user.is_admin },
                                                             { preserveScroll: true },
@@ -104,7 +105,7 @@ export default function AdminUsers({ users, self_id }: Props) {
                                                     className={buttonClass('ghost', 'sm')}
                                                 >
                                                     {user.is_admin ? 'Remove admin' : 'Make admin'}
-                                                </button>
+                                                </ActionButton>
                                             )}
                                         </span>
                                     </td>

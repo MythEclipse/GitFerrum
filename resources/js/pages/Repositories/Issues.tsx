@@ -1,6 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
 import {
+    ActionSelect,
+    ActionButton,
     Avatar,
     Badge,
     Card,
@@ -78,7 +81,7 @@ export default function Issues({
         if (next.label !== null) params.set('label', String(next.label));
         if (next.assignee !== null) params.set('assignee', String(next.assignee));
         if (next.page > 1) params.set('page', String(next.page));
-        router.get(`${base}/issues?${params.toString()}`, {}, { preserveState: true, preserveScroll: true });
+        return actions.get(`${base}/issues?${params.toString()}`, {}, { preserveState: true, preserveScroll: true });
     }
 
     return (
@@ -111,7 +114,7 @@ export default function Issues({
 
             <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex w-fit shrink-0 gap-0.5 rounded-md border border-line bg-sunken p-0.5">
-                    <button
+                    <ActionButton
                         type="button"
                         onClick={() => browse({ state: 'open' })}
                         aria-pressed={state === 'open'}
@@ -120,8 +123,8 @@ export default function Issues({
                         }`}
                     >
                         Open <span className="gf-tabular text-muted">{open_count}</span>
-                    </button>
-                    <button
+                    </ActionButton>
+                    <ActionButton
                         type="button"
                         onClick={() => browse({ state: 'closed' })}
                         aria-pressed={state === 'closed'}
@@ -132,11 +135,12 @@ export default function Issues({
                         }`}
                     >
                         Closed <span className="gf-tabular text-muted">{closed_count}</span>
-                    </button>
+                    </ActionButton>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                    <select
+                    <ActionSelect
+                        pendingLabel="Loading issues…"
                         aria-label="Filter by label"
                         className={`${inputClass} w-auto min-w-32 flex-1 sm:flex-none`}
                         value={filters.label ?? ''}
@@ -148,8 +152,9 @@ export default function Issues({
                                 {label.name}
                             </option>
                         ))}
-                    </select>
-                    <select
+                    </ActionSelect>
+                    <ActionSelect
+                        pendingLabel="Loading issues…"
                         aria-label="Filter by assignee"
                         className={`${inputClass} w-auto min-w-32 flex-1 sm:flex-none`}
                         value={filters.assignee ?? ''}
@@ -163,7 +168,7 @@ export default function Issues({
                                 {user.username}
                             </option>
                         ))}
-                    </select>
+                    </ActionSelect>
                 </div>
             </Card>
 

@@ -1,7 +1,17 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Card, Field, Input, PageHeader, SubmitButton, Textarea, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Card,
+    Field,
+    Input,
+    PageHeader,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+} from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { OrganizationRow, SharedProps } from '../../types';
 
@@ -23,7 +33,7 @@ export default function OrganizationEdit({ organization }: Props) {
 
     function destroy() {
         if (confirm(`Delete ${organization.name}?`)) {
-            router.delete(`/organizations/${organization.slug}`);
+            return actions.delete(`/organizations/${organization.slug}`);
         }
     }
 
@@ -60,9 +70,13 @@ export default function OrganizationEdit({ organization }: Props) {
                         <Link href={`/organizations/${organization.slug}`} className={buttonClass('ghost')}>
                             Cancel
                         </Link>
-                        <button type="button" onClick={destroy} className={buttonClass('danger', 'md', 'ml-auto')}>
+                        <ActionButton
+                            type="button"
+                            onClick={destroy}
+                            className={buttonClass('danger', 'md', 'ml-auto')}
+                        >
                             Delete organization
-                        </button>
+                        </ActionButton>
                     </div>
                 </form>
             </Card>

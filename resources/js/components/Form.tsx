@@ -1,5 +1,9 @@
 import {
     ButtonHTMLAttributes,
+    ChangeEvent,
+    MouseEvent,
+    SelectHTMLAttributes,
+    useState,
     InputHTMLAttributes,
     ReactNode,
     TextareaHTMLAttributes,
@@ -7,6 +11,7 @@ import {
     useId,
     useRef,
 } from 'react';
+import { Spinner } from './Loading';
 
 export const inputClass =
     'w-full min-h-10 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-ring aria-invalid:border-danger aria-invalid:focus:ring-danger/25 disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted';
@@ -33,28 +38,127 @@ export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize
     return `${buttonBase} ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`.trim();
 }
 
-function BusySpinner() {
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean };
+
+function usePendingAction() {
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const locked = useRef(false);
+    const mounted = useRef(true);
+
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+
+    async function run(callback: () => void | Promise<unknown>) {
+        if (locked.current) return;
+        locked.current = true;
+        setError('');
+        try {
+            const result = callback();
+            if (result instanceof Promise) {
+                setPending(true);
+                await result;
+            }
+        } catch {
+            if (mounted.current) setError('Unable to complete this action. Please try again.');
+        } finally {
+            locked.current = false;
+            if (mounted.current) setPending(false);
+        }
+    }
+
+    return { pending, error, run };
+}
+
+export function ActionButton({
+    children,
+    loading = false,
+    variant,
+    disabled,
+    onClick,
+    type,
+    className,
+    ...props
+}: Omit<ButtonProps, 'onClick'> & {
+    variant?: ButtonVariant;
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void | Promise<unknown>;
+}) {
+    const { pending, error, run } = usePendingAction();
+    const busy = loading || pending || props['aria-busy'] === true || props['aria-busy'] === 'true';
     return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-3.5 motion-safe:animate-spin">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
+        <>
+            <button
+                {...props}
+                type={type}
+                disabled={disabled || busy}
+                aria-busy={busy || undefined}
+                className={`${variant ? buttonClass(variant, 'md', className) : (className ?? '')} disabled:cursor-not-allowed disabled:opacity-60`}
+                onClick={
+                    onClick
+                        ? (event) => {
+                              if (busy) {
+                                  event.preventDefault();
+                                  return;
+                              }
+                              void run(() => onClick(event));
+                          }
+                        : undefined
+                }
+            >
+                {busy && (
+                    <>
+                        <Spinner /> <span className="sr-only">Processing… </span>
+                    </>
+                )}
+                {children}
+            </button>
+            {error && (
+                <span role="alert" className="text-xs text-danger">
+                    {error}
+                </span>
+            )}
+        </>
     );
 }
 
-function ActionButton({
-    variant,
-    className,
-    children,
+export function ActionSelect({
+    onChange,
+    disabled,
+    pendingLabel = 'Saving…',
     ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant: ButtonVariant }) {
-    const busy = props['aria-busy'] === true || props['aria-busy'] === 'true';
-
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
+    pendingLabel?: string;
+    onChange: (event: ChangeEvent<HTMLSelectElement>) => void | Promise<unknown>;
+}) {
+    const { pending, error, run } = usePendingAction();
     return (
-        <button {...props} className={buttonClass(variant, 'md', className)}>
-            {busy && <BusySpinner />}
-            {children}
-        </button>
+        <span className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-2">
+            <select
+                {...props}
+                disabled={disabled || pending}
+                aria-busy={pending || undefined}
+                onChange={(event) => {
+                    void run(() => onChange(event));
+                }}
+            />
+            <span role="status" className="inline-flex items-center gap-1 text-xs text-muted">
+                {pending && (
+                    <>
+                        <Spinner />
+                        <span>{pendingLabel}</span>
+                    </>
+                )}
+            </span>
+            {error && (
+                <span role="alert" className="text-xs text-danger">
+                    {error}
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -138,7 +242,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     return <textarea {...props} className={`${inputClass} ${className ?? ''}`} />;
 }
 
-export function SubmitButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function SubmitButton({ children, ...props }: ButtonProps) {
     return (
         <ActionButton variant="primary" {...props}>
             {children}
@@ -146,7 +250,7 @@ export function SubmitButton({ children, ...props }: ButtonHTMLAttributes<HTMLBu
     );
 }
 
-export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function SecondaryButton({ children, ...props }: ButtonProps) {
     return (
         <ActionButton variant="secondary" {...props}>
             {children}
@@ -154,7 +258,7 @@ export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTM
     );
 }
 
-export function DangerButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function DangerButton({ children, ...props }: ButtonProps) {
     return (
         <ActionButton variant="danger" {...props}>
             {children}
@@ -162,7 +266,7 @@ export function DangerButton({ children, ...props }: ButtonHTMLAttributes<HTMLBu
     );
 }
 
-export function GhostButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function GhostButton({ children, ...props }: ButtonProps) {
     return (
         <ActionButton variant="ghost" {...props}>
             {children}

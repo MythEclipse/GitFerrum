@@ -1,7 +1,17 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Card, EmptyState, Field, Input, SubmitButton, Textarea, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    SubmitButton,
+    Textarea,
+    buttonClass,
+} from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, SshKey, formatDate, useShared } from '../../types';
 
@@ -89,10 +99,10 @@ export default function SettingsSshKeys({ keys }: Props) {
                                             added {formatDate(key.created_at)}
                                         </div>
                                     </div>
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() =>
-                                            router.delete(`/settings/ssh-keys/${key.id}`, { preserveScroll: true })
+                                            actions.delete(`/settings/ssh-keys/${key.id}`, { preserveScroll: true })
                                         }
                                         className={buttonClass(
                                             'ghost',
@@ -101,7 +111,7 @@ export default function SettingsSshKeys({ keys }: Props) {
                                         )}
                                     >
                                         Remove
-                                    </button>
+                                    </ActionButton>
                                 </li>
                             ))}
                         </ul>

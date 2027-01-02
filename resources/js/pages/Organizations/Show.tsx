@@ -1,8 +1,20 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import ActivityFeed from '../../components/ActivityFeed';
-import { Avatar, Badge, Card, EmptyState, Field, Input, SubmitButton, buttonClass } from '../../components/Form';
+import {
+    ActionSelect,
+    ActionButton,
+    Avatar,
+    Badge,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    SubmitButton,
+    buttonClass,
+} from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import {
     ActivityItem,
@@ -61,7 +73,7 @@ export default function OrganizationShow({
     }
 
     function revokeInvitation(id: number) {
-        router.delete(`/organizations/${organization.slug}/invitations/${id}`, { preserveScroll: true });
+        return actions.delete(`/organizations/${organization.slug}/invitations/${id}`, { preserveScroll: true });
     }
 
     function createRepository(event: FormEvent) {
@@ -81,12 +93,16 @@ export default function OrganizationShow({
     }
 
     function changeRole(username: string, role: string) {
-        router.put(`/organizations/${organization.slug}/members/${username}`, { role }, { preserveScroll: true });
+        return actions.put(
+            `/organizations/${organization.slug}/members/${username}`,
+            { role },
+            { preserveScroll: true },
+        );
     }
 
     function removeMember(username: string) {
         if (confirm(`Remove ${username} from ${organization.name}?`)) {
-            router.delete(`/organizations/${organization.slug}/members/${username}`, { preserveScroll: true });
+            return actions.delete(`/organizations/${organization.slug}/members/${username}`, { preserveScroll: true });
         }
     }
 
@@ -121,17 +137,17 @@ export default function OrganizationShow({
                             >
                                 Edit
                             </Link>
-                            <button
+                            <ActionButton
                                 type="button"
                                 onClick={() => {
                                     if (confirm(`Delete ${organization.name}?`)) {
-                                        router.delete(`/organizations/${organization.slug}`);
+                                        return actions.delete(`/organizations/${organization.slug}`);
                                     }
                                 }}
                                 className={buttonClass('danger')}
                             >
                                 Delete
-                            </button>
+                            </ActionButton>
                         </>
                     )}
                 </div>
@@ -241,7 +257,7 @@ export default function OrganizationShow({
                                 {member.username === viewer_username && <Badge tone="accent">you</Badge>}
                                 <span className="ml-auto flex items-center gap-2">
                                     {can_manage ? (
-                                        <select
+                                        <ActionSelect
                                             value={member.role}
                                             aria-label={`Role for ${member.username}`}
                                             onChange={(event) => changeRole(member.username, event.target.value)}
@@ -249,20 +265,20 @@ export default function OrganizationShow({
                                         >
                                             <option value="owner">Owner</option>
                                             <option value="member">Member</option>
-                                        </select>
+                                        </ActionSelect>
                                     ) : (
                                         <Badge tone={member.role === 'owner' ? 'accent' : 'neutral'}>
                                             {member.role_label}
                                         </Badge>
                                     )}
                                     {can_manage && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => removeMember(member.username)}
                                             className={rowAction}
                                         >
                                             Remove
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </span>
                             </li>
@@ -319,13 +335,13 @@ export default function OrganizationShow({
                                         {invitation.role_label}
                                     </Badge>
                                     <span className="text-xs text-muted">invited by {invitation.invited_by}</span>
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() => revokeInvitation(invitation.id)}
                                         className={`ml-auto ${rowAction}`}
                                     >
                                         Revoke
-                                    </button>
+                                    </ActionButton>
                                 </li>
                             ))}
                         </ul>
@@ -373,13 +389,13 @@ export default function OrganizationShow({
 
             {canLeave && viewer_username && (
                 <div className="mt-6">
-                    <button
+                    <ActionButton
                         type="button"
                         onClick={() => removeMember(viewer_username)}
                         className={buttonClass('danger')}
                     >
                         Leave organization
-                    </button>
+                    </ActionButton>
                 </div>
             )}
         </AppLayout>

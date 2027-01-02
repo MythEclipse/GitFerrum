@@ -1,7 +1,9 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import {
+    ActionButton,
     Avatar,
     Badge,
     Card,
@@ -129,7 +131,7 @@ export default function RepositorySettings({
 
     function removeRepository() {
         if (confirm(`Delete ${owner.username}/${repository.name}? This cannot be undone.`)) {
-            router.delete(base);
+            return actions.delete(base);
         }
     }
 
@@ -345,17 +347,17 @@ export default function RepositorySettings({
                                         <span className="font-medium text-ink">{row.username}</span>
                                         <Badge tone="neutral">{row.role}</Badge>
                                     </span>
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() =>
-                                            router.delete(`${base}/settings/collaborators/${row.id}`, {
+                                            actions.delete(`${base}/settings/collaborators/${row.id}`, {
                                                 preserveScroll: true,
                                             })
                                         }
                                         className={buttonClass('danger', 'sm')}
                                     >
                                         Remove
-                                    </button>
+                                    </ActionButton>
                                 </li>
                             ))}
                         </ul>
@@ -438,7 +440,7 @@ export default function RepositorySettings({
                                     type="button"
                                     disabled={mirrorForm.processing}
                                     aria-busy={mirrorForm.processing}
-                                    onClick={() => router.post(`${base}/mirror/sync`, {}, { preserveScroll: true })}
+                                    onClick={() => actions.post(`${base}/mirror/sync`, {}, { preserveScroll: true })}
                                 >
                                     Sync now
                                 </SecondaryButton>
@@ -448,7 +450,7 @@ export default function RepositorySettings({
                                     type="button"
                                     disabled={mirrorForm.processing}
                                     aria-busy={mirrorForm.processing}
-                                    onClick={() => router.delete(`${base}/mirror`, { preserveScroll: true })}
+                                    onClick={() => actions.delete(`${base}/mirror`, { preserveScroll: true })}
                                 >
                                     Remove mirror
                                 </SecondaryButton>
@@ -479,15 +481,15 @@ export default function RepositorySettings({
                                             {key.fingerprint}
                                         </div>
                                     </div>
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         className={buttonClass('danger', 'sm', 'shrink-0')}
                                         onClick={() =>
-                                            router.delete(`${base}/deploy-keys/${key.id}`, { preserveScroll: true })
+                                            actions.delete(`${base}/deploy-keys/${key.id}`, { preserveScroll: true })
                                         }
                                     >
                                         Remove
-                                    </button>
+                                    </ActionButton>
                                 </li>
                             ))}
                         </ul>

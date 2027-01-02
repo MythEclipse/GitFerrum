@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
-import { EmptyState, PageHeader, SecondaryButton, buttonClass } from '../../components/Form';
+import { ActionButton, EmptyState, PageHeader, SecondaryButton, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { NotificationRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -27,11 +28,11 @@ export default function NotificationsIndex({ notifications, unread_count }: Prop
     useShared<Props>();
 
     function markRead(id: number) {
-        router.patch(`/notifications/${id}`, {}, { preserveScroll: true });
+        return actions.patch(`/notifications/${id}`, {}, { preserveScroll: true });
     }
 
     function markAll() {
-        router.post('/notifications/read-all', {}, { preserveScroll: true });
+        return actions.post('/notifications/read-all', {}, { preserveScroll: true });
     }
 
     return (
@@ -115,13 +116,13 @@ export default function NotificationsIndex({ notifications, unread_count }: Prop
                                             View
                                         </Link>
                                         {notification.unread && (
-                                            <button
+                                            <ActionButton
                                                 type="button"
                                                 onClick={() => markRead(notification.id)}
                                                 className={buttonClass('ghost', 'sm')}
                                             >
                                                 Mark read
-                                            </button>
+                                            </ActionButton>
                                         )}
                                     </span>
                                 </div>

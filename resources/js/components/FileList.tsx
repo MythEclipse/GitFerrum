@@ -1,4 +1,6 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { ActionSelect } from './Form';
+import { actions } from '../support/actions';
 
 import { Commit, Directory, Node, formatDate } from '../types';
 import { Avatar, EmptyState, buttonClass } from './Form';
@@ -94,7 +96,7 @@ export default function FileList({
     const newFileHref = path ? `${base}/new/${branch}/${path}` : `${base}/new/${branch}`;
 
     function switchBranch(next: string) {
-        router.visit(`${base}/tree/${encodeURIComponent(next)}/${path}`);
+        return actions.get(`${base}/tree/${encodeURIComponent(next)}/${path}`);
     }
 
     return (
@@ -102,7 +104,8 @@ export default function FileList({
             {header && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/50 px-3 py-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <select
+                        <ActionSelect
+                            pendingLabel="Loading branch…"
                             aria-label="Branch"
                             value={branch}
                             onChange={(event) => switchBranch(event.target.value)}
@@ -114,7 +117,7 @@ export default function FileList({
                                     {name}
                                 </option>
                             ))}
-                        </select>
+                        </ActionSelect>
                         {commit && (
                             <span title={commit.title} className="min-w-0 truncate text-xs text-muted">
                                 <Link

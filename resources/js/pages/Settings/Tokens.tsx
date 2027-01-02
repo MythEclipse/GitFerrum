@@ -1,7 +1,8 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Card, EmptyState, Field, Input, SubmitButton, buttonClass } from '../../components/Form';
+import { ActionButton, Card, EmptyState, Field, Input, SubmitButton, buttonClass } from '../../components/Form';
 import SettingsLayout from '../../layouts/SettingsLayout';
 import { SharedProps, Token, formatDate, useShared } from '../../types';
 
@@ -85,10 +86,10 @@ export default function SettingsTokens({ tokens }: Props) {
                                             )}
                                         </div>
                                     </div>
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() =>
-                                            router.delete(`/settings/tokens/${token.id}`, { preserveScroll: true })
+                                            actions.delete(`/settings/tokens/${token.id}`, { preserveScroll: true })
                                         }
                                         className={buttonClass(
                                             'ghost',
@@ -97,7 +98,7 @@ export default function SettingsTokens({ tokens }: Props) {
                                         )}
                                     >
                                         Revoke
-                                    </button>
+                                    </ActionButton>
                                 </li>
                             ))}
                         </ul>

@@ -1,8 +1,8 @@
-import { router } from '@inertiajs/react';
+import { actions } from '../support/actions';
 import { useState } from 'react';
 
 import { FileChange, InlineCommentView } from '../types';
-import { Avatar, Badge, buttonClass, inputClass } from './Form';
+import { ActionButton, Avatar, Badge, buttonClass, inputClass } from './Form';
 
 const lineColors: Record<string, string> = {
     add: 'gf-diff-add',
@@ -27,7 +27,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
 
     function submit(path: string, line: number) {
         if (!base || pullNumber === undefined || draft.trim() === '') return;
-        router.post(
+        return actions.post(
             `${base}/pulls/${pullNumber}/inline-comments`,
             { path, line, body: draft },
             {
@@ -43,7 +43,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
     function remove(id: number) {
         if (!base || pullNumber === undefined) return;
         if (confirm('Delete this inline comment?')) {
-            router.delete(`${base}/pulls/${pullNumber}/inline-comments/${id}`, { preserveScroll: true });
+            return actions.delete(`${base}/pulls/${pullNumber}/inline-comments/${id}`, { preserveScroll: true });
         }
     }
 
@@ -51,9 +51,9 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
         if (!base || pullNumber === undefined) return;
         const url = `${base}/pulls/${pullNumber}/inline-comments/${comment.id}/resolve`;
         if (comment.resolved) {
-            router.delete(url, { preserveScroll: true });
+            return actions.delete(url, { preserveScroll: true });
         } else {
-            router.post(url, {}, { preserveScroll: true });
+            return actions.post(url, {}, { preserveScroll: true });
         }
     }
 
@@ -147,7 +147,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                             )}
                                                                             <span className="ml-auto flex flex-wrap items-center gap-1">
                                                                                 {comment.can_resolve && (
-                                                                                    <button
+                                                                                    <ActionButton
                                                                                         type="button"
                                                                                         onClick={() =>
                                                                                             toggleResolved(comment)
@@ -160,10 +160,10 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                         {comment.resolved
                                                                                             ? 'Reopen'
                                                                                             : 'Resolve'}
-                                                                                    </button>
+                                                                                    </ActionButton>
                                                                                 )}
                                                                                 {comment.can_delete && (
-                                                                                    <button
+                                                                                    <ActionButton
                                                                                         type="button"
                                                                                         onClick={() =>
                                                                                             remove(comment.id)
@@ -174,7 +174,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                         )}
                                                                                     >
                                                                                         Delete
-                                                                                    </button>
+                                                                                    </ActionButton>
                                                                                 )}
                                                                             </span>
                                                                         </div>
@@ -200,7 +200,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                 className={inputClass}
                                                                             />
                                                                             <div className="flex flex-wrap gap-2">
-                                                                                <button
+                                                                                <ActionButton
                                                                                     type="button"
                                                                                     onClick={() =>
                                                                                         submit(
@@ -214,8 +214,8 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                     )}
                                                                                 >
                                                                                     Comment
-                                                                                </button>
-                                                                                <button
+                                                                                </ActionButton>
+                                                                                <ActionButton
                                                                                     type="button"
                                                                                     onClick={() => {
                                                                                         setOpenAt(null);
@@ -227,11 +227,11 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                                     )}
                                                                                 >
                                                                                     Cancel
-                                                                                </button>
+                                                                                </ActionButton>
                                                                             </div>
                                                                         </div>
                                                                     ) : (
-                                                                        <button
+                                                                        <ActionButton
                                                                             type="button"
                                                                             onClick={() => {
                                                                                 setOpenAt(key);
@@ -240,7 +240,7 @@ export default function DiffView({ changes, comments = [], base, pullNumber, sig
                                                                             className={buttonClass('ghost', 'sm')}
                                                                         >
                                                                             Comment on this line
-                                                                        </button>
+                                                                        </ActionButton>
                                                                     ))}
                                                             </div>
                                                         )}

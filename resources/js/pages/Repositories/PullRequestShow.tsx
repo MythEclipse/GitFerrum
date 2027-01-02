@@ -1,4 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 import Reactions from '../../components/Reactions';
 import Timeline from '../../components/Timeline';
@@ -8,6 +9,7 @@ import type { FormEvent } from 'react';
 import CommitTable from '../../components/CommitTable';
 import DiffView from '../../components/DiffView';
 import {
+    ActionButton,
     Alert,
     Avatar,
     Badge,
@@ -136,7 +138,11 @@ export default function PullRequestShow({
     const mergeErrors = mergeForm.errors as Record<string, string | undefined>;
 
     function toggleState() {
-        router.patch(`${url}/state`, { state: pull.state === 'open' ? 'closed' : 'open' }, { preserveScroll: true });
+        return actions.patch(
+            `${url}/state`,
+            { state: pull.state === 'open' ? 'closed' : 'open' },
+            { preserveScroll: true },
+        );
     }
 
     function merge(event: FormEvent) {
@@ -146,7 +152,7 @@ export default function PullRequestShow({
 
     function removePull() {
         if (confirm(`Delete pull request #${pull.number}? This cannot be undone.`)) {
-            router.delete(url);
+            return actions.delete(url);
         }
     }
 
@@ -276,15 +282,15 @@ export default function PullRequestShow({
                                               : 'changes requested'}
                                     </Badge>
                                     {review.can_dismiss && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() =>
-                                                router.delete(`${url}/reviews/${review.id}`, { preserveScroll: true })
+                                                actions.delete(`${url}/reviews/${review.id}`, { preserveScroll: true })
                                             }
                                             className={buttonClass('ghost', 'sm')}
                                         >
                                             Dismiss
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </span>
                             </header>
@@ -315,15 +321,15 @@ export default function PullRequestShow({
                                     </span>
                                 </span>
                                 {comment.can_delete && (
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() =>
-                                            router.delete(`${url}/comments/${comment.id}`, { preserveScroll: true })
+                                            actions.delete(`${url}/comments/${comment.id}`, { preserveScroll: true })
                                         }
                                         className={buttonClass('danger', 'sm')}
                                     >
                                         Delete
-                                    </button>
+                                    </ActionButton>
                                 )}
                             </header>
                             <div
@@ -460,17 +466,17 @@ export default function PullRequestShow({
                                             </span>
                                         </span>
                                         {can_request_reviewers && (
-                                            <button
+                                            <ActionButton
                                                 type="button"
                                                 onClick={() =>
-                                                    router.delete(`${url}/reviewers/${reviewer.user.username}`, {
+                                                    actions.delete(`${url}/reviewers/${reviewer.user.username}`, {
                                                         preserveScroll: true,
                                                     })
                                                 }
                                                 className={buttonClass('ghost', 'sm')}
                                             >
                                                 Remove
-                                            </button>
+                                            </ActionButton>
                                         )}
                                     </li>
                                 ))}
@@ -627,20 +633,24 @@ export default function PullRequestShow({
                                         Edit
                                     </Link>
                                     {pull.state !== 'merged' && (
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={toggleState}
                                             className={buttonClass('secondary')}
                                         >
                                             {pull.state === 'open' ? 'Close pull request' : 'Reopen pull request'}
-                                        </button>
+                                        </ActionButton>
                                     )}
                                 </div>
                             )}
                             {can_admin && pull.state !== 'merged' && (
-                                <button type="button" onClick={removePull} className={buttonClass('danger', 'sm')}>
+                                <ActionButton
+                                    type="button"
+                                    onClick={removePull}
+                                    className={buttonClass('danger', 'sm')}
+                                >
                                     Delete pull request
-                                </button>
+                                </ActionButton>
                             )}
                         </div>
                     )}

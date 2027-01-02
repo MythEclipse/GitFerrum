@@ -1,7 +1,9 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import {
+    ActionButton,
     Badge,
     Card,
     EmptyState,
@@ -39,7 +41,7 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
 
     function remove() {
         if (confirm(`Delete the milestone "${milestone.title}"?`)) {
-            router.delete(`${base}/milestones/${milestone.id}`, { preserveScroll: true });
+            return actions.delete(`${base}/milestones/${milestone.id}`, { preserveScroll: true });
         }
     }
 
@@ -57,9 +59,9 @@ function MilestoneEditor({ base, milestone }: { base: string; milestone: Milesto
                         </span>
                     )}
                 </div>
-                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                <ActionButton type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                     Delete
-                </button>
+                </ActionButton>
             </div>
             <form onSubmit={save} className="space-y-3">
                 <div className="flex flex-wrap items-end gap-3">

@@ -1,7 +1,11 @@
+import { useEffect } from 'react';
+import { Spinner } from '../../components/Loading';
+import { actions } from '../../support/actions';
 import { FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePoll } from '@inertiajs/react';
 
 import {
+    ActionButton,
     Badge,
     Card,
     EmptyState,
@@ -45,6 +49,13 @@ const statusTone: Record<WorkflowStatus, 'ok' | 'danger' | 'neutral' | 'info' | 
 export default function Actions({ repository, owner, definitions, runs, runners, can_write }: Props) {
     const base = `/${owner.username}/${repository.name}`;
     const form = useForm({ workflow: definitions[0]?.name ?? '', reference: '' });
+    const active = runs.some((run) => run.status === 'queued' || run.status === 'in_progress');
+    const { start, stop } = usePoll(5000, { only: ['runs', 'runners'] }, { autoStart: false });
+
+    useEffect(() => {
+        if (active) start();
+        else stop();
+    }, [active, start, stop]);
 
     function trigger(event: FormEvent) {
         event.preventDefault();
@@ -52,7 +63,7 @@ export default function Actions({ repository, owner, definitions, runs, runners,
     }
 
     function cancel(run: number) {
-        router.post(`${base}/actions/runs/${run}/cancel`, {}, { preserveScroll: true });
+        return actions.post(`${base}/actions/runs/${run}/cancel`, {}, { preserveScroll: true });
     }
 
     return (
@@ -129,6 +140,12 @@ export default function Actions({ repository, owner, definitions, runs, runners,
 
             <Card className="mb-6 p-4 sm:p-5">
                 <h2 className="gf-section-title">Runs</h2>
+                {active && (
+                    <p role="status" className="mt-2 flex items-center gap-2 text-xs text-muted">
+                        <Spinner />
+                        Workflows are running or queued. Status updates automatically.
+                    </p>
+                )}
                 {runs.length === 0 ? (
                     <EmptyState className="mt-3" title="No workflow runs yet." />
                 ) : (
@@ -151,13 +168,13 @@ export default function Actions({ repository, owner, definitions, runs, runners,
                                     {run.actor ? ` · by ${run.actor}` : ''}
                                 </span>
                                 {can_write && !['success', 'failure', 'cancelled'].includes(run.status) && (
-                                    <button
+                                    <ActionButton
                                         type="button"
                                         onClick={() => cancel(run.id)}
                                         className={buttonClass('danger', 'sm', 'ml-auto')}
                                     >
                                         Cancel
-                                    </button>
+                                    </ActionButton>
                                 )}
                             </li>
                         ))}

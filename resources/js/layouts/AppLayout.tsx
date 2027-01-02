@@ -1,8 +1,9 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { actions } from '../support/actions';
+import { Link, usePage } from '@inertiajs/react';
 import { ReactNode, useEffect, useState } from 'react';
 
 import BrandMark from '../components/BrandMark';
-import { Avatar } from '../components/Form';
+import { ActionButton, Avatar } from '../components/Form';
 import ThemeToggle from '../components/ThemeToggle';
 import { SharedProps, useShared } from '../types';
 
@@ -125,14 +126,14 @@ export default function AppLayout({ children, wide = false }: Props) {
                                 >
                                     Settings
                                 </Link>
-                                <button
+                                <ActionButton
                                     type="button"
-                                    onClick={() => router.post('/logout')}
+                                    onClick={() => actions.post('/logout')}
                                     className="hidden min-h-10 items-center rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-ink sm:flex"
                                 >
                                     Log out
-                                </button>
-                                <button
+                                </ActionButton>
+                                <ActionButton
                                     type="button"
                                     onClick={() => setMenuOpen((open) => !open)}
                                     aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -154,7 +155,7 @@ export default function AppLayout({ children, wide = false }: Props) {
                                             <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
                                         )}
                                     </svg>
-                                </button>
+                                </ActionButton>
                             </>
                         ) : (
                             <>
@@ -223,13 +224,13 @@ export default function AppLayout({ children, wide = false }: Props) {
                                 >
                                     Settings
                                 </Link>
-                                <button
+                                <ActionButton
                                     type="button"
-                                    onClick={() => router.post('/logout')}
+                                    onClick={() => actions.post('/logout')}
                                     className="col-span-2 min-h-11 rounded-md border border-danger/40 bg-danger-soft text-sm font-medium text-danger transition-colors hover:bg-danger hover:text-on-accent"
                                 >
                                     Log out
-                                </button>
+                                </ActionButton>
                             </div>
                         </nav>
                     </div>
@@ -254,7 +255,7 @@ export default function AppLayout({ children, wide = false }: Props) {
                             <path d="m6.5 10.2 2.4 2.4 4.6-4.8" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                         <div className="min-w-0 flex-1">{status}</div>
-                        <button
+                        <ActionButton
                             type="button"
                             onClick={() => setStatusDismissed(true)}
                             aria-label="Dismiss notification"
@@ -270,7 +271,7 @@ export default function AppLayout({ children, wide = false }: Props) {
                             >
                                 <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />
                             </svg>
-                        </button>
+                        </ActionButton>
                     </div>
                 </div>
             )}

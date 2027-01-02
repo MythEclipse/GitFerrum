@@ -200,6 +200,44 @@
 }
 
 @layer components {
+    .gf-boot {
+        display: none;
+    }
+    #app:empty ~ .gf-boot {
+        display: grid;
+        min-height: 100dvh;
+        place-items: center;
+        padding: 2rem;
+        color: var(--color-muted);
+    }
+    .gf-boot-content {
+        width: min(100%, 24rem);
+    }
+    .gf-boot-brand {
+        color: var(--color-accent);
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .gf-boot-skeleton {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 2rem;
+    }
+    .gf-boot-skeleton span {
+        height: 0.75rem;
+        border-radius: 0.25rem;
+        background: var(--color-line);
+        animation: gf-pulse 1.6s ease-in-out infinite;
+    }
+    .gf-boot-skeleton span:last-child {
+        width: 65%;
+    }
+
+    .gf-spinner {
+        animation: gf-spin 0.8s linear infinite;
+    }
+
     /* Crisp nearest-neighbor scaling for pixel-art brand assets. */
     .gf-pixelated {
         image-rendering: pixelated;
@@ -593,6 +631,17 @@
         border: 0;
         border-top: 1px solid var(--color-line);
         margin-top: 1.5rem;
+    }
+}
+
+@keyframes gf-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes gf-pulse {
+    50% {
+        opacity: 0.4;
     }
 }
 

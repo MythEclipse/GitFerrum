@@ -1,6 +1,16 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
-import { Avatar, Badge, Card, EmptyState, PageHeader, SecondaryButton, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Avatar,
+    Badge,
+    Card,
+    EmptyState,
+    PageHeader,
+    SecondaryButton,
+    buttonClass,
+} from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, PullRequestRow, Repository, SharedProps, formatDateTime, useShared } from '../../types';
@@ -50,7 +60,7 @@ export default function PullRequests({ repository, owner, filters, pulls, has_mo
         const params = new URLSearchParams();
         params.set('state', next.state);
         if (next.page > 1) params.set('page', String(next.page));
-        router.get(`${base}/pulls?${params.toString()}`, {}, { preserveState: true, preserveScroll: true });
+        return actions.get(`${base}/pulls?${params.toString()}`, {}, { preserveState: true, preserveScroll: true });
     }
 
     return (
@@ -75,7 +85,7 @@ export default function PullRequests({ repository, owner, filters, pulls, has_mo
 
             <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex w-fit shrink-0 gap-0.5 rounded-md border border-line bg-sunken p-0.5">
-                    <button
+                    <ActionButton
                         type="button"
                         onClick={() => browse({ state: 'open' })}
                         aria-pressed={state === 'open'}
@@ -84,8 +94,8 @@ export default function PullRequests({ repository, owner, filters, pulls, has_mo
                         }`}
                     >
                         Open <span className="gf-tabular text-muted">{open_count}</span>
-                    </button>
-                    <button
+                    </ActionButton>
+                    <ActionButton
                         type="button"
                         onClick={() => browse({ state: 'closed' })}
                         aria-pressed={state === 'closed'}
@@ -96,7 +106,7 @@ export default function PullRequests({ repository, owner, filters, pulls, has_mo
                         }`}
                     >
                         Closed <span className="gf-tabular text-muted">{closed_count}</span>
-                    </button>
+                    </ActionButton>
                 </div>
             </Card>
 

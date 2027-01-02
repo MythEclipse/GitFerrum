@@ -1,7 +1,18 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Alert, Card, EmptyState, Field, Input, PageHeader, SubmitButton, buttonClass } from '../../components/Form';
+import {
+    ActionButton,
+    Alert,
+    Card,
+    EmptyState,
+    Field,
+    Input,
+    PageHeader,
+    SubmitButton,
+    buttonClass,
+} from '../../components/Form';
 import LabelPill from '../../components/LabelPill';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -29,7 +40,7 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
 
     function remove() {
         if (confirm(`Delete the label "${label.name}"?`)) {
-            router.delete(`${base}/labels/${label.id}`, { preserveScroll: true });
+            return actions.delete(`${base}/labels/${label.id}`, { preserveScroll: true });
         }
     }
 
@@ -37,9 +48,9 @@ function LabelEditor({ base, label }: { base: string; label: LabelRow }) {
         <li className="px-4 py-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <LabelPill label={label} />
-                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                <ActionButton type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                     Delete
-                </button>
+                </ActionButton>
             </div>
             <form onSubmit={save} className="grid gap-2 sm:grid-cols-[1fr_8rem_1.5fr_auto]">
                 <Input

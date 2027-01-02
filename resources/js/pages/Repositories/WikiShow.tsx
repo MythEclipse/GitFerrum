@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
-import { Avatar, Card, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, Avatar, Card, PageHeader, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, WikiPageView, useShared } from '../../types';
@@ -19,7 +20,7 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
 
     function remove() {
         if (confirm(`Delete the wiki page "${page.title}"?`)) {
-            router.delete(`${base}/wiki/${page.slug}`, { preserveScroll: true });
+            return actions.delete(`${base}/wiki/${page.slug}`, { preserveScroll: true });
         }
     }
 
@@ -54,9 +55,9 @@ export default function WikiShow({ repository, owner, page, can_write }: Props) 
                                 <Link href={`${base}/wiki/${page.slug}/edit`} className={buttonClass('secondary')}>
                                     Edit
                                 </Link>
-                                <button type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
+                                <ActionButton type="button" onClick={remove} className={buttonClass('danger', 'sm')}>
                                     Delete
-                                </button>
+                                </ActionButton>
                             </>
                         )}
                     </>

@@ -1,7 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link } from '@inertiajs/react';
 
 import AdminNav from '../../components/AdminNav';
-import { Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
+import { ActionButton, Badge, EmptyState, PageHeader, buttonClass } from '../../components/Form';
 import AppLayout from '../../layouts/AppLayout';
 import { AdminRepositoryRow, SharedProps, formatDateTime, useShared } from '../../types';
 
@@ -14,7 +15,7 @@ export default function AdminRepositories({ repositories }: Props) {
 
     function remove(row: AdminRepositoryRow) {
         if (confirm(`Delete ${row.owner}/${row.name} and its Git data? This cannot be undone.`)) {
-            router.delete(`/admin/repositories/${row.id}`, { preserveScroll: true });
+            return actions.delete(`/admin/repositories/${row.id}`, { preserveScroll: true });
         }
     }
 
@@ -60,7 +61,7 @@ export default function AdminRepositories({ repositories }: Props) {
                                     </td>
                                     <td className="text-xs text-muted gf-tabular">{formatDateTime(row.created_at)}</td>
                                     <td className="text-right">
-                                        <button
+                                        <ActionButton
                                             type="button"
                                             onClick={() => remove(row)}
                                             className={buttonClass(
@@ -70,7 +71,7 @@ export default function AdminRepositories({ repositories }: Props) {
                                             )}
                                         >
                                             Delete
-                                        </button>
+                                        </ActionButton>
                                     </td>
                                 </tr>
                             ))}

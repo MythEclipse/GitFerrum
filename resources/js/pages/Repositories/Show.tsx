@@ -1,9 +1,10 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { actions } from '../../support/actions';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CommitTable from '../../components/CommitTable';
 import FileList from '../../components/FileList';
-import { Badge, Card, EmptyState, buttonClass } from '../../components/Form';
+import { ActionButton, Badge, Card, EmptyState, buttonClass } from '../../components/Form';
 import RepoHeader from '../../components/RepoHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { Profile, Repository, SharedProps, Snapshot, useShared } from '../../types';
@@ -40,17 +41,20 @@ export default function RepositoryShow({
     // `invalid!(name => ...)` reports conflicts under `name`, which isn't a field of this form.
     const forkErrors = forkForm.errors as Record<string, string | undefined>;
     const [copied, setCopied] = useState(false);
+    const [copyError, setCopyError] = useState('');
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const cloneUrl = `${origin}${clone_path}`;
     const branch = snapshot.default_branch;
 
     async function copy() {
+        setCopyError('');
         try {
             await navigator.clipboard.writeText(cloneUrl);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch {
             setCopied(false);
+            setCopyError('Could not copy. Select and copy the clone URL manually.');
         }
     }
 
@@ -60,12 +64,12 @@ export default function RepositoryShow({
             <RepoHeader owner={owner.username} repository={repository} active="code" canAdmin={can_admin} />
 
             <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
-                <button
+                <ActionButton
                     type="button"
                     onClick={() =>
                         starred
-                            ? router.delete(`/${owner.username}/${repository.name}/star`, { preserveScroll: true })
-                            : router.post(`/${owner.username}/${repository.name}/star`, {}, { preserveScroll: true })
+                            ? actions.delete(`/${owner.username}/${repository.name}/star`, { preserveScroll: true })
+                            : actions.post(`/${owner.username}/${repository.name}/star`, {}, { preserveScroll: true })
                     }
                     aria-pressed={starred}
                     className={buttonClass(
@@ -88,13 +92,13 @@ export default function RepositoryShow({
                     </svg>
                     {starred ? 'Starred' : 'Star'}
                     <span className="gf-tabular text-muted">{stars}</span>
-                </button>
-                <button
+                </ActionButton>
+                <ActionButton
                     type="button"
                     onClick={() =>
                         watching
-                            ? router.delete(`/${owner.username}/${repository.name}/watch`, { preserveScroll: true })
-                            : router.post(`/${owner.username}/${repository.name}/watch`, {}, { preserveScroll: true })
+                            ? actions.delete(`/${owner.username}/${repository.name}/watch`, { preserveScroll: true })
+                            : actions.post(`/${owner.username}/${repository.name}/watch`, {}, { preserveScroll: true })
                     }
                     aria-pressed={watching}
                     className={buttonClass(
@@ -108,9 +112,9 @@ export default function RepositoryShow({
                         <circle cx="12" cy="12" r="2.5" />
                     </svg>
                     {watching ? 'Watching' : 'Watch'}
-                </button>
+                </ActionButton>
                 {auth.user && (
-                    <button
+                    <ActionButton
                         type="button"
                         disabled={forkForm.processing}
                         aria-busy={forkForm.processing}
@@ -126,7 +130,7 @@ export default function RepositoryShow({
                             <path d="M6 7.2v2.3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.2M12 11.5v5.3" />
                         </svg>
                         Fork
-                    </button>
+                    </ActionButton>
                 )}
                 {forkErrors.name && (
                     <span role="alert" className="text-xs font-medium text-danger">
@@ -154,10 +158,17 @@ export default function RepositoryShow({
                             <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-code-bg px-3 py-2 font-mono text-xs text-ink">
                                 {cloneUrl}
                             </code>
-                            <button type="button" onClick={copy} className={buttonClass('secondary', 'sm', 'shrink-0')}>
+                            <ActionButton
+                                type="button"
+                                onClick={copy}
+                                className={buttonClass('secondary', 'sm', 'shrink-0')}
+                            >
                                 <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
-                            </button>
+                            </ActionButton>
                         </div>
+                        <p role="status" className="mt-2 text-xs text-muted">
+                            {copyError}
+                        </p>
                         <p className="mt-2 text-xs text-muted">
                             Push and fetch over HTTP with your username and a personal access token as the password.{' '}
                             <Link href="/settings/tokens" className="font-medium text-accent hover:underline">
